@@ -1,0 +1,227 @@
+using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using reLeaf.Models;
+using reLeaf.Services;
+using Microsoft.Extensions.Logging;
+using System.ComponentModel.DataAnnotations;
+
+namespace reLeaf.Controllers
+{
+    /// <summary>
+    /// Kimlik doğrulama ve kullanıcı işlemleri için API controller
+    /// </summary>
+    [ApiController]
+    [Route("api/[controller]")]
+    public class AuthController : ControllerBase
+    {
+        private readonly IAuthService _authService;
+        private readonly ILogger<AuthController> _logger;
+
+        /// <summary>
+        /// AuthController sınıfı constructor'ı
+        /// </summary>
+        /// <param name="authService">Kimlik doğrulama servis bağımlılığı</param>
+        /// <param name="logger">Logger bağımlılığı</param>
+        public AuthController(IAuthService authService, ILogger<AuthController> logger)
+        {
+            _authService = authService ?? throw new ArgumentNullException(nameof(authService));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        }
+
+        /// <summary>
+        /// Kullanıcı girişi yapar ve JWT token döndürür
+        /// </summary>
+        /// <param name="model">Giriş bilgileri</param>
+        /// <returns>JWT token ve kullanıcı bilgileri</returns>
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] LoginModel model)
+        {
+            if (model == null)
+            {
+                _logger.LogWarning("Login isteği: Model null");
+                return BadRequest(new { message = "Giriş bilgileri gereklidir." });
+            }
+            
+            _logger.LogInformation("Login isteği alındı: {Email}", model.Email ?? "null");
+            
+            try
+            {
+                // E-posta ve şifre kontrolü
+                if (string.IsNullOrEmpty(model.Email) || string.IsNullOrEmpty(model.Password))
+                {
+                    _logger.LogWarning("Geçersiz login bilgileri: E-posta veya şifre boş");
+                    return BadRequest(new { message = "E-posta ve şifre gereklidir." });
+                }
+                
+                // Kullanıcı girişi
+                var (token, user) = await _authService.LoginAsync(model.Email, model.Password);
+                
+                if (user == null)
+                {
+                    _logger.LogWarning("Login istisna: Kullanıcı nesnesi null");
+                    return StatusCode(StatusCodes.Status500InternalServerError, 
+                        new { message = "Giriş işlemi sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+                }
+                
+                _logger.LogInformation("Başarılı giriş: {UserId} - {Email}", user.UserId, user.Email);
+
+                // Başarılı giriş için token ve kullanıcı bilgilerini döndür
+                return Ok(new
+                {
+                    token,
+                    user = new 
+                    {
+                        userId = user.UserId,
+                        name = user.Name,
+                        surname = user.Surname,
+                        email = user.Email,
+                        profileImageUrl = user.ProfileMedia?.FilePath
+                    }
+                });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning("Yetkisiz giriş denemesi: {Email} - {Message}", model.Email, ex.Message);
+                // Giriş hatası durumunda 401 Unauthorized hatası döndür
+                return Unauthorized(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Login işlemi sırasında hata: {Email}", model.Email);
+                // Diğer hatalar için 500 Internal Server Error döndür
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Giriş işlemi sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Yeni kullanıcı kaydı oluşturur
+        /// </summary>
+        /// <param name="model">Kayıt bilgileri</param>
+        /// <returns>Oluşturulan kullanıcı bilgileri</returns>
+        [HttpPost("register")]
+        public async Task<IActionResult> Register([FromBody] RegisterModel model)
+        {
+            if (model == null)
+            {
+                _logger.LogWarning("Kayıt isteği: Model null");
+                return BadRequest(new { message = "Kayıt bilgileri gereklidir." });
+            }
+            
+            _logger.LogInformation("Kayıt isteği alındı: {Email}", model.Email ?? "null");
+            
+            try
+            {
+                // Validasyon kontrolleri
+                if (string.IsNullOrEmpty(model.Email) || string.IsNullOrEmpty(model.Password) ||
+                    string.IsNullOrEmpty(model.Name) || string.IsNullOrEmpty(model.Surname))
+                {
+                    _logger.LogWarning("Geçersiz kayıt bilgileri: Eksik alanlar");
+                    return BadRequest(new { message = "Tüm alanların doldurulması zorunludur." });
+                }
+                
+                // Şifre uzunluk kontrolü
+                if (model.Password.Length < 6)
+                {
+                    _logger.LogWarning("Geçersiz kayıt bilgileri: Şifre çok kısa");
+                    return BadRequest(new { message = "Şifre en az 6 karakter uzunluğunda olmalıdır." });
+                }
+                
+                // Kayıt bilgilerinden yeni User nesnesi oluştur
+                var user = new User
+                {
+                    Name = model.Name,
+                    Surname = model.Surname,
+                    Email = model.Email
+                };
+
+                // Kullanıcı kaydı oluştur
+                var newUser = await _authService.RegisterAsync(user, model.Password);
+                
+                if (newUser == null)
+                {
+                    _logger.LogWarning("Kayıt istisna: Yeni kullanıcı nesnesi null");
+                    return StatusCode(StatusCodes.Status500InternalServerError, 
+                        new { message = "Kayıt işlemi sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+                }
+                
+                _logger.LogInformation("Kullanıcı başarıyla kaydedildi: {UserId} - {Email}", newUser.UserId, newUser.Email);
+
+                // Başarılı kayıt için 201 Created yanıtı ve kullanıcı bilgilerini döndür
+                return CreatedAtAction(nameof(Register), new
+                {
+                    userId = newUser.UserId,
+                    name = newUser.Name,
+                    surname = newUser.Surname,
+                    email = newUser.Email
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning("Kayıt işlemi başarısız: {Email} - {Message}", model.Email, ex.Message);
+                // E-posta zaten kayıtlıysa 409 Conflict hatası döndür
+                return Conflict(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Kayıt işlemi sırasında hata: {Email}", model.Email);
+                // Diğer hatalar için 500 Internal Server Error döndür
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Kayıt işlemi sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+    }
+
+    /// <summary>
+    /// Kullanıcı giriş bilgileri için model
+    /// </summary>
+    public class LoginModel
+    {
+        /// <summary>
+        /// Kullanıcı e-posta adresi
+        /// </summary>
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; }
+
+        /// <summary>
+        /// Kullanıcı şifresi
+        /// </summary>
+        [Required]
+        public string Password { get; set; }
+    }
+
+    /// <summary>
+    /// Kullanıcı kayıt bilgileri için model
+    /// </summary>
+    public class RegisterModel
+    {
+        /// <summary>
+        /// Kullanıcı adı
+        /// </summary>
+        [Required]
+        [StringLength(100)]
+        public string Name { get; set; }
+
+        /// <summary>
+        /// Kullanıcı soyadı
+        /// </summary>
+        [Required]
+        [StringLength(100)]
+        public string Surname { get; set; }
+
+        /// <summary>
+        /// Kullanıcı e-posta adresi
+        /// </summary>
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; }
+
+        /// <summary>
+        /// Kullanıcı şifresi
+        /// </summary>
+        [Required]
+        [StringLength(100, MinimumLength = 6)]
+        public string Password { get; set; }
+    }
+} 

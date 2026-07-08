@@ -1,0 +1,51 @@
+// Kullanıcı Veritabanı Modeli 
+using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace reLeaf.Models
+{
+    [Table("Users", Schema = "dbo")]
+    public class User
+    {
+        [Key]
+        [Column("user_id")]
+        public int UserId { get; set; }
+
+        [Required]
+        [Column("name")]
+        [StringLength(50)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [Column("surname")]
+        [StringLength(50)]
+        public string Surname { get; set; } = string.Empty;
+
+        [Required]
+        [Column("email")]
+        [StringLength(50)]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required]
+        [Column("password")]
+        [StringLength(50)]
+        public string PasswordHash { get; set; } = string.Empty;
+
+        [Required]
+        [Column("created_at")]
+        [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
+        public DateTime CreatedAt { get; set; }
+
+        [Column("profile_media_id")]
+        public int? ProfileMediaId { get; set; }
+
+        [ForeignKey("ProfileMediaId")]
+        public virtual Media? ProfileMedia { get; set; }
+        
+        // Profil resmi için dosya yolu (veritabanında karşılığı olmayabilir)
+        [NotMapped]
+        public string? ProfileImage { get; set; }
+    }
+} 

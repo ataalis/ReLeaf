@@ -1,0 +1,331 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using reLeaf.Models;
+using reLeaf.Services;
+using Microsoft.AspNetCore.Authorization;
+using System.IO;
+
+namespace reLeaf.Controllers
+{
+    /// <summary>
+    /// Kullanıcı işlemleri için API controller
+    /// </summary>
+    [ApiController]
+    [Route("api/[controller]")]
+    public class UserController : ControllerBase
+    {
+        private readonly IUserService _userService;
+        private readonly IMediaService _mediaService;
+        private readonly ILogger<UserController> _logger;
+
+        /// <summary>
+        /// UserController sınıfı constructor'ı
+        /// </summary>
+        /// <param name="userService">Kullanıcı servis bağımlılığı</param>
+        /// <param name="mediaService">Medya servis bağımlılığı</param>
+        /// <param name="logger">Logger servisi</param>
+        public UserController(IUserService userService, IMediaService mediaService, ILogger<UserController> logger)
+        {
+            _userService = userService;
+            _mediaService = mediaService;
+            _logger = logger;
+        }
+
+        /// <summary>
+        /// Tüm kullanıcıları listeler
+        /// </summary>
+        /// <returns>Kullanıcı listesi</returns>
+        [HttpGet]
+        [Authorize]
+        public async Task<ActionResult<IEnumerable<User>>> GetUsers()
+        {
+            try
+            {
+                // Tüm kullanıcıları getir
+                var users = await _userService.GetAllUsersAsync();
+                return Ok(users);
+            }
+            catch (Exception ex)
+            {
+                // Hata durumunda 500 hatası döndür
+                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Belirtilen ID'ye sahip kullanıcıyı getirir
+        /// </summary>
+        /// <param name="id">Kullanıcı ID'si</param>
+        /// <returns>Kullanıcı detayları</returns>
+        [HttpGet("{id}")]
+        [Authorize]
+        public async Task<ActionResult<User>> GetUser(int id)
+        {
+            try
+            {
+                // ID'ye göre kullanıcıyı bul
+                var user = await _userService.GetUserByIdAsync(id);
+                
+                if (user == null)
+                {
+                    // Kullanıcı bulunamazsa 404 hatası döndür
+                    return NotFound($"ID: {id} ile kullanıcı bulunamadı.");
+                }
+                
+                return Ok(user);
+            }
+            catch (Exception ex)
+            {
+                // Hata durumunda 500 hatası döndür
+                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// E-posta adresine göre kullanıcı getirir
+        /// </summary>
+        /// <param name="email">Kullanıcı e-posta adresi</param>
+        /// <returns>Kullanıcı detayları</returns>
+        [HttpGet("email/{email}")]
+        [Authorize]
+        public async Task<ActionResult<User>> GetUserByEmail(string email)
+        {
+            try
+            {
+                // E-posta'ya göre kullanıcıyı bul
+                var user = await _userService.GetUserByEmailAsync(email);
+                
+                if (user == null)
+                {
+                    // Kullanıcı bulunamazsa 404 hatası döndür
+                    return NotFound($"E-posta: {email} ile kullanıcı bulunamadı.");
+                }
+                
+                return Ok(user);
+            }
+            catch (Exception ex)
+            {
+                // Hata durumunda 500 hatası döndür
+                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Kullanıcı bilgilerini günceller
+        /// </summary>
+        /// <param name="id">Güncellenecek kullanıcı ID'si</param>
+        /// <param name="user">Güncellenmiş kullanıcı bilgileri</param>
+        /// <returns>Güncellenmiş kullanıcı bilgileri</returns>
+        [HttpPut("{id}")]
+        [Authorize]
+        public async Task<IActionResult> UpdateUser(int id, [FromBody] User user)
+        {
+            try
+            {
+                if (id != user.UserId)
+                {
+                    return BadRequest("URL'deki ID ile kullanıcı ID'si eşleşmiyor.");
+                }
+
+                // Kullanıcıyı güncelle
+                var updatedUser = await _userService.UpdateUserAsync(user);
+                return Ok(updatedUser);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                // Kullanıcı bulunamazsa 404 hatası döndür
+                return NotFound(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // E-posta çakışması gibi durumlar için 409 Conflict döndür
+                return Conflict(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                // Diğer hatalar için 500 hatası döndür
+                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Kullanıcıyı siler
+        /// </summary>
+        /// <param name="id">Silinecek kullanıcı ID'si</param>
+        /// <returns>İşlem sonucu</returns>
+        [HttpDelete("{id}")]
+        [Authorize]
+        public async Task<IActionResult> DeleteUser(int id)
+        {
+            try
+            {
+                // Kullanıcıyı sil
+                var result = await _userService.DeleteUserAsync(id);
+                
+                if (!result)
+                {
+                    // Kullanıcı bulunamazsa 404 hatası döndür
+                    return NotFound($"ID: {id} ile kullanıcı bulunamadı.");
+                }
+                
+                return NoContent(); // 204 No Content
+            }
+            catch (Exception ex)
+            {
+                // Diğer hatalar için 500 hatası döndür
+                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Kullanıcının profil resmini günceller
+        /// </summary>
+        /// <param name="userId">Kullanıcı ID'si</param>
+        /// <param name="mediaId">Profil resmi olarak kullanılacak medya ID'si</param>
+        /// <returns>İşlem sonucu</returns>
+        [HttpPut("{userId}/profile-image/{mediaId}")]
+        public async Task<IActionResult> UpdateProfileImage(int userId, int mediaId)
+        {
+            try
+            {
+                // Profil resmini güncelle
+                var result = await _userService.UpdateProfileImageAsync(userId, mediaId);
+                
+                if (!result)
+                {
+                    // Kullanıcı veya medya bulunamazsa 404 hatası döndür
+                    return NotFound("Kullanıcı veya medya bulunamadı.");
+                }
+                
+                // Başarılı güncelleme için 200 OK döndür
+                return Ok();
+            }
+            catch (Exception ex)
+            {
+                // Hata durumunda 500 hatası döndür
+                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Kullanıcı için medya dosyası yükler
+        /// </summary>
+        /// <param name="userId">Kullanıcı ID'si</param>
+        /// <param name="file">Yüklenecek dosya</param>
+        /// <param name="setAsProfileImage">Profil resmi olarak ayarlanacak mı</param>
+        /// <returns>Yüklenen medya bilgileri</returns>
+        [HttpPost("{userId}/upload")]
+        [Authorize]
+        public async Task<ActionResult<Media>> UploadUserMedia(int userId, [FromForm] IFormFile file, [FromQuery] bool setAsProfileImage = false)
+        {
+            try
+            {
+                _logger.LogInformation("Kullanıcı için medya yükleme isteği alındı UserId: {UserId}", userId);
+                
+                // Kimlik kontrolü - istek yapan kullanıcı ile hedef kullanıcı aynı olmalı
+                var userIdClaim = User.FindFirst("UserId")?.Value;
+                
+                if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int authenticatedUserId) || authenticatedUserId != userId)
+                {
+                    _logger.LogWarning("Medya yükleme başarısız: Yetkilendirme hatası UserId: {UserId}", userId);
+                    return Forbid("Bu işlem için yetkiniz yok.");
+                }
+
+                if (file == null || file.Length == 0)
+                {
+                    _logger.LogWarning("Medya yükleme başarısız: Dosya boş UserId: {UserId}", userId);
+                    return BadRequest(new { message = "Dosya yüklenemedi." });
+                }
+
+                // Kullanıcıyı kontrol et
+                var user = await _userService.GetUserByIdAsync(userId);
+                
+                if (user == null)
+                {
+                    _logger.LogWarning("Medya yükleme başarısız: Kullanıcı bulunamadı UserId: {UserId}", userId);
+                    return NotFound(new { message = $"ID: {userId} olan kullanıcı bulunamadı." });
+                }
+
+                // Dosya uzantısını kontrol et
+                var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+                
+                if (!allowedExtensions.Contains(fileExtension))
+                {
+                    _logger.LogWarning("Medya yükleme başarısız: Geçersiz dosya türü {FileExtension}", fileExtension);
+                    return BadRequest(new { message = "Sadece resim dosyaları (.jpg, .jpeg, .png, .gif) yüklenebilir." });
+                }
+
+                // Dosya boyutunu kontrol et (5MB)
+                if (file.Length > 5 * 1024 * 1024)
+                {
+                    _logger.LogWarning("Medya yükleme başarısız: Dosya çok büyük {FileSize} bytes", file.Length);
+                    return BadRequest(new { message = "Dosya boyutu 5MB'ı aşamaz." });
+                }
+
+                // Dosya kaydetme yolu - profil resimleri veya genel medya
+                string mediaType = setAsProfileImage ? "profile" : "general";
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "users");
+                Directory.CreateDirectory(uploadsFolder);
+                
+                var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
+                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+                
+                // Dosyayı kaydet
+                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(fileStream);
+                }
+
+                // Medya verisini oluştur
+                var media = new Media
+                {
+                    FilePath = $"/uploads/users/{uniqueFileName}",
+                    MediaType = mediaType,
+                    UploadedAt = DateTime.Now,
+                    UserId = userId
+                };
+
+                // Medyayı veritabanına kaydet
+                var createdMedia = await _mediaService.CreateMediaAsync(media);
+
+                // Eğer profil resmi olarak ayarlanacaksa
+                if (setAsProfileImage)
+                {
+                    // Kullanıcıyı bul
+                    var userEntity = await _userService.GetUserByIdAsync(userId);
+                    
+                    // Kullanıcı bulunamazsa hata döndür
+                    if (userEntity == null)
+                    {
+                        _logger.LogWarning("Kullanıcı bulunamadı ID: {UserId}", userId);
+                        return NotFound(new { message = $"ID: {userId} olan kullanıcı bulunamadı." });
+                    }
+                    
+                    // Kullanıcının profil resmini güncelle
+                    await _userService.UpdateProfileImageAsync(userId, createdMedia.MediaId);
+                }
+
+                _logger.LogInformation("Medya başarıyla yüklendi UserID: {UserId}, MediaId: {MediaId}", userId, createdMedia.MediaId);
+
+                // Başarılı yanıt döndür
+                return CreatedAtAction("GetMedia", "Media", new { id = createdMedia.MediaId }, 
+                    new { 
+                        mediaId = createdMedia.MediaId,
+                        filePath = createdMedia.FilePath,
+                        mediaType = createdMedia.MediaType,
+                        uploadedAt = createdMedia.UploadedAt 
+                    });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Medya yüklerken hata oluştu UserId: {UserId}", userId);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Medya yüklerken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+    }
+} 

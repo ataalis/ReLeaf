@@ -1,0 +1,57 @@
+# ---------- Node / React (ClientApp) ----------
+node_modules/
+ClientApp/node_modules/
+ClientApp/build/
+ClientApp/dist/
+ClientApp/coverage/
+ClientApp/.env
+ClientApp/.env.local
+ClientApp/.env.*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ---------- .NET (Backend) ----------
+bin/
+obj/
+out/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userprefs
+project.lock.json
+artifacts/
+
+# ---------- Secrets / config ----------
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.Local.json
+secrets.json
+*.pfx
+*.key
+.env
+
+# ---------- IDE / Editor ----------
+.vs/
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Misc / temp ----------
+*.log
+temp.txt
+ClientApp/temp.txt
+*.tmp
+_gitstatus.txt

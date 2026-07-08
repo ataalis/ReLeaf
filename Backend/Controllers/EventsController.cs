@@ -1,0 +1,840 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using reLeaf.Data;
+using reLeaf.Models;
+using System.ComponentModel.DataAnnotations;
+using System.IO;
+using reLeaf.Services;
+
+namespace reLeaf.Controllers
+{
+    /// <summary>
+    /// Etkinlik işlemleri için API controller
+    /// </summary>
+    [ApiController]
+    [Route("api/[controller]")]
+    public class EventsController : ControllerBase
+    {
+        private readonly ApplicationDbContext _context;
+        private readonly ILogger<EventsController> _logger;
+        private readonly IEventService _eventService;
+
+        /// <summary>
+        /// EventsController sınıfı constructor'ı
+        /// </summary>
+        /// <param name="context">DbContext bağımlılığı</param>
+        /// <param name="logger">Logger bağımlılığı</param>
+        /// <param name="eventService">EventService bağımlılığı</param>
+        public EventsController(ApplicationDbContext context, ILogger<EventsController> logger, IEventService eventService)
+        {
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _eventService = eventService;
+        }
+
+        /// <summary>
+        /// Tüm etkinlikleri listeler
+        /// </summary>
+        /// <returns>Etkinlik listesi</returns>
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<Events>>> GetEvents()
+        {
+            try
+            {
+                _logger.LogInformation("Tüm etkinlikler istendi");
+                var events = await _context.Events
+                    .Include(e => e.MediaList)
+                    .Include(e => e.Participants)
+                    .ToListAsync();
+                
+                // Null durumları için kontrol
+                events = events ?? new List<Events>();
+                int eventCount = events.Count();
+                
+                _logger.LogInformation("{Count} etkinlik bulundu", eventCount);
+                return Ok(events);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlikleri getirirken hata oluştu");
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinlikleri getirirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// ID'ye göre etkinlik getirir
+        /// </summary>
+        /// <param name="id">Etkinlik ID'si</param>
+        /// <returns>Etkinlik detayları</returns>
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Events>> GetEvent(int id)
+        {
+            try
+            {
+                _logger.LogInformation("Etkinlik istendi ID: {EventId}", id);
+                
+                var @event = await _context.Events
+                    .Include(e => e.MediaList)
+                    .Include(e => e.Participants)
+                    .Include(e => e.Creator)
+                    .FirstOrDefaultAsync(e => e.EventId == id);
+
+                if (@event == null)
+                {
+                    _logger.LogWarning("Etkinlik bulunamadı ID: {EventId}", id);
+                    return NotFound(new { message = $"ID: {id} olan etkinlik bulunamadı." });
+                }
+
+                _logger.LogInformation("Etkinlik bulundu ID: {EventId}", id);
+                return @event;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlik getirirken hata oluştu ID: {EventId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinliği getirirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Yaklaşan (gelecek) etkinlikleri listeler
+        /// </summary>
+        /// <returns>Yaklaşan etkinlik listesi</returns>
+        [HttpGet("upcoming")]
+        public async Task<ActionResult<IEnumerable<Events>>> GetUpcomingEvents()
+        {
+            try
+            {
+                _logger.LogInformation("Yaklaşan etkinlikler istendi");
+                var today = DateTime.Today;
+                var events = await _context.Events
+                    .Include(e => e.MediaList)
+                    .Include(e => e.Participants)
+                    .Where(e => e.EventDate >= today && !e.IsCompleted)
+                    .OrderBy(e => e.EventDate)
+                    .ToListAsync();
+                
+                // Null durumları için kontrol
+                events = events ?? new List<Events>();
+                int eventCount = events.Count();
+                
+                _logger.LogInformation("{Count} yaklaşan etkinlik bulundu", eventCount);
+                return Ok(events);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Yaklaşan etkinlikleri getirirken hata oluştu");
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Yaklaşan etkinlikleri getirirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Tamamlanmış etkinlikleri listeler
+        /// </summary>
+        /// <returns>Tamamlanmış etkinlik listesi</returns>
+        [HttpGet("completed")]
+        public async Task<ActionResult<IEnumerable<Events>>> GetCompletedEvents()
+        {
+            try
+            {
+                _logger.LogInformation("Tamamlanan etkinlikler istendi");
+                var events = await _context.Events
+                    .Include(e => e.MediaList)
+                    .Include(e => e.Participants)
+                    .Where(e => e.IsCompleted)
+                    .OrderByDescending(e => e.EventDate)
+                    .ToListAsync();
+                
+                // Null durumları için kontrol
+                events = events ?? new List<Events>();
+                int eventCount = events.Count();
+                
+                _logger.LogInformation("{Count} tamamlanan etkinlik bulundu", eventCount);
+                return Ok(events);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Tamamlanan etkinlikleri getirirken hata oluştu");
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Tamamlanan etkinlikleri getirirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Yeni etkinlik oluşturur
+        /// </summary>
+        /// <param name="eventData">Etkinlik verileri</param>
+        /// <returns>Oluşturulan etkinlik</returns>
+        [HttpPost]
+        [Authorize]
+        public async Task<ActionResult<Events>> CreateEvent([FromBody] Events eventData)
+        {
+            try
+            {
+                _logger.LogInformation("Etkinlik oluşturma isteği alındı");
+                
+                if (eventData == null)
+                {
+                    _logger.LogWarning("Geçersiz etkinlik verisi: Veri null");
+                    return BadRequest(new { message = "Etkinlik verisi gereklidir." });
+                }
+
+                // Konum bilgisi doğrulama
+                if (eventData.Latitude < -90 || eventData.Latitude > 90 || 
+                    eventData.Longitude < -180 || eventData.Longitude > 180)
+                {
+                    _logger.LogWarning("Geçersiz konum koordinatları: Latitude {Lat}, Longitude {Lon}", 
+                        eventData.Latitude, eventData.Longitude);
+                    return BadRequest(new { message = "Geçersiz konum koordinatları." });
+                }
+
+                // Ekleyen kullanıcı kimliğini al
+                var userId = User.FindFirst("UserId")?.Value;
+                
+                if (string.IsNullOrEmpty(userId))
+                {
+                    _logger.LogWarning("Etkinlik oluşturma başarısız: Kullanıcı kimliği bulunamadı");
+                    return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
+                }
+
+                // Kullanıcı ID'sini sayıya çevir
+                if (!int.TryParse(userId, out int userIdInt))
+                {
+                    _logger.LogWarning("Etkinlik oluşturma başarısız: Geçersiz kullanıcı kimliği formatı: {UserId}", userId);
+                    return BadRequest(new { message = "Geçersiz kullanıcı kimliği formatı." });
+                }
+
+                eventData.CreatedAt = DateTime.Now;
+                eventData.IsCompleted = false;
+                eventData.CreatedBy = userIdInt;
+
+                // İlişkisel koleksiyonların null olmamasını sağla
+                eventData.MediaList = new List<Media>();
+                eventData.Participants = new List<EventParticipants>();
+
+                // Etkinliği veritabanına ekle
+                _context.Events.Add(eventData);
+                await _context.SaveChangesAsync();
+
+                // Etkinliği oluşturan kullanıcıyı katılımcı olarak ekle
+                var participant = new EventParticipants
+                {
+                    EventId = eventData.EventId,
+                    UserId = userIdInt,
+                    JoinedAt = DateTime.Now
+                };
+                
+                _context.EventParticipants.Add(participant);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Etkinlik başarıyla oluşturuldu ID: {EventId}, oluşturan kullanıcı katılımcı olarak eklendi UserId: {UserId}", eventData.EventId, userIdInt);
+                return CreatedAtAction(nameof(GetEvent), new { id = eventData.EventId }, eventData);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlik oluştururken hata oluştu");
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinlik oluştururken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Etkinlik bilgilerini günceller
+        /// </summary>
+        /// <param name="id">Etkinlik ID'si</param>
+        /// <param name="eventData">Güncellenecek etkinlik verileri</param>
+        /// <returns>Güncellenen etkinlik</returns>
+        [HttpPut("{id}")]
+        [Authorize]
+        public async Task<IActionResult> UpdateEvent(int id, [FromBody] Events eventData)
+        {
+            try
+            {
+                _logger.LogInformation("Etkinlik güncelleme isteği alındı ID: {EventId}", id);
+                
+                if (eventData == null)
+                {
+                    _logger.LogWarning("Geçersiz etkinlik verisi: Veri null");
+                    return BadRequest(new { message = "Etkinlik verisi gereklidir." });
+                }
+
+                if (id != eventData.EventId)
+                {
+                    _logger.LogWarning("Etkinlik güncelleme başarısız: URL ID ({UrlId}) ve veri ID ({DataId}) uyuşmuyor", 
+                        id, eventData.EventId);
+                    return BadRequest(new { message = "URL'deki ID ve veri ID'si uyuşmuyor." });
+                }
+
+                var existingEvent = await _context.Events.FindAsync(id);
+                
+                if (existingEvent == null)
+                {
+                    _logger.LogWarning("Etkinlik güncelleme başarısız: Etkinlik bulunamadı ID: {EventId}", id);
+                    return NotFound(new { message = $"ID: {id} olan etkinlik bulunamadı." });
+                }
+
+                // Kullanıcı kimliğini al
+                var userIdStr = User.FindFirst("UserId")?.Value;
+                if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out int userId))
+                {
+                    _logger.LogWarning("Etkinlik güncelleme başarısız: Kullanıcı kimliği bulunamadı");
+                    return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
+                }
+
+                // Etkinlik sahibi kontrolü
+                if (existingEvent.CreatedBy != userId)
+                {
+                    _logger.LogWarning("Etkinlik güncelleme başarısız: Yetkisiz erişim, UserId: {UserId}, EventId: {EventId}", userId, id);
+                    return Forbid();
+                }
+
+                // Veri güncelleme
+                _context.Entry(existingEvent).State = EntityState.Detached;
+                _context.Events.Update(eventData);
+                
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Etkinlik başarıyla güncellendi ID: {EventId}", id);
+                return NoContent();
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                _logger.LogError(ex, "Etkinlik güncellenirken eşzamanlılık hatası oluştu ID: {EventId}", id);
+                return StatusCode(StatusCodes.Status409Conflict, 
+                    new { message = "Etkinlik başka bir kullanıcı tarafından değiştirilmiş olabilir. Lütfen sayfayı yenileyip tekrar deneyin." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlik güncellenirken hata oluştu ID: {EventId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinlik güncellenirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Etkinliği siler
+        /// </summary>
+        /// <param name="id">Silinecek etkinliğin ID'si</param>
+        /// <returns>İşlem sonucu</returns>
+        [HttpDelete("{id}")]
+        [Authorize]
+        public async Task<IActionResult> DeleteEvent(int id)
+        {
+            try
+            {
+                _logger.LogInformation("Etkinlik silme isteği alındı ID: {EventId}", id);
+                
+                var @event = await _context.Events.FindAsync(id);
+                
+                if (@event == null)
+                {
+                    _logger.LogWarning("Etkinlik silme başarısız: Etkinlik bulunamadı ID: {EventId}", id);
+                    return NotFound(new { message = $"ID: {id} olan etkinlik bulunamadı." });
+                }
+
+                // Kullanıcı kimliğini al
+                var userIdStr = User.FindFirst("UserId")?.Value;
+                if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out int userId))
+                {
+                    _logger.LogWarning("Etkinlik silme başarısız: Kullanıcı kimliği bulunamadı");
+                    return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
+                }
+
+                // Etkinlik sahibi kontrolü
+                if (@event.CreatedBy != userId)
+                {
+                    _logger.LogWarning("Etkinlik silme başarısız: Yetkisiz erişim, UserId: {UserId}, EventId: {EventId}", userId, id);
+                    return Forbid();
+                }
+
+                _context.Events.Remove(@event);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Etkinlik başarıyla silindi ID: {EventId}", id);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlik silinirken hata oluştu ID: {EventId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinlik silinirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Etkinliği tamamlandı olarak işaretler ve katılımcılara puan verir
+        /// </summary>
+        /// <param name="id">Tamamlanacak etkinliğin ID'si</param>
+        /// <returns>İşlem sonucu</returns>
+        [HttpPatch("{id}/complete")]
+        [Authorize]
+        public async Task<IActionResult> CompleteEvent(int id)
+        {
+            try
+            {
+                _logger.LogInformation("Etkinlik tamamlama isteği alındı ID: {EventId}", id);
+                
+                // Etkinliği tamamla
+                var completeResult = await _eventService.CompleteEventAsync(id);
+                if (!completeResult)
+                {
+                    return NotFound("Etkinlik bulunamadı.");
+                }
+
+                // Katılımcılara puanları dağıt
+                // Katılımcılara puan ver
+                var pointsResult = await _eventService.AssignPointsToParticipants(id);
+                if (!pointsResult)
+                {
+                    return BadRequest(new { message = "Puanlar dağıtılırken bir hata oluştu." });
+                }
+
+                return Ok(new { message = "Etkinlik tamamlandı ve katılımcılara puanlar verildi." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlik tamamlanırken hata oluştu ID: {EventId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinlik tamamlanırken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Bir kullanıcıyı etkinliğe katılımcı olarak ekler
+        /// </summary>
+        /// <param name="id">Etkinlik ID'si</param>
+        /// <returns>İşlem sonucu</returns>
+        [HttpPost("{id}/join")]
+        [Authorize]
+        public async Task<IActionResult> JoinEvent(int id)
+        {
+            try
+            {
+                _logger.LogInformation("Etkinliğe katılma isteği alındı ID: {EventId}", id);
+                
+                // Kullanıcı kimliğini al
+                var userIdStr = User.FindFirst("UserId")?.Value;
+                
+                if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out int userId))
+                {
+                    _logger.LogWarning("Etkinliğe katılma başarısız: Kullanıcı kimliği bulunamadı");
+                    return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
+                }
+
+                var @event = await _context.Events
+                    .Include(e => e.Participants)
+                    .FirstOrDefaultAsync(e => e.EventId == id);
+                
+                if (@event == null)
+                {
+                    _logger.LogWarning("Etkinliğe katılma başarısız: Etkinlik bulunamadı ID: {EventId}", id);
+                    return NotFound(new { message = $"ID: {id} olan etkinlik bulunamadı." });
+                }
+
+                if (@event.IsCompleted)
+                {
+                    _logger.LogWarning("Etkinliğe katılma başarısız: Etkinlik tamamlanmış ID: {EventId}", id);
+                    return BadRequest(new { message = "Tamamlanmış bir etkinliğe katılamazsınız." });
+                }
+
+                // Participants null ise initialize et
+                @event.Participants = @event.Participants ?? new List<EventParticipants>();
+
+                // Kullanıcı zaten katılımcı mı kontrol et
+                if (@event.Participants.Any(p => p.UserId == userId))
+                {
+                    _logger.LogWarning("Etkinliğe katılma başarısız: Kullanıcı zaten katılımcı ID: {EventId}, UserId: {UserId}", id, userId);
+                    return BadRequest(new { message = "Bu etkinliğe zaten katıldınız." });
+                }
+
+                // Kullanıcı nesnesini al
+                var user = await _context.Users.FindAsync(userId);
+                
+                if (user == null)
+                {
+                    _logger.LogWarning("Etkinliğe katılma başarısız: Kullanıcı bulunamadı UserId: {UserId}", userId);
+                    return NotFound(new { message = "Kullanıcı bulunamadı." });
+                }
+
+                // Kullanıcıyı etkinliğe ekle
+                var participant = new EventParticipants
+                {
+                    EventId = id,
+                    UserId = userId,
+                    JoinedAt = DateTime.Now
+                };
+                
+                @event.Participants.Add(participant);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Kullanıcı etkinliğe başarıyla katıldı ID: {EventId}, UserId: {UserId}", id, userId);
+                return Ok(new { message = "Etkinliğe başarıyla katıldınız." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinliğe katılırken hata oluştu ID: {EventId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinliğe katılırken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Bir kullanıcıyı etkinlik katılımcılarından çıkarır
+        /// </summary>
+        /// <param name="id">Etkinlik ID'si</param>
+        /// <returns>İşlem sonucu</returns>
+        [HttpPost("{id}/leave")]
+        [Authorize]
+        public async Task<IActionResult> LeaveEvent(int id)
+        {
+            try
+            {
+                _logger.LogInformation("Etkinlikten ayrılma isteği alındı ID: {EventId}", id);
+                
+                // Kullanıcı kimliğini al
+                var userIdStr = User.FindFirst("UserId")?.Value;
+                
+                if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out int userId))
+                {
+                    _logger.LogWarning("Etkinlikten ayrılma başarısız: Kullanıcı kimliği bulunamadı");
+                    return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
+                }
+
+                var @event = await _context.Events
+                    .Include(e => e.Participants)
+                    .FirstOrDefaultAsync(e => e.EventId == id);
+                
+                if (@event == null)
+                {
+                    _logger.LogWarning("Etkinlikten ayrılma başarısız: Etkinlik bulunamadı ID: {EventId}", id);
+                    return NotFound(new { message = $"ID: {id} olan etkinlik bulunamadı." });
+                }
+
+                // Participants null ise initialize et
+                if (@event.Participants == null)
+                {
+                    _logger.LogWarning("Etkinlikten ayrılma başarısız: Katılımcı listesi null ID: {EventId}", id);
+                    return BadRequest(new { message = "Bu etkinliğe katılmadınız." });
+                }
+
+                // Kullanıcının katılımcı olup olmadığını kontrol et
+                var userParticipant = @event.Participants.FirstOrDefault(p => p.UserId == userId);
+                
+                if (userParticipant == null)
+                {
+                    _logger.LogWarning("Etkinlikten ayrılma başarısız: Kullanıcı katılımcı değil ID: {EventId}, UserId: {UserId}", id, userId);
+                    return BadRequest(new { message = "Bu etkinliğe katılmadınız." });
+                }
+
+                // Kullanıcıyı etkinlikten çıkar
+                @event.Participants.Remove(userParticipant);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Kullanıcı etkinlikten başarıyla ayrıldı ID: {EventId}, UserId: {UserId}", id, userId);
+                return Ok(new { message = "Etkinlikten başarıyla ayrıldınız." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlikten ayrılırken hata oluştu ID: {EventId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinlikten ayrılırken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Bir etkinliğin katılımcılarını listeler
+        /// </summary>
+        /// <param name="id">Etkinlik ID'si</param>
+        /// <returns>Kullanıcı listesi</returns>
+        [HttpGet("{id}/participants")]
+        public async Task<ActionResult<IEnumerable<User>>> GetEventParticipants(int id)
+        {
+            try
+            {
+                _logger.LogInformation("Etkinlik katılımcıları istendi ID: {EventId}", id);
+                
+                var @event = await _context.Events
+                    .Include(e => e.Participants)
+                        .ThenInclude(p => p.User)
+                    .FirstOrDefaultAsync(e => e.EventId == id);
+                
+                if (@event == null)
+                {
+                    _logger.LogWarning("Etkinlik katılımcıları getirme başarısız: Etkinlik bulunamadı ID: {EventId}", id);
+                    return NotFound(new { message = $"ID: {id} olan etkinlik bulunamadı." });
+                }
+
+                // Participants null ise boş liste döndür
+                var participants = @event.Participants ?? new List<EventParticipants>();
+                
+                // Katılımcıların kullanıcı bilgilerini al
+                var users = participants.Select(p => p.User).ToList();
+                int userCount = users.Count();
+                
+                _logger.LogInformation("Etkinlik {EventId} için {Count} katılımcı bulundu", id, userCount);
+                return Ok(users);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlik katılımcılarını getirirken hata oluştu ID: {EventId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinlik katılımcılarını getirirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Etkinliğe medya ekler
+        /// </summary>
+        /// <param name="id">Etkinlik ID'si</param>
+        /// <param name="file">Medya dosyası</param>
+        /// <returns>İşlem sonucu</returns>
+        [HttpPost("{id}/media")]
+        [Authorize]
+        public async Task<ActionResult<Media>> AddMediaToEvent(int id, [FromForm] IFormFile file)
+        {
+            try
+            {
+                _logger.LogInformation("Etkinliğe medya ekleme isteği alındı ID: {EventId}", id);
+                
+                if (file == null || file.Length == 0)
+                {
+                    _logger.LogWarning("Etkinliğe medya ekleme başarısız: Dosya boş ID: {EventId}", id);
+                    return BadRequest(new { message = "Dosya yüklenemedi." });
+                }
+
+                var @event = await _context.Events.FindAsync(id);
+                
+                if (@event == null)
+                {
+                    _logger.LogWarning("Etkinliğe medya ekleme başarısız: Etkinlik bulunamadı ID: {EventId}", id);
+                    return NotFound(new { message = $"ID: {id} olan etkinlik bulunamadı." });
+                }
+
+                // Kullanıcı kimliğini al
+                var userIdStr = User.FindFirst("UserId")?.Value;
+                
+                if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out int userId))
+                {
+                    _logger.LogWarning("Etkinliğe medya ekleme başarısız: Kullanıcı kimliği bulunamadı");
+                    return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
+                }
+
+                // Dosya uzantısını kontrol et
+                var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+                
+                if (!allowedExtensions.Contains(fileExtension))
+                {
+                    _logger.LogWarning("Etkinliğe medya ekleme başarısız: Geçersiz dosya türü {FileExtension}", fileExtension);
+                    return BadRequest(new { message = "Sadece resim dosyaları (.jpg, .jpeg, .png, .gif) yüklenebilir." });
+                }
+
+                // Dosya boyutunu kontrol et (5MB)
+                if (file.Length > 5 * 1024 * 1024)
+                {
+                    _logger.LogWarning("Etkinliğe medya ekleme başarısız: Dosya çok büyük {FileSize} bytes", file.Length);
+                    return BadRequest(new { message = "Dosya boyutu 5MB'ı aşamaz." });
+                }
+
+                // Dosya kaydetme yolu
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "events");
+                Directory.CreateDirectory(uploadsFolder);
+                
+                var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
+                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+                
+                // Dosyayı kaydet
+                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(fileStream);
+                }
+
+                // Medya verisini oluştur
+                var media = new Media
+                {
+                    FilePath = $"/uploads/events/{uniqueFileName}",
+                    MediaType = file.ContentType,
+                    UploadedAt = DateTime.Now,
+                    EventId = id,
+                    UserId = userId
+                };
+
+                _context.Media.Add(media);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Medya etkinliğe başarıyla eklendi ID: {EventId}, MediaId: {MediaId}", id, media.MediaId);
+                return CreatedAtAction("GetMedia", "Media", new { id = media.MediaId }, media);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinliğe medya eklerken hata oluştu ID: {EventId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinliğe medya eklerken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Bir etkinliğin medyalarını listeler
+        /// </summary>
+        /// <param name="id">Etkinlik ID'si</param>
+        /// <returns>Medya listesi</returns>
+        [HttpGet("{id}/media")]
+        public async Task<ActionResult<IEnumerable<Media>>> GetEventMedia(int id)
+        {
+            try
+            {
+                _logger.LogInformation("Etkinlik medyaları istendi ID: {EventId}", id);
+                
+                var @event = await _context.Events
+                    .Include(e => e.MediaList)
+                    .FirstOrDefaultAsync(e => e.EventId == id);
+                
+                if (@event == null)
+                {
+                    _logger.LogWarning("Etkinlik medyaları getirme başarısız: Etkinlik bulunamadı ID: {EventId}", id);
+                    return NotFound(new { message = $"ID: {id} olan etkinlik bulunamadı." });
+                }
+
+                // MediaList null ise boş liste döndür
+                var mediaList = @event.MediaList ?? new List<Media>();
+                int mediaCount = mediaList.Count();
+                
+                _logger.LogInformation("Etkinlik {EventId} için {Count} medya bulundu", id, mediaCount);
+                return Ok(mediaList);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlik medyalarını getirirken hata oluştu ID: {EventId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Etkinlik medyalarını getirirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Mevcut bir medya dosyasını etkinliğe ekler
+        /// </summary>
+        /// <param name="eventId">Etkinlik ID'si</param>
+        /// <param name="mediaId">Medya ID'si</param>
+        /// <returns>İşlem sonucu</returns>
+        [HttpPost("{eventId}/media/{mediaId}")]
+        [Authorize]
+        public async Task<IActionResult> AddExistingMediaToEvent(int eventId, int mediaId)
+        {
+            try
+            {
+                _logger.LogInformation("Mevcut medya etkinliğe ekleme isteği alındı EventId: {EventId}, MediaId: {MediaId}", eventId, mediaId);
+                
+                // Etkinlik var mı kontrol et
+                var @event = await _context.Events.FindAsync(eventId);
+                if (@event == null)
+                {
+                    _logger.LogWarning("Medya etkinliğe ekleme başarısız: Etkinlik bulunamadı ID: {EventId}", eventId);
+                    return NotFound(new { message = $"ID: {eventId} olan etkinlik bulunamadı." });
+                }
+
+                // Medya var mı kontrol et
+                var media = await _context.Media.FindAsync(mediaId);
+                if (media == null)
+                {
+                    _logger.LogWarning("Medya etkinliğe ekleme başarısız: Medya bulunamadı ID: {MediaId}", mediaId);
+                    return NotFound(new { message = $"ID: {mediaId} olan medya bulunamadı." });
+                }
+
+                // Kullanıcı kimliğini al
+                var userIdStr = User.FindFirst("UserId")?.Value;
+                if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out int userId))
+                {
+                    _logger.LogWarning("Medya etkinliğe ekleme başarısız: Kullanıcı kimliği bulunamadı");
+                    return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
+                }
+
+                // İsteği yapan kullanıcının medya sahibi olup olmadığını kontrol et
+                if (media.UserId != userId)
+                {
+                    // Organizatör kontrolü - burada farklı bir yöntemle kontrolü yapalım
+                    // Events modelinde OrganizerId alanı yok, o yüzden katılım durumuna göre karar verelim
+                    bool userHasAccess = await _context.EventParticipants.AnyAsync(p => 
+                        p.EventId == eventId && p.UserId == userId);
+                    
+                    if (!userHasAccess)
+                    {
+                        _logger.LogWarning("Medya etkinliğe ekleme başarısız: Kullanıcı medya sahibi veya etkinlik katılımcısı değil UserId: {UserId}, MediaUserId: {MediaUserId}", userId, media.UserId);
+                        return Forbid();
+                    }
+                }
+
+                // Medyayı etkinliğe bağla
+                media.EventId = eventId;
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Medya etkinliğe başarıyla eklendi EventId: {EventId}, MediaId: {MediaId}", eventId, mediaId);
+                return Ok(new { message = "Medya etkinliğe başarıyla eklendi." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Medya etkinliğe eklerken hata oluştu EventId: {EventId}, MediaId: {MediaId}", eventId, mediaId);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Medya etkinliğe eklerken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Kullanıcının katıldığı etkinlikleri getirir
+        /// </summary>
+        /// <param name="userId">Kullanıcı ID'si</param>
+        /// <returns>Kullanıcının katıldığı etkinlikler</returns>
+        [HttpGet("users/{userId}/events")]
+        public async Task<IActionResult> GetUserEvents(int userId)
+        {
+            try
+            {
+                _logger.LogInformation("Kullanıcının etkinlikleri istendi. UserId: {UserId}", userId);
+                
+                var events = await _eventService.GetUserEventsAsync(userId);
+                
+                if (events == null || !events.Any())
+                {
+                    _logger.LogInformation("Kullanıcı için etkinlik bulunamadı. UserId: {UserId}", userId);
+                    return Ok(new List<Events>()); // Boş liste dön
+                }
+
+                _logger.LogInformation("Kullanıcının {Count} etkinliği bulundu. UserId: {UserId}", events.Count(), userId);
+                return Ok(events);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Kullanıcının etkinlikleri getirilirken hata oluştu. UserId: {UserId}", userId);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Kullanıcının etkinlikleri getirilirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Kullanıcının toplam puanını getirir
+        /// </summary>
+        [HttpGet("users/{userId}/points")]
+        public async Task<IActionResult> GetUserPoints(int userId)
+        {
+            try
+            {
+                var points = await _eventService.GetUserTotalPoints(userId);
+                return Ok(new { totalPoints = points });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Kullanıcı puanları getirilirken hata oluştu UserId: {UserId}", userId);
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "Puanlar getirilirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+    }
+} 
