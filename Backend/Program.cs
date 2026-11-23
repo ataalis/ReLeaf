@@ -6,7 +6,8 @@ global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.AspNetCore.Authentication.JwtBearer;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.IdentityModel.Tokens;
-global using Microsoft.OpenApi.Models;
+global using Microsoft.OpenApi;
+global using AutoMapper;
 global using reLeaf.Data;
 global using reLeaf.Services;
 global using System.Text;
@@ -41,19 +42,38 @@ builder.Logging.AddConsole();
 builder.Logging.AddDebug();
 
 // CORS politikası ekleme - Frontend ile iletişim için
+var corsOrigins = builder.Configuration.GetSection("Cors:Origins").GetChildren()
+    .Select(section => section.Value)
+    .Where(value => !string.IsNullOrWhiteSpace(value))
+    .Cast<string>()
+    .ToArray();
+if (corsOrigins.Length == 0)
+{
+    corsOrigins = new[] { "http://localhost:3000", "https://localhost:3000" };
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("CorsPolicy",
-        builder => builder
-            .WithOrigins("http://localhost:3000", "https://localhost:3000")  // React uygulamasının çalıştığı adresler
+        policy => policy
+            .WithOrigins(corsOrigins)
             .AllowAnyMethod()
             .AllowAnyHeader()
             .AllowCredentials()
             .WithExposedHeaders("Content-Disposition", "X-Pagination"));
 });
 
-// AutoMapper yapılandırması
-builder.Services.AddAutoMapper(typeof(Program));
+// AutoMapper 15+ kayıt imzası Action parametresi ister. Anahtar yoksa özellikler
+// kapanmaz; lisans yalnızca log uyarısı üretir. Anahtar appsettings, user-secrets
+// veya AUTOMAPPER_LICENSE_KEY ortam değişkeninden okunabilir.
+var autoMapperLicenseKey = builder.Configuration["AutoMapper:LicenseKey"];
+builder.Services.AddAutoMapper(cfg =>
+{
+    if (!string.IsNullOrWhiteSpace(autoMapperLicenseKey))
+    {
+        cfg.LicenseKey = autoMapperLicenseKey;
+    }
+}, typeof(Program));
 
 // JWT Secret Key kontrolü - gizli anahtar yapılandırmadan okunur (appsettings.Development.json,
 // ortam değişkeni veya user-secrets). Kaynak koda gömülmez.
@@ -101,15 +121,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 // Entity Framework DbContext'i SQL Server bağlantısı ile ekleyin
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetSection("ConnectionStrings")["DefaultConnection"])
-           .EnableSensitiveDataLogging(builder.Environment.IsDevelopment()) // Geliştirme ortamında EF sorgu günlüğü
-           .LogTo(Console.WriteLine, LogLevel.Information)); // EF sorgu günlüğü
+    options.UseSqlServer(builder.Configuration.GetSection("ConnectionStrings")["DefaultConnection"]));
 
 // Dependency Injection ile servis bağımlılıklarını kaydedin
 builder.Services.AddScoped<IUserService, UserService>();         // Kullanıcı servisi
 builder.Services.AddScoped<IMediaService, MediaService>();       // Medya servisi
 builder.Services.AddScoped<IEventService, EventService>();       // Etkinlik servisi
 builder.Services.AddScoped<IAuthService, AuthService>();         // Kimlik doğrulama servisi
+builder.Services.AddScoped<IObservationService, ObservationService>();
+builder.Services.AddScoped<IWasteAnalysisClient, PendingWasteAnalysisClient>();
 // builder.Services.AddScoped<IBadgeService, BadgeService>();    // Badge servisi - henüz uygulanmadı
 
 // Controller'ları ve JSON serializasyon ayarlarını ekleyin
@@ -125,11 +145,11 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
     options.InvalidModelStateResponseFactory = actionContext =>
     {
         var errors = actionContext.ModelState
-            .Where(e => e.Value.Errors.Count > 0)
+            .Where(e => e.Value != null && e.Value.Errors.Count > 0)
             .Select(e => new 
             {
                 Field = e.Key,
-                Errors = e.Value.Errors.Select(er => er.ErrorMessage).ToArray()
+                Errors = e.Value!.Errors.Select(er => er.ErrorMessage).ToArray()
             })
             .ToArray();
 
@@ -165,19 +185,9 @@ builder.Services.AddSwaggerGen(c =>
         Scheme = "Bearer"
     });
 
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
 
@@ -207,39 +217,40 @@ else
                 var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
                 logger.LogError(contextFeature.Error, "Sunucu hatası oluştu");
                 
-                await context.Response.WriteAsync(new 
+                var body = new 
                 {
                     StatusCode = context.Response.StatusCode,
                     Message = "Dahili sunucu hatası. Lütfen daha sonra tekrar deneyin."
-                }.ToString());
+                }.ToString();
+                await context.Response.WriteAsync(body ?? string.Empty);
             }
         });
     });
 }
 
-// İstek yanıt günlüğü ekle
 app.Use(async (context, next) =>
 {
-    var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
-    var requestMethod = context.Request.Method;
-    var requestPath = context.Request.Path;
-    var requestQuery = context.Request.QueryString;
-    
-    logger.LogInformation("API İsteği: {Method} {Path}{QueryString}", requestMethod, requestPath, requestQuery);
-    
-    var originalBodyStream = context.Response.Body;
-    using var responseBody = new MemoryStream();
-    context.Response.Body = responseBody;
-    
     await next();
-    
-    responseBody.Seek(0, SeekOrigin.Begin);
-    var responseText = await new StreamReader(responseBody).ReadToEndAsync();
-    responseBody.Seek(0, SeekOrigin.Begin);
-    
-    logger.LogInformation("API Yanıtı: {StatusCode} - {Method} {Path}", context.Response.StatusCode, requestMethod, requestPath);
-    
-    await responseBody.CopyToAsync(originalBodyStream);
+
+    if (context.Response.StatusCode < StatusCodes.Status400BadRequest)
+    {
+        return;
+    }
+
+    var path = context.Request.Path.Value ?? string.Empty;
+    if (path.Equals("/json/version", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("/favicon.ico", StringComparison.OrdinalIgnoreCase))
+    {
+        return;
+    }
+
+    var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+    logger.LogWarning(
+        "{Method} {Path}{QueryString} -> {StatusCode}",
+        context.Request.Method,
+        context.Request.Path,
+        context.Request.QueryString,
+        context.Response.StatusCode);
 });
 
 // HTTPS yönlendirmesini geliştirme ortamında devre dışı bırak
@@ -272,6 +283,23 @@ app.UseAuthorization();
 
 // Controller endpoint'lerini yapılandır
 app.MapControllers();
+
+app.MapGet("/", () => Results.Ok(new
+{
+    name = "ReLeaf API",
+    status = "çalışıyor",
+    swagger = "/swagger"
+}));
+
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    var logger = app.Services.GetRequiredService<ILogger<Program>>();
+    var address = app.Urls.FirstOrDefault() ?? "http://localhost:5000";
+    logger.LogInformation(
+        "ReLeaf API hazır. Adres: {Address} | Swagger: {Swagger}",
+        address,
+        $"{address.TrimEnd('/')}/swagger");
+});
 
 // Uygulamayı çalıştır
 app.Run(); 

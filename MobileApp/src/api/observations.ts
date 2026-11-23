@@ -1,0 +1,57 @@
+import { apiFormRequest, apiRequest } from "@/api/client";
+import { getApiUrl } from "@/config/env";
+
+export type Observation = {
+  observationId: number;
+  userId: number;
+  eventId: number | null;
+  filePath: string;
+  mediaType: string;
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number | null;
+  capturedAt: string;
+  uploadedAt: string;
+  analysisStatus: string;
+};
+
+export function observationImageUrl(filePath: string): string {
+  if (filePath.startsWith("http")) {
+    return filePath;
+  }
+  return `${getApiUrl()}${filePath.startsWith("/") ? filePath : `/${filePath}`}`;
+}
+
+export function getObservations(): Promise<Observation[]> {
+  return apiRequest<Observation[]>("/api/observations", { auth: true });
+}
+
+export function getMyObservations(): Promise<Observation[]> {
+  return apiRequest<Observation[]>("/api/observations/mine", { auth: true });
+}
+
+export function createObservation(input: {
+  uri: string;
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number | null;
+  capturedAt: string;
+  eventId: number | null;
+}): Promise<Observation> {
+  const form = new FormData();
+  form.append("file", {
+    uri: input.uri,
+    name: "observation.jpg",
+    type: "image/jpeg",
+  } as unknown as Blob);
+  form.append("latitude", String(input.latitude));
+  form.append("longitude", String(input.longitude));
+  form.append("capturedAt", input.capturedAt);
+  if (input.accuracyMeters != null) {
+    form.append("accuracyMeters", String(input.accuracyMeters));
+  }
+  if (input.eventId != null) {
+    form.append("eventId", String(input.eventId));
+  }
+  return apiFormRequest<Observation>("/api/observations", form, true);
+}

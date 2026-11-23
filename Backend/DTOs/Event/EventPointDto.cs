@@ -7,7 +7,7 @@ namespace reLeaf.DTOs.Event
     {
         public int PointId { get; set; }
         public int EventId { get; set; }
-        public UserResponseDto User { get; set; }
+        public UserResponseDto User { get; set; } = new();
         public int PointsEarned { get; set; }
         public DateTime EarnedAt { get; set; }
     }

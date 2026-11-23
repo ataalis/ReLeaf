@@ -15,7 +15,7 @@ namespace reLeaf.Services
         /// Belirtilen ID'ye sahip medya dosyasını ilişkili verilerle birlikte getirir
         /// </summary>
         /// <param name="mediaId">Medya ID'si</param>
-        Task<Media> GetMediaByIdAsync(int mediaId);
+        Task<Media?> GetMediaByIdAsync(int mediaId);
 
         /// <summary>
         /// Bir kullanıcının yüklediği tüm medya dosyalarını getirir

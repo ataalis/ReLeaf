@@ -45,7 +45,7 @@ namespace reLeaf.Services
         /// Belirtilen ID'ye sahip etkinliği medya ve katılımcılarla birlikte getirir
         /// </summary>
         /// <param name="eventId">Etkinlik ID'si</param>
-        public async Task<Events> GetEventByIdAsync(int eventId)
+        public async Task<Events?> GetEventByIdAsync(int eventId)
         {
             // Etkinliği ID'ye göre bul, medya ve katılımcılarla birlikte getir
             return await _context.Events

@@ -182,13 +182,13 @@ namespace reLeaf.Controllers
         /// </summary>
         [Required]
         [EmailAddress]
-        public string Email { get; set; }
+        public string Email { get; set; } = string.Empty;
 
         /// <summary>
         /// Kullanıcı şifresi
         /// </summary>
         [Required]
-        public string Password { get; set; }
+        public string Password { get; set; } = string.Empty;
     }
 
     /// <summary>
@@ -201,27 +201,27 @@ namespace reLeaf.Controllers
         /// </summary>
         [Required]
         [StringLength(100)]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         /// <summary>
         /// Kullanıcı soyadı
         /// </summary>
         [Required]
         [StringLength(100)]
-        public string Surname { get; set; }
+        public string Surname { get; set; } = string.Empty;
 
         /// <summary>
         /// Kullanıcı e-posta adresi
         /// </summary>
         [Required]
         [EmailAddress]
-        public string Email { get; set; }
+        public string Email { get; set; } = string.Empty;
 
         /// <summary>
         /// Kullanıcı şifresi
         /// </summary>
         [Required]
         [StringLength(100, MinimumLength = 6)]
-        public string Password { get; set; }
+        public string Password { get; set; } = string.Empty;
     }
 } 

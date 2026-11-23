@@ -219,7 +219,7 @@ namespace reLeaf.Controllers
         /// <returns>Yüklenen medya bilgileri</returns>
         [HttpPost("{userId}/upload")]
         [Authorize]
-        public async Task<ActionResult<Media>> UploadUserMedia(int userId, [FromForm] IFormFile file, [FromQuery] bool setAsProfileImage = false)
+        public async Task<ActionResult<Media>> UploadUserMedia(int userId, IFormFile file, [FromQuery] bool setAsProfileImage = false)
         {
             try
             {

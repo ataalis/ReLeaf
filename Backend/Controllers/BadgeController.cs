@@ -21,7 +21,7 @@ namespace reLeaf.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateBadge([FromForm] string badgeName, [FromForm] string badgeDescription, [FromForm] IFormFile badgeImage)
+        public async Task<IActionResult> CreateBadge([FromForm] string badgeName, [FromForm] string badgeDescription, IFormFile badgeImage)
         {
             try
             {
@@ -46,7 +46,7 @@ namespace reLeaf.Controllers
             {
                 return BadRequest(ex.Message);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, "Rozet oluşturulurken bir hata oluştu.");
             }
@@ -90,7 +90,7 @@ namespace reLeaf.Controllers
 
                 return Ok("Rozet başarıyla atandı.");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, "Rozet atanırken bir hata oluştu.");
             }

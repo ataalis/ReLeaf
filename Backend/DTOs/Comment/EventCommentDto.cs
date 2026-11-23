@@ -8,10 +8,10 @@ namespace reLeaf.DTOs.Comment
     {
         public int CommentId { get; set; }
         public int EventId { get; set; }
-        public UserResponseDto User { get; set; }
-        public string CommentContent { get; set; }
+        public UserResponseDto User { get; set; } = new();
+        public string CommentContent { get; set; } = string.Empty;
         public DateTime CommentedAt { get; set; }
-        public List<CommentReactionDto> Reactions { get; set; }
+        public List<CommentReactionDto> Reactions { get; set; } = new();
         public int ReactionCount { get; set; }
     }
 } 

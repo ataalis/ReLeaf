@@ -1,0 +1,47 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: releaf-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD .env dosyasında tanımlı olmalı}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - releaf-sql-data:/var/opt/mssql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+
+  dbgate:
+    image: dbgate/dbgate:latest
+    container_name: releaf-dbgate
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      CONNECTIONS: releaf
+      LABEL_releaf: "ReLeaf SQL Server"
+      ENGINE_releaf: "mssql@dbgate-plugin-mssql"
+      SERVER_releaf: sqlserver
+      PORT_releaf: "1433"
+      USER_releaf: sa
+      PASSWORD_releaf: "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD .env dosyasında tanımlı olmalı}"
+      DATABASE_releaf: reLeaf
+      TRUST_SERVER_CERTIFICATE_releaf: "true"
+    ports:
+      - "5050:3000"
+    volumes:
+      - releaf-dbgate-data:/root/.dbgate
+
+volumes:
+  releaf-sql-data:
+  releaf-dbgate-data:

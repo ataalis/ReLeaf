@@ -19,13 +19,13 @@ namespace reLeaf.Services
         /// Belirtilen ID'ye sahip kullanıcıyı profil resmiyle birlikte getirir
         /// </summary>
         /// <param name="userId">Kullanıcı ID'si</param>
-        Task<User> GetUserByIdAsync(int userId);
+        Task<User?> GetUserByIdAsync(int userId);
 
         /// <summary>
         /// E-posta adresine göre kullanıcıyı profil resmiyle birlikte getirir
         /// </summary>
         /// <param name="email">Kullanıcı e-posta adresi</param>
-        Task<User> GetUserByEmailAsync(string email);
+        Task<User?> GetUserByEmailAsync(string email);
 
         /// <summary>
         /// Yeni bir kullanıcı oluşturur

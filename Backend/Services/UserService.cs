@@ -55,7 +55,7 @@ namespace reLeaf.Services
         /// Belirtilen ID'ye sahip kullanıcıyı profil resmiyle birlikte getirir
         /// </summary>
         /// <param name="userId">Kullanıcı ID'si</param>
-        public async Task<User> GetUserByIdAsync(int userId)
+        public async Task<User?> GetUserByIdAsync(int userId)
         {
             // Kullanıcıyı ID'ye göre bul ve profil resmini dahil et
             var user = await _context.Users
@@ -75,7 +75,7 @@ namespace reLeaf.Services
         /// E-posta adresine göre kullanıcıyı profil resmiyle birlikte getirir
         /// </summary>
         /// <param name="email">Kullanıcı e-posta adresi</param>
-        public async Task<User> GetUserByEmailAsync(string email)
+        public async Task<User?> GetUserByEmailAsync(string email)
         {
             try
             {

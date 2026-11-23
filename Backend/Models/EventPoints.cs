@@ -32,9 +32,9 @@ namespace reLeaf.Models
 
         // Navigation Properties
         [ForeignKey("UserId")]
-        public virtual User User { get; set; }
+        public virtual User User { get; set; } = null!;
 
         [ForeignKey("EventId")]
-        public virtual Events Event { get; set; }
+        public virtual Events Event { get; set; } = null!;
     }
 } 

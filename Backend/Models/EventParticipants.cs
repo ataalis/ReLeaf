@@ -21,10 +21,10 @@ namespace reLeaf.Models
         public DateTime JoinedAt { get; set; }
 
         [ForeignKey("EventId")]
-        public virtual Events Event { get; set; }
+        public virtual Events Event { get; set; } = null!;
 
         [ForeignKey("UserId")]
-        public virtual User User { get; set; }
+        public virtual User User { get; set; } = null!;
     }
 }
 

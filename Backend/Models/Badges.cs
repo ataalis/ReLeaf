@@ -16,18 +16,18 @@ namespace reLeaf.Models
         [Required]
         [Column("badge_name")]
         [StringLength(50)]
-        public string BadgeName { get; set; }
+        public string BadgeName { get; set; } = string.Empty;
 
         [Required]
         [Column("badge_description")]
-        public string BadgeDescription { get; set; }
+        public string BadgeDescription { get; set; } = string.Empty;
 
         [Required]
         [Column("image_path")]
-        public string ImagePath { get; set; }
+        public string ImagePath { get; set; } = string.Empty;
 
         // Koleksiyon navigasyon özelliği - bir rozetin birden fazla kullanıcıya verilebilmesi için
-        public virtual ICollection<UserBadges> UserBadges { get; set; }
+        public virtual ICollection<UserBadges> UserBadges { get; set; } = new List<UserBadges>();
     }
 
     [Table("UserBadges", Schema = "dbo")]
@@ -51,9 +51,9 @@ namespace reLeaf.Models
         public DateTime EarnedAt { get; set; }
 
         [ForeignKey("UserId")]
-        public virtual User User { get; set; }
+        public virtual User User { get; set; } = null!;
 
         [ForeignKey("BadgeId")]
-        public virtual Badges Badge { get; set; }
+        public virtual Badges Badge { get; set; } = null!;
     }
 } 

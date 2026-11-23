@@ -43,13 +43,13 @@ reLeaf/
 │   ├── Migrations/
 │   ├── Data/
 │   └── Program.cs
-└── ClientApp/          # React istemci uygulaması
-    ├── public/
-    └── src/
-        ├── components/
-        ├── pages/
-        ├── services/
-        └── utils/
+├── WebApp/             # React web arayüzü
+│   └── src/
+├── MobileApp/          # Expo mobil uygulama
+│   ├── app/
+│   └── src/
+└── MlService/          # Fotoğraf analizi servisi
+    └── app/
 ```
 
 ## Kurulum
@@ -80,10 +80,10 @@ dotnet run
 
 API varsayılan olarak `http://localhost:5000` adresinde çalışır. Swagger arayüzü: `http://localhost:5000/swagger`
 
-### Frontend
+### Web
 
 ```bash
-cd ClientApp
+cd WebApp
 
 # Bağımlılıkları yükle
 npm install

@@ -9,7 +9,7 @@ namespace reLeaf.DTOs.Event
         public DateTime EventDate { get; set; }
 
         [Required]
-        public string Location { get; set; }
+        public string Location { get; set; } = string.Empty;
 
         [Required]
         [Range(-90, 90)]
@@ -21,9 +21,9 @@ namespace reLeaf.DTOs.Event
 
         [Required]
         [StringLength(50)]
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;
 
         [Required]
-        public string Description { get; set; }
+        public string Description { get; set; } = string.Empty;
     }
 } 

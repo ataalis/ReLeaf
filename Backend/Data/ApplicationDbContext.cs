@@ -17,6 +17,8 @@ namespace reLeaf.Data
         // Medya tablosu - dosya yolları ve medya bilgilerini içerir
         public DbSet<Media> Media { get; set; }
 
+        public DbSet<Observation> Observations { get; set; }
+
         // Etkinlikler tablosu - etkinlik detaylarını içerir
         public DbSet<Events> Events { get; set; }
 
@@ -143,6 +145,27 @@ namespace reLeaf.Data
             modelBuilder.Entity<Media>()
                 .Property(m => m.UploadedAt)
                 .HasDefaultValueSql("GETDATE()");
+
+            modelBuilder.Entity<Observation>()
+                .HasOne(o => o.User)
+                .WithMany()
+                .HasForeignKey(o => o.UserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<Observation>()
+                .HasOne(o => o.Event)
+                .WithMany()
+                .HasForeignKey(o => o.EventId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Observation>()
+                .Property(o => o.UploadedAt)
+                .HasDefaultValueSql("GETDATE()");
+
+            modelBuilder.Entity<Observation>()
+                .Property(o => o.AnalysisStatus)
+                .HasMaxLength(20)
+                .HasDefaultValue("Pending");
 
             modelBuilder.Entity<EventParticipants>()
                 .Property(ep => ep.JoinedAt)

@@ -1,12 +1,15 @@
-# ---------- Node / React (ClientApp) ----------
+# ---------- Node / React (WebApp, MobileApp) ----------
 node_modules/
-ClientApp/node_modules/
-ClientApp/build/
-ClientApp/dist/
-ClientApp/coverage/
-ClientApp/.env
-ClientApp/.env.local
-ClientApp/.env.*.local
+WebApp/node_modules/
+WebApp/build/
+WebApp/dist/
+WebApp/coverage/
+WebApp/.env
+WebApp/.env.local
+WebApp/.env.*.local
+MobileApp/node_modules/
+MobileApp/.expo/
+MobileApp/dist/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -38,6 +41,7 @@ secrets.json
 .env
 
 # ---------- IDE / Editor ----------
+.cursor/
 .vs/
 .vscode/
 .idea/
@@ -52,6 +56,9 @@ desktop.ini
 # ---------- Misc / temp ----------
 *.log
 temp.txt
-ClientApp/temp.txt
+WebApp/temp.txt
+MlService/.venv/
+MlService/models/*
+!MlService/models/.gitkeep
 *.tmp
 _gitstatus.txt

@@ -58,10 +58,16 @@ namespace reLeaf.Services
                 var user = await _userService.GetUserByEmailAsync(email);
                 
                 // Kullanıcı yoksa veya şifre eşleşmiyorsa hata fırlat
-                if (user == null || user.PasswordHash != password)
+                if (user == null || !VerifyPassword(password, user.PasswordHash))
                 {
                     _logger.LogWarning("Giriş başarısız: {Email}, kullanıcı bulunamadı veya şifre eşleşmiyor", email);
                     throw new UnauthorizedAccessException("Geçersiz e-posta veya şifre.");
+                }
+
+                if (!user.PasswordHash.StartsWith("$2", StringComparison.Ordinal))
+                {
+                    user.PasswordHash = HashPassword(password);
+                    await _context.SaveChangesAsync();
                 }
 
                 // Profil resmi ile ilgili işlemleri güvenli hale getir
@@ -139,8 +145,7 @@ namespace reLeaf.Services
         {
             try
             {
-                // Şifreyi doğrudan ata (prototip için hashleme yok)
-                user.PasswordHash = password;
+                user.PasswordHash = HashPassword(password);
                 
                 // Önce kullanıcıyı veritabanına ekle
                 var createdUser = await _userService.CreateUserAsync(user);
@@ -167,7 +172,7 @@ namespace reLeaf.Services
                     }
                 }
                 
-                return createdUser;
+                return createdUser ?? throw new InvalidOperationException("Kullanıcı oluşturulamadı.");
             }
             catch (Exception ex)
             {
@@ -183,8 +188,7 @@ namespace reLeaf.Services
         /// <returns>Hashlenen şifre</returns>
         public string HashPassword(string password)
         {
-            // Prototip için hashleme yok, şifreyi olduğu gibi döndür
-            return password;
+            return BCrypt.Net.BCrypt.HashPassword(password);
         }
 
         /// <summary>
@@ -195,7 +199,16 @@ namespace reLeaf.Services
         /// <returns>Eşleşme durumu</returns>
         public bool VerifyPassword(string password, string passwordHash)
         {
-            // Prototip için doğrudan şifre karşılaştırması yap
+            if (string.IsNullOrEmpty(passwordHash))
+            {
+                return false;
+            }
+
+            if (passwordHash.StartsWith("$2", StringComparison.Ordinal))
+            {
+                return BCrypt.Net.BCrypt.Verify(password, passwordHash);
+            }
+
             return password == passwordHash;
         }
 

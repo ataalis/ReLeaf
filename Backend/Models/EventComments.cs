@@ -23,7 +23,7 @@ namespace reLeaf.Models
 
         [Required]
         [Column("comment_content")]
-        public string CommentContent { get; set; }
+        public string CommentContent { get; set; } = string.Empty;
 
         [Required]
         [Column("commented_at")]
@@ -31,12 +31,12 @@ namespace reLeaf.Models
         public DateTime CommentedAt { get; set; }
 
         [ForeignKey("EventId")]
-        public virtual Events Event { get; set; }
+        public virtual Events Event { get; set; } = null!;
 
         [ForeignKey("UserId")]
-        public virtual User User { get; set; }
+        public virtual User User { get; set; } = null!;
 
         // Navigasyon özelliği - bir yoruma ait tüm tepkileri listelemek için
-        public virtual ICollection<EventCommentReactions> Reactions { get; set; }
+        public virtual ICollection<EventCommentReactions> Reactions { get; set; } = new List<EventCommentReactions>();
     }
 } 

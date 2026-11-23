@@ -30,9 +30,9 @@ namespace reLeaf.Models
         public DateTime ReactedAt { get; set; }
 
         [ForeignKey("CommentId")]
-        public virtual EventComments Comment { get; set; }
+        public virtual EventComments Comment { get; set; } = null!;
 
         [ForeignKey("UserId")]
-        public virtual User User { get; set; }
+        public virtual User User { get; set; } = null!;
     }
 } 

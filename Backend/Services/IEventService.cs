@@ -19,7 +19,7 @@ namespace reLeaf.Services
         /// Belirtilen ID'ye sahip etkinliği medya ve katılımcılarla birlikte getirir
         /// </summary>
         /// <param name="eventId">Etkinlik ID'si</param>
-        Task<Events> GetEventByIdAsync(int eventId);
+        Task<Events?> GetEventByIdAsync(int eventId);
 
         /// <summary>
         /// Gelecek (tamamlanmamış) etkinlikleri tarih sırasına göre getirir

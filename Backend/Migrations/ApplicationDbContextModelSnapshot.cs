@@ -17,10 +17,10 @@ namespace reLeaf.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "6.0.0")
+                .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
-            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder, 1L, 1);
+            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
             modelBuilder.Entity("reLeaf.Models.Badges", b =>
                 {
@@ -29,7 +29,7 @@ namespace reLeaf.Migrations
                         .HasColumnType("int")
                         .HasColumnName("badge_id");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BadgeId"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BadgeId"));
 
                     b.Property<string>("BadgeDescription")
                         .IsRequired()
@@ -41,6 +41,11 @@ namespace reLeaf.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("badge_name");
+
+                    b.Property<string>("ImagePath")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("image_path");
 
                     b.HasKey("BadgeId");
 
@@ -54,7 +59,7 @@ namespace reLeaf.Migrations
                         .HasColumnType("int")
                         .HasColumnName("reaction_id");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReactionId"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReactionId"));
 
                     b.Property<int>("CommentId")
                         .HasColumnType("int")
@@ -91,7 +96,7 @@ namespace reLeaf.Migrations
                         .HasColumnType("int")
                         .HasColumnName("comment_id");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CommentId"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CommentId"));
 
                     b.Property<string>("CommentContent")
                         .IsRequired()
@@ -151,7 +156,7 @@ namespace reLeaf.Migrations
                         .HasColumnType("int")
                         .HasColumnName("point_id");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PointId"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PointId"));
 
                     b.Property<DateTime>("EarnedAt")
                         .ValueGeneratedOnAddOrUpdate()
@@ -187,7 +192,7 @@ namespace reLeaf.Migrations
                         .HasColumnType("int")
                         .HasColumnName("event_id");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EventId"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EventId"));
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAddOrUpdate()
@@ -245,7 +250,7 @@ namespace reLeaf.Migrations
                         .HasColumnType("int")
                         .HasColumnName("media_id");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MediaId"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MediaId"));
 
                     b.Property<int?>("EventId")
                         .HasColumnType("int")
@@ -279,6 +284,73 @@ namespace reLeaf.Migrations
                     b.ToTable("Media", "dbo");
                 });
 
+            modelBuilder.Entity("reLeaf.Models.Observation", b =>
+                {
+                    b.Property<int>("ObservationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("observation_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ObservationId"));
+
+                    b.Property<decimal?>("AccuracyMeters")
+                        .HasColumnType("decimal(8,2)")
+                        .HasColumnName("accuracy_meters");
+
+                    b.Property<string>("AnalysisStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Pending")
+                        .HasColumnName("analysis_status");
+
+                    b.Property<DateTime>("CapturedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("captured_at");
+
+                    b.Property<int?>("EventId")
+                        .HasColumnType("int")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("file_path");
+
+                    b.Property<decimal>("Latitude")
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("latitude");
+
+                    b.Property<decimal>("Longitude")
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("longitude");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("media_type");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("uploaded_at")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("ObservationId");
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Observations", "dbo");
+                });
+
             modelBuilder.Entity("reLeaf.Models.User", b =>
                 {
                     b.Property<int>("UserId")
@@ -286,7 +358,7 @@ namespace reLeaf.Migrations
                         .HasColumnType("int")
                         .HasColumnName("user_id");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAddOrUpdate()
@@ -308,8 +380,8 @@ namespace reLeaf.Migrations
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
                         .HasColumnName("password");
 
                     b.Property<int?>("ProfileMediaId")
@@ -339,7 +411,7 @@ namespace reLeaf.Migrations
                         .HasColumnType("int")
                         .HasColumnName("userbadge_id");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserBadgeId"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserBadgeId"));
 
                     b.Property<int>("BadgeId")
                         .HasColumnType("int")
@@ -456,6 +528,24 @@ namespace reLeaf.Migrations
                 {
                     b.HasOne("reLeaf.Models.Events", "Event")
                         .WithMany("MediaList")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("reLeaf.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("reLeaf.Models.Observation", b =>
+                {
+                    b.HasOne("reLeaf.Models.Events", "Event")
+                        .WithMany()
                         .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.SetNull);
 

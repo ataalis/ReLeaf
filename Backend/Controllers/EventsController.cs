@@ -599,7 +599,7 @@ namespace reLeaf.Controllers
         /// <returns>İşlem sonucu</returns>
         [HttpPost("{id}/media")]
         [Authorize]
-        public async Task<ActionResult<Media>> AddMediaToEvent(int id, [FromForm] IFormFile file)
+        public async Task<ActionResult<Media>> AddMediaToEvent(int id, IFormFile file)
         {
             try
             {

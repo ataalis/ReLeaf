@@ -22,7 +22,7 @@ namespace reLeaf.Models
 
         [Required]
         [Column("file_path")]
-        public string FilePath { get; set; }
+        public string FilePath { get; set; } = string.Empty;
 
         [Column("media_type")]
         public string? MediaType { get; set; }

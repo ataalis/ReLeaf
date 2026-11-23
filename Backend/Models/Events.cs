@@ -54,8 +54,8 @@ namespace reLeaf.Models
         [ForeignKey("CreatedBy")]
         public virtual User? Creator { get; set; }
 
-        public virtual ICollection<Media>? MediaList { get; set; }
-        public virtual ICollection<EventParticipants>? Participants { get; set; }
-        public virtual ICollection<EventComments>? Comments { get; set; }
+        public virtual ICollection<Media> MediaList { get; set; } = new List<Media>();
+        public virtual ICollection<EventParticipants> Participants { get; set; } = new List<EventParticipants>();
+        public virtual ICollection<EventComments> Comments { get; set; } = new List<EventComments>();
     }
 } 

@@ -30,7 +30,7 @@ namespace reLeaf.Models
 
         [Required]
         [Column("password")]
-        [StringLength(50)]
+        [StringLength(200)]
         public string PasswordHash { get; set; } = string.Empty;
 
         [Required]
