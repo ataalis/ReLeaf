@@ -53,7 +53,7 @@ const Navbar = () => {
         <div className="flex justify-between h-16">
           <div className="flex">
             <div className="flex-shrink-0 flex items-center">
-              <Link to="/" className="text-green-600 text-xl font-bold">
+              <Link to="/" className="text-brand-600 text-xl font-bold">
                 reLeaf
               </Link>
             </div>
@@ -63,12 +63,24 @@ const Navbar = () => {
                   to="/" 
                   className={`px-3 py-2 rounded-md text-sm font-medium ${
                     location.pathname === '/' 
-                      ? 'text-green-600 bg-green-50' 
-                      : 'text-gray-700 hover:text-green-600 hover:bg-green-50'
+                      ? 'text-brand-600 bg-brand-50' 
+                      : 'text-gray-700 hover:text-brand-600 hover:bg-brand-50'
                   }`}
                 >
                   Ana Sayfa
                 </Link>
+                {isAuthenticated && (
+                  <Link
+                    to="/dashboard"
+                    className={`px-3 py-2 rounded-md text-sm font-medium ${
+                      location.pathname === '/dashboard'
+                        ? 'text-brand-600 bg-brand-50'
+                        : 'text-gray-700 hover:text-brand-600 hover:bg-brand-50'
+                    }`}
+                  >
+                    Etkinliklerim
+                  </Link>
+                )}
               </div>
             </div>
           </div>
@@ -78,10 +90,10 @@ const Navbar = () => {
               <div className="ml-3 relative flex items-center space-x-4">
                 <Link 
                   to={`/profile/${user?.userId}`} 
-                  className="flex items-center text-sm font-medium text-gray-700 hover:text-green-600"
+                  className="flex items-center text-sm font-medium text-gray-700 hover:text-brand-600"
                 >
                   <div className="flex items-center">
-                    <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center text-green-500 mr-2">
+                    <div className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-500 mr-2">
                       {user?.profilePicture ? (
                         <img 
                           src={user.profilePicture} 
@@ -108,13 +120,13 @@ const Navbar = () => {
               <div className="flex items-center space-x-4">
                 <Link 
                   to="/login" 
-                  className="text-gray-700 hover:text-green-600 px-3 py-2 text-sm font-medium"
+                  className="text-gray-700 hover:text-brand-600 px-3 py-2 text-sm font-medium"
                 >
                   Giriş Yap
                 </Link>
                 <Link 
                   to="/register" 
-                  className="bg-green-500 text-white hover:bg-green-600 px-4 py-2 rounded-md text-sm font-medium"
+                  className="bg-brand-600 text-white hover:bg-brand-700 px-4 py-2 rounded-md text-sm font-medium"
                 >
                   Kayıt Ol
                 </Link>
@@ -125,7 +137,7 @@ const Navbar = () => {
           <div className="flex items-center sm:hidden">
             <button 
               onClick={toggleMobileMenu}
-              className="inline-flex items-center justify-center p-2 rounded-md text-gray-700 hover:text-green-600 hover:bg-green-50 focus:outline-none"
+              className="inline-flex items-center justify-center p-2 rounded-md text-gray-700 hover:text-brand-600 hover:bg-brand-50 focus:outline-none"
               aria-expanded="false"
             >
               <span className="sr-only">Ana menüyü aç</span>
@@ -161,19 +173,32 @@ const Navbar = () => {
             onClick={closeMobileMenu}
             className={`block px-3 py-2 rounded-md text-base font-medium ${
               location.pathname === '/' 
-                ? 'text-green-600 bg-green-50' 
-                : 'text-gray-700 hover:text-green-600 hover:bg-green-50'
+                ? 'text-brand-600 bg-brand-50' 
+                : 'text-gray-700 hover:text-brand-600 hover:bg-brand-50'
             }`}
           >
             Ana Sayfa
           </Link>
+          {isAuthenticated && (
+            <Link
+              to="/dashboard"
+              onClick={closeMobileMenu}
+              className={`block px-3 py-2 rounded-md text-base font-medium ${
+                location.pathname === '/dashboard'
+                  ? 'text-brand-600 bg-brand-50'
+                  : 'text-gray-700 hover:text-brand-600 hover:bg-brand-50'
+              }`}
+            >
+              Etkinliklerim
+            </Link>
+          )}
         </div>
         
         <div className="pt-4 pb-3 border-t border-gray-200">
           {isAuthenticated ? (
             <div className="px-4 space-y-3">
               <div className="flex items-center">
-                <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-500">
+                <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-500">
                   {user?.profilePicture ? (
                     <img 
                       src={user.profilePicture} 
@@ -195,7 +220,7 @@ const Navbar = () => {
                 <Link 
                   to={`/profile/${user?.userId}`} 
                   onClick={closeMobileMenu}
-                  className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-green-600 hover:bg-green-50"
+                  className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-brand-600 hover:bg-brand-50"
                 >
                   Profilim
                 </Link>
@@ -212,14 +237,14 @@ const Navbar = () => {
               <Link 
                 to="/login" 
                 onClick={closeMobileMenu}
-                className="block text-gray-700 hover:text-green-600 px-3 py-2 rounded-md text-base font-medium"
+                className="block text-gray-700 hover:text-brand-600 px-3 py-2 rounded-md text-base font-medium"
               >
                 Giriş Yap
               </Link>
               <Link 
                 to="/register" 
                 onClick={closeMobileMenu}
-                className="block bg-green-500 text-white hover:bg-green-600 px-3 py-2 rounded-md text-base font-medium"
+                className="block bg-brand-600 text-white hover:bg-brand-700 px-3 py-2 rounded-md text-base font-medium"
               >
                 Kayıt Ol
               </Link>

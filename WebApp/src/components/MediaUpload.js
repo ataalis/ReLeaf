@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { FiUpload, FiCheck, FiX } from 'react-icons/fi';
 import api from '../services/api';
+import { resolveMediaUrl } from '../utils/media';
 
 const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsProfileImage = false }) => {
   const [uploading, setUploading] = useState(false);
@@ -38,13 +39,14 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
     
     setUploading(true);
     setProgress(0);
-    
+    let progressInterval;
+
     try {
       const formData = new FormData();
       formData.append('file', file);
-      
+
       // Simüle edilmiş ilerleme
-      const progressInterval = setInterval(() => {
+      progressInterval = setInterval(() => {
         setProgress(prev => {
           const newProgress = prev + Math.random() * 10;
           return newProgress >= 90 ? 90 : newProgress;
@@ -53,28 +55,11 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
       
       let response;
       if (userId) {
-        // Daha detaylı hata ayıklama ekleyelim
-        console.log('Dosya yükleme başlıyor:', file.name, file.type, file.size);
-        
-        try {
-          // Dosya yükleme işlemi - daha güvenli şekilde yükleme yapalım
-          response = await api.media.uploadMedia(userId, formData, setAsProfileImage);
-          console.log('Yükleme yanıtı:', response);
-          console.log('Backend yanıtı detayları:', {
-            status: response.status,
-            data: response.data,
-            filePath: response.data?.filePath,
-            mediaId: response.data?.mediaId
-          });
-          
-          // Eğer medya başarıyla yüklendi ve eventId varsa, etkinliğe medyayı ekle
-          if (response.data && eventId) {
-            console.log('Etkinliğe medya ekleniyor:', eventId, response.data.mediaId);
-            await api.event.addMediaToEvent(eventId, response.data.mediaId);
-          }
-        } catch (uploadError) {
-          console.error('Yükleme hatası:', uploadError);
-          throw uploadError;
+        response = await api.media.uploadMedia(userId, formData, setAsProfileImage);
+
+        // Medya yüklendiyse ve eventId verildiyse, medyayı etkinliğe de ekle
+        if (response.data && eventId) {
+          await api.event.addMediaToEvent(eventId, response.data.mediaId);
         }
       } else {
         // userId zorunlu olduğundan, bu durumu kontrol etmek gerekir
@@ -91,30 +76,15 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
         setSelectedFile(null);
         
         if (onUploadSuccess) {
-          // API'nin döndürdüğü filePath kullanıldığından emin ol
-          // Sunucu URL'si ile dosya yolunu birleştir
-          const baseUrl = 'http://localhost:5000';
-          const imageUrl = response.data?.filePath?.startsWith('http') 
-            ? response.data.filePath 
-            : `${baseUrl}${response.data.filePath}`;
-          
-          console.log('Tam resim URL:', imageUrl);
-          console.log('Mediaİd:', response.data?.mediaId);
-          
-          // Orijinal response.data'yı geçiyor, ancak filePath'i güncelliyoruz
           onUploadSuccess({
             ...response.data,
             mediaId: response.data?.mediaId,
-            filePath: imageUrl
+            filePath: resolveMediaUrl(response.data?.filePath),
           });
         }
       }, 500);
-      
     } catch (error) {
-      // Hata durumunda daha detaylı bilgi
-      console.error('Medya yükleme hatası:', error);
-      console.error('Hata detayları:', error.response ? error.response.data : 'Yanıt yok');
-      
+      clearInterval(progressInterval);
       setUploading(false);
       setProgress(0);
       
@@ -139,7 +109,7 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
         <div 
           {...getRootProps()} 
           className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors
-            ${isDragActive ? 'border-green-500 bg-green-50' : 'border-gray-300 hover:border-green-500'}`}
+            ${isDragActive ? 'border-brand-500 bg-brand-50' : 'border-gray-300 hover:border-brand-500'}`}
         >
           <input {...getInputProps()} />
           <FiUpload className="mx-auto h-12 w-12 text-gray-400" />
@@ -164,7 +134,7 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
                   <div className="text-center text-white">
                     <div className="w-full bg-gray-200 rounded-full h-2.5 mb-2">
                       <div 
-                        className="bg-green-500 h-2.5 rounded-full transition-all" 
+                        className="bg-brand-500 h-2.5 rounded-full transition-all" 
                         style={{ width: `${progress}%` }}
                       ></div>
                     </div>
@@ -183,7 +153,7 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
                   </button>
                   <button
                     onClick={() => handleUpload(selectedFile)}
-                    className="flex items-center bg-green-600 text-white px-4 py-1 rounded hover:bg-green-700"
+                    className="flex items-center bg-brand-600 text-white px-4 py-1 rounded hover:bg-brand-700"
                     type="button"
                   >
                     <FiCheck className="mr-1" />
