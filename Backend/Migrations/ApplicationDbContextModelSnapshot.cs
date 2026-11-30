@@ -213,6 +213,12 @@ namespace reLeaf.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("event_date");
 
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("event_type");
+
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("bit")
                         .HasColumnName("is_completed");

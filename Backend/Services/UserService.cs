@@ -145,8 +145,11 @@ namespace reLeaf.Services
                 throw new InvalidOperationException("Bu e-posta adresi zaten kullanılıyor.");
             }
 
-            // Değerleri güncelle ve kaydet
-            _context.Entry(existingUser).CurrentValues.SetValues(user);
+            // Yalnızca profil alanlarını güncelle. Şifre, oluşturulma tarihi ve profil
+            // fotoğrafı gibi alanlara bu yoldan dokunulmaz.
+            existingUser.Name = user.Name;
+            existingUser.Surname = user.Surname;
+            existingUser.Email = user.Email;
             await _context.SaveChangesAsync();
             
             return existingUser;

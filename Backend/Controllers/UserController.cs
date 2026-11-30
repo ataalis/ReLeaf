@@ -121,18 +121,33 @@ namespace reLeaf.Controllers
         /// <returns>Güncellenmiş kullanıcı bilgileri</returns>
         [HttpPut("{id}")]
         [Authorize]
-        public async Task<IActionResult> UpdateUser(int id, [FromBody] User user)
+        public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserRequest request)
         {
             try
             {
-                if (id != user.UserId)
+                // Kullanıcı yalnızca kendi profilini güncelleyebilir
+                var callerId = User.FindFirst("UserId")?.Value;
+                if (!int.TryParse(callerId, out var userId) || userId != id)
                 {
-                    return BadRequest("URL'deki ID ile kullanıcı ID'si eşleşmiyor.");
+                    return Forbid();
                 }
 
-                // Kullanıcıyı güncelle
-                var updatedUser = await _userService.UpdateUserAsync(user);
-                return Ok(updatedUser);
+                var updatedUser = await _userService.UpdateUserAsync(new User
+                {
+                    UserId = id,
+                    Name = request.Name.Trim(),
+                    Surname = request.Surname.Trim(),
+                    Email = request.Email.Trim()
+                });
+
+                // Yanıtta şifre hash'i gönderilmez
+                return Ok(new
+                {
+                    updatedUser.UserId,
+                    updatedUser.Name,
+                    updatedUser.Surname,
+                    updatedUser.Email
+                });
             }
             catch (KeyNotFoundException ex)
             {
