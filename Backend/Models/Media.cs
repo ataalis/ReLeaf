@@ -32,12 +32,17 @@ namespace reLeaf.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
         public DateTime UploadedAt { get; set; }
 
+        // Uygulama Newtonsoft.Json kullandığı için System.Text.Json özniteliği tek başına
+        // etkisizdir; ikisi birlikte konur. Böylece ilişkili User/Event ne yanıtta
+        // döner ne de istek gövdesinden bağlanabilir.
         [ForeignKey("UserId")]
         [JsonIgnore]
+        [Newtonsoft.Json.JsonIgnore]
         public virtual User? User { get; set; }
 
         [ForeignKey("EventId")]
         [JsonIgnore]
+        [Newtonsoft.Json.JsonIgnore]
         public virtual Events? Event { get; set; }
     }
 } 

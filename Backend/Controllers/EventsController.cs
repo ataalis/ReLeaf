@@ -556,7 +556,7 @@ namespace reLeaf.Controllers
         /// <param name="id">Etkinlik ID'si</param>
         /// <returns>Kullanıcı listesi</returns>
         [HttpGet("{id}/participants")]
-        public async Task<ActionResult<IEnumerable<User>>> GetEventParticipants(int id)
+        public async Task<IActionResult> GetEventParticipants(int id)
         {
             try
             {
@@ -565,6 +565,7 @@ namespace reLeaf.Controllers
                 var @event = await _context.Events
                     .Include(e => e.Participants)
                         .ThenInclude(p => p.User)
+                            .ThenInclude(u => u.ProfileMedia)
                     .FirstOrDefaultAsync(e => e.EventId == id);
                 
                 if (@event == null)
@@ -576,8 +577,19 @@ namespace reLeaf.Controllers
                 // Participants null ise boş liste döndür
                 var participants = @event.Participants ?? new List<EventParticipants>();
                 
-                // Katılımcıların kullanıcı bilgilerini al
-                var users = participants.Select(p => p.User).ToList();
+                // Bu uç nokta herkese açık: yalnızca görünür profil alanları döner
+                // (e-posta ve şifre hash'i gibi alanlar dışarıda kalır).
+                var users = participants
+                    .Where(p => p.User != null)
+                    .Select(p => new
+                    {
+                        userId = p.User.UserId,
+                        name = p.User.Name,
+                        surname = p.User.Surname,
+                        profileImage = p.User.ProfileMedia?.FilePath,
+                        joinDate = p.JoinedAt
+                    })
+                    .ToList();
                 int userCount = users.Count();
                 
                 _logger.LogInformation("Etkinlik {EventId} için {Count} katılımcı bulundu", id, userCount);

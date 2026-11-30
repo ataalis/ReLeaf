@@ -26,11 +26,18 @@ namespace reLeaf.Models
         [Column("email")]
         [StringLength(50)]
         [EmailAddress]
+        // Entity olarak serileştirilirken e-posta dışarı verilmez; gereken yerde
+        // (giriş yanıtı, kişinin kendi profili) açıkça yanıta eklenir.
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
         public string Email { get; set; } = string.Empty;
 
         [Required]
         [Column("password")]
         [StringLength(200)]
+        // Şifre hash'i hiçbir API yanıtında yer almamalı.
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
         public string PasswordHash { get; set; } = string.Empty;
 
         [Required]

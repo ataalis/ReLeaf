@@ -34,6 +34,49 @@ namespace reLeaf.Controllers
             _logger = logger;
         }
 
+        private const string DefaultProfileImagePath = "/images/default-profile.png";
+
+        /// <summary>
+        /// Token'daki kullanıcı kimliğini döndürür; yoksa null
+        /// </summary>
+        private int? GetCallerId()
+        {
+            var claim = User.FindFirst("UserId")?.Value;
+            return int.TryParse(claim, out var id) ? id : null;
+        }
+
+        /// <summary>
+        /// Kullanıcı entity'sini API yanıtına çevirir. Şifre hash'i asla yer almaz;
+        /// e-posta yalnızca istenirse (kişinin kendi kaydı) eklenir.
+        /// </summary>
+        private static object ToResponse(User user, bool includeEmail)
+        {
+            var profileImage = user.ProfileImage ?? user.ProfileMedia?.FilePath;
+            if (includeEmail)
+            {
+                return new
+                {
+                    user.UserId,
+                    user.Name,
+                    user.Surname,
+                    user.Email,
+                    user.CreatedAt,
+                    user.ProfileMediaId,
+                    ProfileImage = profileImage
+                };
+            }
+
+            return new
+            {
+                user.UserId,
+                user.Name,
+                user.Surname,
+                user.CreatedAt,
+                user.ProfileMediaId,
+                ProfileImage = profileImage
+            };
+        }
+
         /// <summary>
         /// Tüm kullanıcıları listeler
         /// </summary>
@@ -44,9 +87,10 @@ namespace reLeaf.Controllers
         {
             try
             {
-                // Tüm kullanıcıları getir
+                // Tüm kullanıcıları getir; yanıtta yalnızca herkese açık alanlar yer alır
                 var users = await _userService.GetAllUsersAsync();
-                return Ok(users);
+                var callerId = GetCallerId();
+                return Ok(users.Select(u => ToResponse(u, includeEmail: u.UserId == callerId)));
             }
             catch (Exception ex)
             {
@@ -74,8 +118,9 @@ namespace reLeaf.Controllers
                     // Kullanıcı bulunamazsa 404 hatası döndür
                     return NotFound($"ID: {id} ile kullanıcı bulunamadı.");
                 }
-                
-                return Ok(user);
+
+                // E-posta yalnızca kişinin kendi profilinde döner
+                return Ok(ToResponse(user, includeEmail: user.UserId == GetCallerId()));
             }
             catch (Exception ex)
             {
@@ -95,16 +140,26 @@ namespace reLeaf.Controllers
         {
             try
             {
+                // E-posta ile arama yalnızca kişinin kendi hesabı için yapılabilir;
+                // aksi halde hangi e-postaların kayıtlı olduğu öğrenilebilirdi.
+                var callerEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
+                    ?? User.FindFirst("email")?.Value;
+                if (string.IsNullOrEmpty(callerEmail)
+                    || !string.Equals(callerEmail, email, StringComparison.OrdinalIgnoreCase))
+                {
+                    return Forbid();
+                }
+
                 // E-posta'ya göre kullanıcıyı bul
                 var user = await _userService.GetUserByEmailAsync(email);
-                
+
                 if (user == null)
                 {
                     // Kullanıcı bulunamazsa 404 hatası döndür
-                    return NotFound($"E-posta: {email} ile kullanıcı bulunamadı.");
+                    return NotFound("Kullanıcı bulunamadı.");
                 }
-                
-                return Ok(user);
+
+                return Ok(ToResponse(user, includeEmail: true));
             }
             catch (Exception ex)
             {
@@ -177,6 +232,12 @@ namespace reLeaf.Controllers
         {
             try
             {
+                // Kullanıcı yalnızca kendi hesabını silebilir
+                if (GetCallerId() != id)
+                {
+                    return Forbid();
+                }
+
                 // Kullanıcıyı sil
                 var result = await _userService.DeleteUserAsync(id);
                 
@@ -202,10 +263,28 @@ namespace reLeaf.Controllers
         /// <param name="mediaId">Profil resmi olarak kullanılacak medya ID'si</param>
         /// <returns>İşlem sonucu</returns>
         [HttpPut("{userId}/profile-image/{mediaId}")]
+        [Authorize]
         public async Task<IActionResult> UpdateProfileImage(int userId, int mediaId)
         {
             try
             {
+                // Kullanıcı yalnızca kendi profil resmini değiştirebilir
+                if (GetCallerId() != userId)
+                {
+                    return Forbid();
+                }
+
+                // Yalnızca kullanıcının kendi yüklediği medya ya da varsayılan profil resmi seçilebilir
+                var media = await _mediaService.GetMediaByIdAsync(mediaId);
+                if (media == null)
+                {
+                    return NotFound("Kullanıcı veya medya bulunamadı.");
+                }
+                if (media.UserId != userId && media.FilePath != DefaultProfileImagePath)
+                {
+                    return Forbid();
+                }
+
                 // Profil resmini güncelle
                 var result = await _userService.UpdateProfileImageAsync(userId, mediaId);
                 
