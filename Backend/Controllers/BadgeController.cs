@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using reLeaf.Data;
@@ -21,6 +22,9 @@ namespace reLeaf.Controllers
         }
 
         [HttpPost]
+        // Rozet tanımlama ve atama yalnızca yöneticilere açıktır. Projede henüz rol
+        // sistemi olmadığından bu uç noktalar şimdilik kimse tarafından çağrılamaz.
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateBadge([FromForm] string badgeName, [FromForm] string badgeDescription, IFormFile badgeImage)
         {
             try
@@ -60,6 +64,7 @@ namespace reLeaf.Controllers
         }
 
         [HttpPost("assign/{userId}/{badgeId}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> AssignBadgeToUser(int userId, int badgeId)
         {
             try

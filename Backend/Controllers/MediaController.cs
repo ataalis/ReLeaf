@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using reLeaf.Models;
 using reLeaf.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace reLeaf.Controllers
 {
@@ -16,14 +17,26 @@ namespace reLeaf.Controllers
     public class MediaController : ControllerBase
     {
         private readonly IMediaService _mediaService;
+        private readonly ApplicationDbContext _context;
 
         /// <summary>
         /// MediaController sınıfı constructor'ı
         /// </summary>
         /// <param name="mediaService">Medya servis bağımlılığı</param>
-        public MediaController(IMediaService mediaService)
+        /// <param name="context">Veritabanı context'i (yetki kontrolleri için)</param>
+        public MediaController(IMediaService mediaService, ApplicationDbContext context)
         {
             _mediaService = mediaService;
+            _context = context;
+        }
+
+        /// <summary>
+        /// Token'daki kullanıcı kimliğini döndürür; yoksa null
+        /// </summary>
+        private int? GetCallerId()
+        {
+            var claim = User.FindFirst("UserId")?.Value;
+            return int.TryParse(claim, out var id) ? id : null;
         }
 
         /// <summary>
@@ -81,10 +94,36 @@ namespace reLeaf.Controllers
         /// <param name="media">Medya dosyası verileri</param>
         /// <returns>Oluşturulan medya kaydı</returns>
         [HttpPost]
+        [Authorize]
         public async Task<ActionResult<Media>> CreateMedia(Media media)
         {
             try
             {
+                var callerId = GetCallerId();
+                if (callerId == null)
+                {
+                    return Unauthorized();
+                }
+
+                // Kayıt her zaman isteği yapan kullanıcı adına oluşturulur
+                media.UserId = callerId.Value;
+                media.MediaId = 0;
+
+                // Dosya yolu yalnızca sunucunun yükleme klasörünü gösterebilir
+                if (string.IsNullOrWhiteSpace(media.FilePath)
+                    || !media.FilePath.StartsWith("/uploads/", StringComparison.Ordinal)
+                    || media.FilePath.Contains("..", StringComparison.Ordinal)
+                    || media.FilePath.Contains('\\'))
+                {
+                    return BadRequest("Geçersiz dosya yolu.");
+                }
+
+                // Etkinliğe bağlanacaksa kullanıcı o etkinliğin katılımcısı olmalı
+                if (media.EventId.HasValue && !await CanAttachToEventAsync(callerId.Value, media.EventId.Value))
+                {
+                    return Forbid();
+                }
+
                 // Yeni medya kaydı oluştur
                 var newMedia = await _mediaService.CreateMediaAsync(media);
                 // 201 Created yanıtı ve medyayı görüntüleme URL'i ile döndür
@@ -108,10 +147,18 @@ namespace reLeaf.Controllers
         /// <param name="id">Silinecek medya dosyasının ID'si</param>
         /// <returns>İşlem sonucu</returns>
         [HttpDelete("{id}")]
+        [Authorize]
         public async Task<IActionResult> DeleteMedia(int id)
         {
             try
             {
+                // Yalnızca medyanın sahibi silebilir
+                var ownership = await CheckOwnershipAsync(id);
+                if (ownership != null)
+                {
+                    return ownership;
+                }
+
                 // Medyayı sil
                 var result = await _mediaService.DeleteMediaAsync(id);
                 
@@ -138,10 +185,22 @@ namespace reLeaf.Controllers
         /// <param name="eventId">Etkinlik ID'si</param>
         /// <returns>İşlem sonucu</returns>
         [HttpPut("{mediaId}/event/{eventId}")]
+        [Authorize]
         public async Task<IActionResult> AssignMediaToEvent(int mediaId, int eventId)
         {
             try
             {
+                // Yalnızca medyanın sahibi, katıldığı ya da düzenlediği bir etkinliğe bağlayabilir
+                var ownership = await CheckOwnershipAsync(mediaId);
+                if (ownership != null)
+                {
+                    return ownership;
+                }
+                if (!await CanAttachToEventAsync(GetCallerId()!.Value, eventId))
+                {
+                    return Forbid();
+                }
+
                 // Medyayı etkinliğe bağla
                 var result = await _mediaService.AssignMediaToEventAsync(mediaId, eventId);
                 
@@ -167,10 +226,31 @@ namespace reLeaf.Controllers
         /// <param name="mediaId">Bağlantısı kaldırılacak medya ID'si</param>
         /// <returns>İşlem sonucu</returns>
         [HttpPut("{mediaId}/remove-from-event")]
+        [Authorize]
         public async Task<IActionResult> RemoveMediaFromEvent(int mediaId)
         {
             try
             {
+                var callerId = GetCallerId();
+                if (callerId == null)
+                {
+                    return Unauthorized();
+                }
+
+                var media = await _context.Media.AsNoTracking().FirstOrDefaultAsync(m => m.MediaId == mediaId);
+                if (media == null)
+                {
+                    return NotFound($"ID: {mediaId} ile medya bulunamadı.");
+                }
+
+                // Medyanın sahibi ya da bağlı olduğu etkinliğin düzenleyicisi kaldırabilir
+                var isEventOwner = media.EventId.HasValue && await _context.Events
+                    .AnyAsync(e => e.EventId == media.EventId.Value && e.CreatedBy == callerId.Value);
+                if (media.UserId != callerId.Value && !isEventOwner)
+                {
+                    return Forbid();
+                }
+
                 // Medyanın etkinlik bağlantısını kaldır
                 var result = await _mediaService.RemoveMediaFromEventAsync(mediaId);
                 
@@ -189,5 +269,39 @@ namespace reLeaf.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
             }
         }
+
+        /// <summary>
+        /// İsteği yapan kullanıcının medyanın sahibi olduğunu doğrular.
+        /// Sorun yoksa null, varsa döndürülecek hata yanıtını verir.
+        /// </summary>
+        private async Task<IActionResult?> CheckOwnershipAsync(int mediaId)
+        {
+            var callerId = GetCallerId();
+            if (callerId == null)
+            {
+                return Unauthorized();
+            }
+
+            var ownerId = await _context.Media
+                .Where(m => m.MediaId == mediaId)
+                .Select(m => (int?)m.UserId)
+                .FirstOrDefaultAsync();
+
+            if (ownerId == null)
+            {
+                return NotFound($"ID: {mediaId} ile medya bulunamadı.");
+            }
+
+            return ownerId == callerId ? null : Forbid();
+        }
+
+        /// <summary>
+        /// Kullanıcı etkinliğin düzenleyicisi ya da katılımcısıysa true döner
+        /// </summary>
+        private async Task<bool> CanAttachToEventAsync(int userId, int eventId)
+        {
+            return await _context.Events.AnyAsync(e => e.EventId == eventId && e.CreatedBy == userId)
+                || await _context.EventParticipants.AnyAsync(p => p.EventId == eventId && p.UserId == userId);
+        }
     }
-} 
+}
