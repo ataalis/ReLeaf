@@ -62,3 +62,6 @@ MlService/models/*
 !MlService/models/.gitkeep
 *.tmp
 _gitstatus.txt
+
+# ---------- Kullanıcı yüklemeleri (çalışma anında oluşur) ----------
+Backend/wwwroot/uploads/
