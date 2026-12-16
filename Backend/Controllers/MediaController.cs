@@ -18,16 +18,18 @@ namespace reLeaf.Controllers
     {
         private readonly IMediaService _mediaService;
         private readonly ApplicationDbContext _context;
+        private readonly ILogger<MediaController> _logger;
 
         /// <summary>
         /// MediaController sınıfı constructor'ı
         /// </summary>
         /// <param name="mediaService">Medya servis bağımlılığı</param>
         /// <param name="context">Veritabanı context'i (yetki kontrolleri için)</param>
-        public MediaController(IMediaService mediaService, ApplicationDbContext context)
+        public MediaController(IMediaService mediaService, ApplicationDbContext context, ILogger<MediaController> logger)
         {
             _mediaService = mediaService;
             _context = context;
+            _logger = logger;
         }
 
         /// <summary>
@@ -63,7 +65,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Hata durumunda 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
@@ -84,7 +88,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Hata durumunda 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
@@ -118,6 +124,13 @@ namespace reLeaf.Controllers
                     return BadRequest("Geçersiz dosya yolu.");
                 }
 
+                // Başkasına ait bir dosya sahiplenilemez
+                if (await _context.Media.AnyAsync(m => m.FilePath == media.FilePath && m.UserId != callerId.Value)
+                    || await _context.Observations.AnyAsync(o => o.FilePath == media.FilePath && o.UserId != callerId.Value))
+                {
+                    return Forbid();
+                }
+
                 // Etkinliğe bağlanacaksa kullanıcı o etkinliğin katılımcısı olmalı
                 if (media.EventId.HasValue && !await CanAttachToEventAsync(callerId.Value, media.EventId.Value))
                 {
@@ -137,7 +150,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Hata durumunda 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
@@ -174,7 +189,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Hata durumunda 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
@@ -216,7 +233,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Hata durumunda 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
@@ -266,7 +285,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Hata durumunda 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 

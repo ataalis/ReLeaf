@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using reLeaf.Models;
 using reLeaf.Services;
 using Microsoft.Extensions.Logging;
@@ -14,6 +15,7 @@ namespace reLeaf.Controllers
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
+    [EnableRateLimiting("auth")]
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
@@ -122,10 +124,10 @@ namespace reLeaf.Controllers
                 }
                 
                 // Şifre uzunluk kontrolü
-                if (model.Password.Length < 6)
+                if (model.Password.Length < 8)
                 {
                     _logger.LogWarning("Geçersiz kayıt bilgileri: Şifre çok kısa");
-                    return BadRequest(new { message = "Şifre en az 6 karakter uzunluğunda olmalıdır." });
+                    return BadRequest(new { message = "Şifre en az 8 karakter uzunluğunda olmalıdır." });
                 }
                 
                 // Kayıt bilgilerinden yeni User nesnesi oluştur
@@ -221,7 +223,7 @@ namespace reLeaf.Controllers
         /// Kullanıcı şifresi
         /// </summary>
         [Required]
-        [StringLength(100, MinimumLength = 6)]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "Şifre en az 8 karakter uzunluğunda olmalıdır.")]
         public string Password { get; set; } = string.Empty;
     }
 } 
