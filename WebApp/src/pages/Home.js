@@ -27,13 +27,13 @@ const getParticipantCount = (event) => event.participantCount || event.participa
 const StatCard = ({ icon: Icon, value, loading, label }) => {
   const shown = useCountUp(value, { enabled: !loading });
   return (
-    <div className="flex items-center gap-3 rounded-2xl px-4 py-3 bg-forest-900/60 backdrop-blur-sm ring-1 ring-white/15">
-      <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-forest-300">
+    <div className="flex items-center gap-3 rounded-2xl px-4 py-3 bg-white/80 backdrop-blur-sm ring-1 ring-line shadow-card">
+      <div className="w-10 h-10 rounded-xl bg-forest-100 flex items-center justify-center text-primary">
         <Icon size={20} aria-hidden="true" />
       </div>
       <div>
-        <div className="text-metric tabular-nums">{loading ? '–' : shown}</div>
-        <div className="text-body-sm text-forest-200">{label}</div>
+        <div className="text-metric tabular-nums text-ink">{loading ? '–' : shown}</div>
+        <div className="text-body-sm text-ink-muted">{label}</div>
       </div>
     </div>
   );
@@ -45,34 +45,34 @@ const Hero = ({ stats, loading, onExplore, onCreate }) => {
   useHeroMotion(sceneRef);
 
   return (
-  <section ref={sceneRef} className="hero-scene relative overflow-hidden bg-gradient-to-b from-forest-900 to-forest-700 xl:bg-none xl:bg-forest-900 text-white">
+  <section ref={sceneRef} className="hero-scene relative overflow-hidden bg-gradient-to-b from-forest-50 to-forest-100 xl:bg-none xl:bg-forest-50 text-ink">
     {/* Figma AI ile üretilen kapak sahnesi; dar ekranlarda metnin altında kalmasın diye gizli */}
     {/* Çok geniş ekranlarda sahne büyüyüp üstten kırpılmasın diye genişliği sınırlı;
-        soldaki boşluk zaten sahnenin gökyüzü rengiyle (forest-900) aynı */}
+        soldaki boşluk zaten sahnenin gökyüzü rengiyle (forest-50) aynı */}
     <div className="hidden xl:block absolute inset-y-0 right-0 w-full max-w-[1500px]">
       <Illustration name="heroA" align="xMaxYMax" />
     </div>
 
     <div className="relative max-w-content mx-auto px-4 lg:px-6 py-14 md:py-20">
       <div className="max-w-2xl">
-        <h1 className="text-[34px] md:text-[44px] font-bold leading-[1.1] tracking-[-0.02em] text-white">
+        <h1 className="text-[34px] md:text-[44px] font-bold leading-[1.1] tracking-[-0.02em] text-primary">
           {t('home.hero.title')}
         </h1>
-        <p className="mt-4 text-[17px] leading-relaxed text-forest-100 max-w-xl">
+        <p className="mt-4 text-[17px] leading-relaxed text-ink-muted max-w-xl">
           {t('home.hero.subtitle')}
         </p>
         <div className="mt-8 flex flex-col sm:flex-row gap-3">
           <button
             type="button"
             onClick={onExplore}
-            className="btn bg-white text-primary hover:bg-forest-50"
+            className="btn btn-primary"
           >
             {t('home.hero.join')}
           </button>
           <button
             type="button"
             onClick={onCreate}
-            className="btn text-white ring-1 ring-inset ring-white/40 hover:bg-white/10"
+            className="btn btn-secondary"
           >
             <FiPlus size={20} aria-hidden="true" />
             {t('common.createEvent')}
