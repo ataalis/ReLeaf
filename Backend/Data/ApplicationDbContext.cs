@@ -40,6 +40,10 @@ namespace reLeaf.Data
         // Etkinlik yorum tepkileri tablosu - yorumlara verilen beğeni/beğenmeme tepkilerini içerir
         public DbSet<EventCommentReactions> EventCommentReactions { get; set; }
 
+        // Kuruluşlar (belediye, STK, şirket) ve onların yöneticileri
+        public DbSet<Organization> Organizations { get; set; }
+        public DbSet<OrganizationMember> OrganizationMembers { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -132,6 +136,44 @@ namespace reLeaf.Data
                 .WithMany(e => e.Participants)
                 .HasForeignKey(ep => ep.EventId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Kuruluşlar
+            modelBuilder.Entity<Organization>()
+                .HasIndex(o => o.Slug)
+                .IsUnique();
+
+            modelBuilder.Entity<Organization>()
+                .HasIndex(o => o.Type);
+
+            modelBuilder.Entity<Organization>()
+                .Property(o => o.CreatedAt)
+                .HasDefaultValueSql("GETUTCDATE()");
+
+            modelBuilder.Entity<OrganizationMember>()
+                .HasKey(m => new { m.OrganizationId, m.UserId });
+
+            modelBuilder.Entity<OrganizationMember>()
+                .HasOne(m => m.Organization)
+                .WithMany()
+                .HasForeignKey(m => m.OrganizationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<OrganizationMember>()
+                .HasOne(m => m.User)
+                .WithMany()
+                .HasForeignKey(m => m.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<OrganizationMember>()
+                .Property(m => m.JoinedAt)
+                .HasDefaultValueSql("GETUTCDATE()");
+
+            // Kuruluş silinirse etkinlikleri kişisel etkinlik olarak kalır
+            modelBuilder.Entity<Events>()
+                .HasOne(e => e.Organization)
+                .WithMany()
+                .HasForeignKey(e => e.OrganizationId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             // Tarih alanları için varsayılan değerler
             modelBuilder.Entity<User>()

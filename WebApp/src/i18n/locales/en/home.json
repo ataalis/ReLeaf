@@ -22,5 +22,10 @@
   },
   "news": {
     "title": "News and articles"
+  },
+  "orgs": {
+    "title": "Are you a city, NGO or company?",
+    "text": "Open your organization's page, add your team and run events under your organization's name. Official organizations get a verified badge.",
+    "browse": "Browse organizations"
   }
 }

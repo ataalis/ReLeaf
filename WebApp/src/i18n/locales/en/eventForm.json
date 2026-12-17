@@ -8,5 +8,9 @@
   "date": "Event date",
   "time": "Event time",
   "location": "Location",
-  "description": "Event description"
+  "description": "Event description",
+  "organizer": "Organizer",
+  "organizerMe": "Me (personal event)",
+  "organizerMeHint": "The event is published under your name.",
+  "organizerOrgHint": "The event is published as {{org}}; the organization's other admins can manage it too."
 }

@@ -1,0 +1,27 @@
+{
+  "name": "Kuruluş adı",
+  "type": "Kuruluş türü",
+  "typeHints": {
+    "municipality": "İl, ilçe ya da şehir belediyesi",
+    "ngo": "Dernek, vakıf ya da gönüllü grubu",
+    "company": "Sürdürülebilirlik çalışması yapan şirket",
+    "other": "Okul, üniversite, kulüp ve diğerleri"
+  },
+  "country": "Ülke",
+  "countryPlaceholder": "Ülke seçin",
+  "city": "Şehir",
+  "website": "Web sitesi",
+  "description": "Kuruluşunuz hakkında",
+  "descriptionPlaceholder": "Kuruluşunuzun çevre çalışmalarını birkaç cümleyle anlatın",
+  "saveFailed": "Kuruluş kaydedilirken bir hata oluştu.",
+  "created": "Kuruluş sayfanız açıldı!",
+  "updated": "Kuruluş bilgileri güncellendi.",
+  "createTitle": "Kuruluş sayfası aç",
+  "createSubtitle": "Kuruluşunuz adına etkinlik düzenleyin, ekibinizi ekleyin ve etkinizi tek bir sayfada gösterin.",
+  "verificationNote": "Yeni kuruluş sayfaları doğrulanmamış olarak açılır. Resmi kurumların doğrulama rozeti reLeaf ekibi tarafından verilir.",
+  "create": "Kuruluşu oluştur",
+  "editTitle": "Kuruluşu düzenle",
+  "onlyManagers": "Bu kuruluşu yalnızca yöneticileri düzenleyebilir.",
+  "backToOrg": "Kuruluş sayfasına dön",
+  "renameUnverifies": "Not: Kuruluşun adını değiştirirseniz doğrulama rozeti kaldırılır ve yeniden doğrulama gerekir."
+}

@@ -8,5 +8,9 @@
   "date": "Etkinlik tarihi",
   "time": "Etkinlik saati",
   "location": "Konum",
-  "description": "Etkinlik açıklaması"
+  "description": "Etkinlik açıklaması",
+  "organizer": "Düzenleyen",
+  "organizerMe": "Ben (kişisel etkinlik)",
+  "organizerMeHint": "Etkinlik senin adınla yayınlanır.",
+  "organizerOrgHint": "Etkinlik {{org}} adına yayınlanır; kuruluşun diğer yöneticileri de yönetebilir."
 }

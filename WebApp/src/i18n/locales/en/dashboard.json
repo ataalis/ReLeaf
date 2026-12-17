@@ -16,5 +16,7 @@
   "view": "View",
   "deleteTitle": "Delete event",
   "deleteMessage": "\"{{title}}\" will be permanently deleted along with its participants and photo links. This can't be undone.",
-  "deleting": "Deleting…"
+  "deleting": "Deleting…",
+  "myOrgs": "My organizations",
+  "noOrgs": "If you run events for a city, nonprofit or company, you can create an organization page."
 }

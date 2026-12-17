@@ -1,0 +1,12 @@
+{
+  "title": "Kuruluşlar",
+  "subtitle": "Belediyeler, sivil toplum kuruluşları ve şirketler reLeaf'te etkinlik düzenliyor. Doğrulanmış kuruluşlar mavi rozetle görünür.",
+  "create": "Kuruluş sayfası aç",
+  "search": "Kuruluş ara",
+  "searchPlaceholder": "Kuruluş adı veya şehir ara",
+  "filterByType": "Türe göre filtrele",
+  "loading": "Kuruluşlar yükleniyor",
+  "loadFailed": "Kuruluşlar yüklenirken bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+  "empty": "Henüz kuruluş yok. İlk kuruluş sayfasını sen aç.",
+  "emptyFiltered": "Bu filtrelere uyan kuruluş yok."
+}

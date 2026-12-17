@@ -1,0 +1,26 @@
+{
+  "verified": "Doğrulanmış kuruluş",
+  "eventCount_one": "{{count}} etkinlik",
+  "eventCount_other": "{{count}} etkinlik",
+  "upcomingCount_one": "{{count}} yaklaşan",
+  "upcomingCount_other": "{{count}} yaklaşan",
+  "loading": "Kuruluş yükleniyor",
+  "notFound": "Kuruluş bulunamadı. Bağlantı hatalı olabilir ya da sayfa kaldırılmış olabilir.",
+  "allOrgs": "Tüm kuruluşlar",
+  "since": "{{date}} tarihinden beri reLeaf'te",
+  "createEvent": "Kuruluş adına etkinlik oluştur",
+  "manage": "Kuruluşu yönet",
+  "stats": {
+    "events": "Etkinlik",
+    "upcoming": "Yaklaşan",
+    "completed": "Tamamlanan",
+    "participation": "Gönüllü katılımı"
+  },
+  "unverifiedNote": "Bu kuruluş henüz doğrulanmadı. Resmi bir kurumsanız doğrulama rozeti için reLeaf ekibiyle iletişime geçin.",
+  "noUpcoming": "Bu kuruluşun yaklaşan etkinliği yok.",
+  "team": "Yöneticiler",
+  "roles": {
+    "owner": "Sahip",
+    "admin": "Yönetici"
+  }
+}

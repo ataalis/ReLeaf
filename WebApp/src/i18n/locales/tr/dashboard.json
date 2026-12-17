@@ -16,5 +16,7 @@
   "view": "Görüntüle",
   "deleteTitle": "Etkinliği sil",
   "deleteMessage": "\"{{title}}\" etkinliği, katılımcıları ve fotoğraf bağlantılarıyla birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.",
-  "deleting": "Siliniyor…"
+  "deleting": "Siliniyor…",
+  "myOrgs": "Kuruluşlarım",
+  "noOrgs": "Bir belediye, STK ya da şirket adına etkinlik düzenliyorsan kuruluş sayfası açabilirsin."
 }

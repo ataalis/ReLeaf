@@ -19,6 +19,7 @@ import EventParticipants from '../components/event/EventParticipants';
 import EventTypeTag from '../components/ui/EventTypeTag';
 import StatusBadge from '../components/ui/StatusBadge';
 import { getEventStatus } from '../utils/status';
+import { getMyOrganizations } from '../utils/organizations';
 
 const NoticeWithHomeLink = ({ tone = 'danger', children }) => {
   const { t } = useTranslation();
@@ -90,7 +91,13 @@ const EventDetails = () => {
         }
 
         if (currentUser && response.data) {
-          setIsOrganizer(currentUser.userId === response.data.createdBy);
+          // Etkinliği açan kişi ya da etkinliğin kuruluşunun yöneticileri etkinliği yönetir
+          let manages = currentUser.userId === response.data.createdBy;
+          if (!manages && response.data.organizationId != null) {
+            const myOrgs = await getMyOrganizations();
+            manages = myOrgs.some((o) => o.organizationId === response.data.organizationId);
+          }
+          setIsOrganizer(manages);
         }
         if (currentUser && response.data.participants) {
           setIsParticipant(response.data.participants.some((p) => p.userId === currentUser.userId));

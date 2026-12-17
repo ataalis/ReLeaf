@@ -22,5 +22,10 @@
   },
   "news": {
     "title": "Haberler ve yazılar"
+  },
+  "orgs": {
+    "title": "Belediye, STK ya da şirket misiniz?",
+    "text": "Kuruluşunuzun sayfasını açın, ekibinizi ekleyin ve etkinliklerinizi kuruluşunuz adına düzenleyin. Resmi kuruluşlar doğrulama rozeti alır.",
+    "browse": "Kuruluşlara göz at"
   }
 }

@@ -1,0 +1,18 @@
+{
+  "hint": "Yöneticiler kuruluş adına etkinlik açabilir, düzenleyebilir ve tamamlayabilir. Sahipler ayrıca yönetici ekleyip çıkarabilir.",
+  "you": "sen",
+  "leave": "Kuruluştan ayrıl",
+  "remove": "Çıkar",
+  "email": "Kayıtlı kullanıcının e-postası",
+  "role": "Rol",
+  "add": "Ekle",
+  "added": "Yönetici eklendi.",
+  "addFailed": "Yönetici eklenirken bir hata oluştu.",
+  "left": "Kuruluştan ayrıldın.",
+  "removed": "Yönetici çıkarıldı.",
+  "removeFailed": "Yönetici çıkarılırken bir hata oluştu.",
+  "leaveTitle": "Kuruluştan ayrılmak istiyor musun?",
+  "leaveMessage": "Artık {{org}} adına etkinlik açamayacaksın.",
+  "removeTitle": "Yönetici çıkarılsın mı?",
+  "removeMessage": "{{name}} artık {{org}} adına etkinlik açamayacak."
+}

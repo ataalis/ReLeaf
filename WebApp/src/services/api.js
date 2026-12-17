@@ -132,6 +132,20 @@ export const userService = {
     }),
 };
 
+// Kuruluş servisleri (belediye, STK, şirket)
+export const organizationService = {
+  list: (params = {}) => apiClient.get('/organizations', { params }),
+  mine: () => apiClient.get('/organizations/mine'),
+  get: (slug) => apiClient.get(`/organizations/${encodeURIComponent(slug)}`),
+  getEvents: (slug) => apiClient.get(`/organizations/${encodeURIComponent(slug)}/events`),
+  create: (data) => apiClient.post('/organizations', data),
+  update: (slug, data) => apiClient.put(`/organizations/${encodeURIComponent(slug)}`, data),
+  addMember: (slug, email, role = 'admin') =>
+    apiClient.post(`/organizations/${encodeURIComponent(slug)}/members`, { email, role }),
+  removeMember: (slug, userId) =>
+    apiClient.delete(`/organizations/${encodeURIComponent(slug)}/members/${userId}`),
+};
+
 // Rozet servisleri
 export const badgeService = {
   getUserBadges: (userId) => apiClient.get(`/Badge/user/${userId}`),
@@ -219,6 +233,7 @@ const api = {
   event: eventService,
   media: mediaService,
   user: userService,
+  organization: organizationService,
   localStorage: localStorageService,
 };
 

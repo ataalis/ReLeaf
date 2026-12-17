@@ -60,6 +60,13 @@ namespace reLeaf.Models
         [ForeignKey("CreatedBy")]
         public virtual User? Creator { get; set; }
 
+        // Etkinlik bir kuruluş adına düzenlendiyse (belediye, STK, şirket); kişisel etkinliklerde boş
+        [Column("organization_id")]
+        public int? OrganizationId { get; set; }
+
+        [ForeignKey("OrganizationId")]
+        public virtual Organization? Organization { get; set; }
+
         public virtual ICollection<Media> MediaList { get; set; } = new List<Media>();
         public virtual ICollection<EventParticipants> Participants { get; set; } = new List<EventParticipants>();
         public virtual ICollection<EventComments> Comments { get; set; } = new List<EventComments>();

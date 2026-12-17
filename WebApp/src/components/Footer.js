@@ -110,6 +110,9 @@ const Footer = () => {
                 <Link to="/etkinlikler" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">{t('nav.events')}</Link>
               </li>
               <li>
+                <Link to="/organizations" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">{t('nav.organizations')}</Link>
+              </li>
+              <li>
                 <Link to="/blog" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">{t('footer.newsAndArticles')}</Link>
               </li>
               {isAuthenticated ? (

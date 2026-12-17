@@ -1,0 +1,12 @@
+{
+  "municipality": "Belediye",
+  "ngo": "Sivil toplum kuruluşu",
+  "company": "Şirket",
+  "other": "Diğer",
+  "plural": {
+    "municipality": "Belediyeler",
+    "ngo": "STK'lar",
+    "company": "Şirketler",
+    "other": "Diğer"
+  }
+}

@@ -19,5 +19,9 @@
   "uploadFailed": "The file couldn't be uploaded.",
   "invalidEventType": "Invalid event type.",
   "invalidCoordinates": "The location coordinates are invalid.",
-  "userNotFound": "User not found."
+  "userNotFound": "User not found.",
+  "ORG_LIMIT": "You can create up to 5 organizations.",
+  "ORG_MEMBER_NOT_FOUND": "No registered user has this email. They need to sign up for reLeaf first.",
+  "ORG_LAST_OWNER": "The organization's last owner can't be removed. Add another owner first.",
+  "ORG_NOT_MEMBER": "You don't have permission to create events for this organization."
 }

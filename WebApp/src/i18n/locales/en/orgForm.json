@@ -1,0 +1,27 @@
+{
+  "name": "Organization name",
+  "type": "Organization type",
+  "typeHints": {
+    "municipality": "A city, district or regional government",
+    "ngo": "An association, foundation or volunteer group",
+    "company": "A company with sustainability work",
+    "other": "Schools, universities, clubs and others"
+  },
+  "country": "Country",
+  "countryPlaceholder": "Choose a country",
+  "city": "City",
+  "website": "Website",
+  "description": "About your organization",
+  "descriptionPlaceholder": "Describe your organization's environmental work in a few sentences",
+  "saveFailed": "Something went wrong while saving the organization.",
+  "created": "Your organization page is live!",
+  "updated": "Organization details updated.",
+  "createTitle": "Create an organization page",
+  "createSubtitle": "Run events under your organization's name, add your team and show your impact on one page.",
+  "verificationNote": "New organization pages start unverified. The reLeaf team grants the verified badge to official organizations.",
+  "create": "Create organization",
+  "editTitle": "Edit organization",
+  "onlyManagers": "Only this organization's managers can edit it.",
+  "backToOrg": "Back to organization page",
+  "renameUnverifies": "Note: if you rename the organization, its verified badge is removed until it is verified again."
+}

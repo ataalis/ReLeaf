@@ -195,7 +195,38 @@ namespace reLeaf.Services
             await _context.Observations.Where(o => o.UserId == userId).ExecuteDeleteAsync();
             await _context.Media.Where(m => m.UserId == userId).ExecuteDeleteAsync();
 
-            // Düzenlediği, henüz tamamlanmamış etkinlikler iptal olur
+            // Kuruluş yönetimi başka bir yöneticiye geçer: tek sahip buysa en eski yönetici sahip olur
+            var memberships = await _context.OrganizationMembers
+                .Where(m => m.UserId == userId)
+                .ToListAsync();
+            foreach (var membership in memberships)
+            {
+                var others = await _context.OrganizationMembers
+                    .Where(m => m.OrganizationId == membership.OrganizationId && m.UserId != userId)
+                    .OrderBy(m => m.Role == OrganizationMember.RoleOwner ? 0 : 1)
+                    .ThenBy(m => m.JoinedAt)
+                    .ToListAsync();
+                var successor = others.FirstOrDefault();
+                if (successor == null)
+                {
+                    continue;
+                }
+
+                if (membership.Role == OrganizationMember.RoleOwner
+                    && !others.Any(m => m.Role == OrganizationMember.RoleOwner))
+                {
+                    successor.Role = OrganizationMember.RoleOwner;
+                }
+
+                // Kuruluş adına düzenlediği, henüz tamamlanmamış etkinlikler iptal olmaz, yöneticiye geçer
+                await _context.Events
+                    .Where(e => e.CreatedBy == userId && !e.IsCompleted && e.OrganizationId == membership.OrganizationId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(e => e.CreatedBy, successor.UserId));
+            }
+            await _context.SaveChangesAsync();
+            await _context.OrganizationMembers.Where(m => m.UserId == userId).ExecuteDeleteAsync();
+
+            // Düzenlediği, henüz tamamlanmamış (ve kimseye devredilemeyen) etkinlikler iptal olur
             await _context.Events.Where(e => e.CreatedBy == userId && !e.IsCompleted).ExecuteDeleteAsync();
 
             var account = _context.Users.Where(u => u.UserId == userId);

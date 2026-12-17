@@ -1,0 +1,12 @@
+{
+  "title": "Organizations",
+  "subtitle": "Cities, nonprofits and companies run events on reLeaf. Verified organizations show a blue badge.",
+  "create": "Create an organization page",
+  "search": "Search organizations",
+  "searchPlaceholder": "Search by name or city",
+  "filterByType": "Filter by type",
+  "loading": "Loading organizations",
+  "loadFailed": "Something went wrong while loading organizations. Please try again later.",
+  "empty": "No organizations yet. Be the first to create one.",
+  "emptyFiltered": "No organizations match these filters."
+}

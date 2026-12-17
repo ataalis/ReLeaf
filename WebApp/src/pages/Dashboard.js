@@ -10,6 +10,10 @@ import StatusBadge from '../components/ui/StatusBadge';
 import { getEventStatus, formatEventDate, ORGANIZER_STATUS } from '../utils/status';
 import { FiPlus, FiUser, FiCalendar, FiLogOut, FiEye, FiEdit2, FiTrash2, FiUsers, FiAlertCircle } from 'react-icons/fi';
 import Sprout from '../components/ui/Sprout';
+import { FiBriefcase } from 'react-icons/fi';
+import OrgAvatar from '../components/org/OrgAvatar';
+import VerifiedBadge from '../components/org/VerifiedBadge';
+import { getMyOrganizations } from '../utils/organizations';
 
 const StatItem = ({ label, value, highlight, last }) => (
   <div className={last ? '' : 'border-b border-line pb-3'}>
@@ -30,6 +34,15 @@ const Dashboard = () => {
   const [error, setError] = useState(null);
   const [eventToDelete, setEventToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [myOrgs, setMyOrgs] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    getMyOrganizations({ refresh: true }).then((orgs) => active && setMyOrgs(orgs));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
@@ -110,6 +123,36 @@ const Dashboard = () => {
                 <FiLogOut size={18} aria-hidden="true" /> {t('nav.logout')}
               </button>
             </nav>
+          </div>
+
+          <div className="card p-4 mt-6">
+            <h2 className="text-title-sm text-ink mb-3 flex items-center gap-2">
+              <FiBriefcase size={18} className="text-forest-700" aria-hidden="true" />
+              {t('dashboard.myOrgs')}
+            </h2>
+            {myOrgs.length === 0 ? (
+              <p className="text-body-sm text-ink-muted mb-3">{t('dashboard.noOrgs')}</p>
+            ) : (
+              <ul className="space-y-1 mb-3">
+                {myOrgs.map((org) => (
+                  <li key={org.organizationId}>
+                    <Link to={`/org/${org.slug}`} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-forest-50">
+                      <OrgAvatar org={org} size="w-9 h-9 text-label" />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1 text-label text-ink">
+                          <span className="truncate">{org.name}</span>
+                          {org.isVerified && <VerifiedBadge size={14} />}
+                        </span>
+                        <span className="block text-caption text-ink-muted">{t(`org.roles.${org.role}`)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link to="/organizations/new" className="btn btn-secondary btn-sm w-full">
+              <FiPlus size={16} aria-hidden="true" /> {t('orgs.create')}
+            </Link>
           </div>
 
           <div className="card p-4 mt-6">

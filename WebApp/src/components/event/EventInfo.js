@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import StatusBadge from '../ui/StatusBadge';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import { formatEventDate, PARTICIPATING_STATUS } from '../../utils/status';
+import { FiBriefcase } from 'react-icons/fi';
+import VerifiedBadge from '../org/VerifiedBadge';
 
 const InfoRow = ({ icon: Icon, label, children }) => (
   <div className="flex items-start gap-3 py-2.5">
@@ -44,7 +46,15 @@ const EventInfo = ({
         <InfoRow icon={FiMapPin} label={t('eventForm.location')}>
           {event.locationAddress || event.location || t('eventInfo.notSpecified')}
         </InfoRow>
-        <InfoRow icon={FiUser} label={t('status.organizer')}>
+        {event.organization && (
+          <InfoRow icon={FiBriefcase} label={t('eventInfo.organizedBy')}>
+            <Link to={`/org/${event.organization.slug}`} className="link inline-flex items-center gap-1.5">
+              {event.organization.name}
+              {event.organization.isVerified && <VerifiedBadge size={15} />}
+            </Link>
+          </InfoRow>
+        )}
+        <InfoRow icon={FiUser} label={event.organization ? t('eventInfo.contactPerson') : t('status.organizer')}>
           {event.creator ? (
             <Link to={`/profile/${event.creator.userId}`} className="link">
               {event.creator.name} {event.creator.surname}

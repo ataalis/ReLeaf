@@ -1,0 +1,26 @@
+{
+  "verified": "Verified organization",
+  "eventCount_one": "{{count}} event",
+  "eventCount_other": "{{count}} events",
+  "upcomingCount_one": "{{count}} upcoming",
+  "upcomingCount_other": "{{count}} upcoming",
+  "loading": "Loading organization",
+  "notFound": "Organization not found. The link may be wrong or the page may have been removed.",
+  "allOrgs": "All organizations",
+  "since": "On reLeaf since {{date}}",
+  "createEvent": "Create event as organization",
+  "manage": "Manage organization",
+  "stats": {
+    "events": "Events",
+    "upcoming": "Upcoming",
+    "completed": "Completed",
+    "participation": "Volunteer sign-ups"
+  },
+  "unverifiedNote": "This organization isn't verified yet. If you're an official body, contact the reLeaf team to get the verified badge.",
+  "noUpcoming": "This organization has no upcoming events.",
+  "team": "Managers",
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin"
+  }
+}

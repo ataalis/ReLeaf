@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EVENT_TYPES } from '../../utils/constants';
 import { apiErrorMessage } from '../../utils/apiError';
+import { getMyOrganizations } from '../../utils/organizations';
+import VerifiedBadge from '../org/VerifiedBadge';
 import LocationPicker from './LocationPicker';
 
 const inputClass =
@@ -25,8 +27,21 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
     eventType: 'temizlik',
     latitude: null,
     longitude: null,
+    organizationId: '',
     ...initialValues,
   });
+  // Kişinin yöneticisi olduğu kuruluşlar: varsa etkinlik kuruluş adına açılabilir
+  const [myOrgs, setMyOrgs] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    getMyOrganizations().then((orgs) => active && setMyOrgs(orgs));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectedOrg = myOrgs.find((o) => String(o.organizationId) === String(form.organizationId));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -54,6 +69,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
         eventType: form.eventType,
         latitude: form.latitude,
         longitude: form.longitude,
+        organizationId: form.organizationId ? Number(form.organizationId) : null,
       });
     } catch (err) {
       setError(getApiErrorMessage(err, 'eventForm.saveFailed'));
@@ -67,6 +83,32 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
       {error && (
         <div className="alert alert-danger" role="alert">
           {error}
+        </div>
+      )}
+
+      {myOrgs.length > 0 && (
+        <div>
+          <label htmlFor="organizationId" className="field-label">
+            {t('eventForm.organizer')}
+          </label>
+          <select id="organizationId" name="organizationId" value={form.organizationId ?? ''} onChange={handleChange} className={inputClass}>
+            <option value="">{t('eventForm.organizerMe')}</option>
+            {myOrgs.map((org) => (
+              <option key={org.organizationId} value={org.organizationId}>
+                {org.name}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 flex items-center gap-1.5 text-caption text-ink-muted">
+            {selectedOrg ? (
+              <>
+                {selectedOrg.isVerified && <VerifiedBadge size={14} />}
+                {t('eventForm.organizerOrgHint', { org: selectedOrg.name })}
+              </>
+            ) : (
+              t('eventForm.organizerMeHint')
+            )}
+          </p>
         </div>
       )}
 

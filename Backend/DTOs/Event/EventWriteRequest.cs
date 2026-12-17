@@ -34,5 +34,9 @@ namespace reLeaf.DTOs.Event
 
         [RegularExpression("^(temizlik|kiyi|agaclandirma|egitim|diger)$", ErrorMessage = "Geçersiz etkinlik türü.")]
         public string EventType { get; set; } = "diger";
+
+        // Etkinlik bir kuruluş adına düzenleniyorsa kuruluşun kimliği. İstek sahibi o kuruluşun
+        // yöneticisi olmalıdır; boş bırakılırsa etkinlik kişiseldir.
+        public int? OrganizationId { get; set; }
     }
 }

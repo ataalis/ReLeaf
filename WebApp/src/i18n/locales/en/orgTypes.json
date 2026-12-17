@@ -1,0 +1,12 @@
+{
+  "municipality": "City / municipality",
+  "ngo": "Nonprofit / NGO",
+  "company": "Company",
+  "other": "Other",
+  "plural": {
+    "municipality": "Cities",
+    "ngo": "Nonprofits",
+    "company": "Companies",
+    "other": "Other"
+  }
+}

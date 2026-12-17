@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
-import { FiMapPin, FiUsers, FiCheckCircle, FiPlus, FiArrowRight } from 'react-icons/fi';
+import { FiMapPin, FiUsers, FiCheckCircle, FiPlus, FiArrowRight, FiBriefcase } from 'react-icons/fi';
 import api from '../services/api';
 import Map from '../components/Map';
 import { EventCardGridSkeleton } from '../components/ui/Skeleton';
@@ -265,6 +265,30 @@ const Home = () => {
               <FiArrowRight size={18} aria-hidden="true" />
             </Link>
           )}
+        </section>
+
+        {/* Belediye, STK ve şirketler için giriş noktası */}
+        <section className="mt-12 rounded-3xl bg-forest-900 text-white px-6 py-8 md:px-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div className="flex gap-4">
+            <div className="hidden sm:flex w-12 h-12 shrink-0 rounded-2xl bg-white/10 text-forest-300 items-center justify-center">
+              <FiBriefcase size={22} aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-title-md text-white">{t('home.orgs.title')}</h2>
+              <p className="mt-1 text-body text-forest-200 max-w-xl">{t('home.orgs.text')}</p>
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+            <Link
+              to={api.auth.isAuthenticated() ? '/organizations/new' : '/register'}
+              className="btn bg-white text-primary hover:bg-forest-50"
+            >
+              {t('orgs.create')}
+            </Link>
+            <Link to="/organizations" className="btn text-white ring-1 ring-inset ring-white/40 hover:bg-white/10">
+              {t('home.orgs.browse')}
+            </Link>
+          </div>
         </section>
 
         <section className="mt-12" aria-labelledby="haberler-baslik">

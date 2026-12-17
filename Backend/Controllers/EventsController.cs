@@ -62,6 +62,27 @@ namespace reLeaf.Controllers
             target.Latitude = request.Latitude!.Value;
             target.Longitude = request.Longitude!.Value;
             target.EventType = request.EventType;
+            target.OrganizationId = request.OrganizationId;
+        }
+
+        /// <summary>
+        /// Etkinliği düzenleyen kişi ya da etkinlik bir kuruluş adınaysa o kuruluşun yöneticileri
+        /// etkinliği düzenleyebilir, silebilir ve tamamlayabilir.
+        /// </summary>
+        private async Task<bool> CanManageEventAsync(Events @event, int userId)
+        {
+            if (@event.CreatedBy == userId) return true;
+            return @event.OrganizationId != null
+                && await _context.OrganizationMembers.AnyAsync(m => m.OrganizationId == @event.OrganizationId && m.UserId == userId);
+        }
+
+        /// <summary>
+        /// Kuruluş adına etkinlik yalnızca o kuruluşun yöneticileri tarafından açılabilir.
+        /// </summary>
+        private async Task<bool> CanActForOrganizationAsync(int? organizationId, int userId)
+        {
+            return organizationId == null
+                || await _context.OrganizationMembers.AnyAsync(m => m.OrganizationId == organizationId && m.UserId == userId);
         }
 
         /// <summary>
@@ -86,6 +107,7 @@ namespace reLeaf.Controllers
                 var events = await _context.Events
                     .Include(e => e.MediaList)
                     .Include(e => e.Participants)
+                    .Include(e => e.Organization)
                     .ToListAsync();
                 
                 // Null durumları için kontrol
@@ -119,6 +141,7 @@ namespace reLeaf.Controllers
                     .Include(e => e.MediaList)
                     .Include(e => e.Participants)
                     .Include(e => e.Creator)
+                    .Include(e => e.Organization)
                     .FirstOrDefaultAsync(e => e.EventId == id);
 
                 if (@event == null)
@@ -152,6 +175,7 @@ namespace reLeaf.Controllers
                 var events = await _context.Events
                     .Include(e => e.MediaList)
                     .Include(e => e.Participants)
+                    .Include(e => e.Organization)
                     .Where(e => e.EventDate >= today && !e.IsCompleted)
                     .OrderBy(e => e.EventDate)
                     .ToListAsync();
@@ -184,6 +208,7 @@ namespace reLeaf.Controllers
                 var events = await _context.Events
                     .Include(e => e.MediaList)
                     .Include(e => e.Participants)
+                    .Include(e => e.Organization)
                     .Where(e => e.IsCompleted)
                     .OrderByDescending(e => e.EventDate)
                     .ToListAsync();
@@ -241,6 +266,12 @@ namespace reLeaf.Controllers
                 if (IsInPast(request.EventDate!.Value))
                 {
                     return BadRequest(new { message = "Etkinlik tarihi geçmişte olamaz." });
+                }
+
+                if (!await CanActForOrganizationAsync(request.OrganizationId, userIdInt))
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden,
+                        new { code = "ORG_NOT_MEMBER", message = "Bu kuruluş adına etkinlik açma yetkiniz yok." });
                 }
 
                 var eventData = new Events { CreatedBy = userIdInt, IsCompleted = false };
@@ -308,11 +339,19 @@ namespace reLeaf.Controllers
                     return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
                 }
 
-                // Etkinlik sahibi kontrolü
-                if (existingEvent.CreatedBy != userId)
+                // Etkinlik sahibi ya da kuruluş yöneticisi kontrolü
+                if (!await CanManageEventAsync(existingEvent, userId))
                 {
                     _logger.LogWarning("Etkinlik güncelleme başarısız: Yetkisiz erişim, UserId: {UserId}, EventId: {EventId}", userId, id);
                     return Forbid();
+                }
+
+                // Kuruluş değiştiriliyorsa yeni kuruluşun da yöneticisi olmak gerekir
+                if (request.OrganizationId != existingEvent.OrganizationId
+                    && !await CanActForOrganizationAsync(request.OrganizationId, userId))
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden,
+                        new { code = "ORG_NOT_MEMBER", message = "Bu kuruluş adına etkinlik açma yetkiniz yok." });
                 }
 
                 // Tarih değiştiriliyorsa geçmişe alınamaz
@@ -371,8 +410,8 @@ namespace reLeaf.Controllers
                     return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
                 }
 
-                // Etkinlik sahibi kontrolü
-                if (@event.CreatedBy != userId)
+                // Etkinlik sahibi ya da kuruluş yöneticisi kontrolü
+                if (!await CanManageEventAsync(@event, userId))
                 {
                     _logger.LogWarning("Etkinlik silme başarısız: Yetkisiz erişim, UserId: {UserId}, EventId: {EventId}", userId, id);
                     return Forbid();
@@ -412,8 +451,8 @@ namespace reLeaf.Controllers
                     return NotFound(new { message = "Etkinlik bulunamadı." });
                 }
 
-                // Etkinliği yalnızca düzenleyen kişi tamamlayabilir
-                if (callerId == null || @event.CreatedBy != callerId)
+                // Etkinliği yalnızca düzenleyen kişi ya da kuruluş yöneticisi tamamlayabilir
+                if (callerId == null || !await CanManageEventAsync(@event, callerId.Value))
                 {
                     _logger.LogWarning("Etkinlik tamamlama başarısız: Yetkisiz erişim, UserId: {UserId}, EventId: {EventId}", callerId, id);
                     return Forbid();

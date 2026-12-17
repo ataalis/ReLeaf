@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FiCalendar, FiMapPin, FiUsers } from 'react-icons/fi';
+import { FiBriefcase, FiCalendar, FiMapPin, FiUsers } from 'react-icons/fi';
+import VerifiedBadge from '../org/VerifiedBadge';
 import EventTypeTag, { getEventTypeIcon } from './EventTypeTag';
 import StatusBadge from './StatusBadge';
 import { formatEventDate } from '../../utils/status';
@@ -21,7 +22,8 @@ const MetaRow = ({ icon: Icon, children }) => (
 
 // event-card (DESIGN.md): kapak, tür etiketi, başlık, meta satırları, varsa durum.
 // Kartın tamamı etkinlik detayına giden bir bağlantıdır.
-const EventCard = ({ event, participantCount = 0, status }) => {
+// Kuruluş adına açılan etkinliklerde kuruluş adı da görünür (kuruluşun kendi sayfasında gizlenir).
+const EventCard = ({ event, participantCount = 0, status, hideOrganization = false }) => {
   const { t } = useTranslation();
   const title = event.eventName || event.title || t('common.untitledEvent');
   const TypeIcon = getEventTypeIcon(event.eventType);
@@ -59,6 +61,13 @@ const EventCard = ({ event, participantCount = 0, status }) => {
         </div>
         <h3 className="text-title-sm text-ink line-clamp-2 group-hover:text-primary">{title}</h3>
         <div className="space-y-1">
+          {event.organization && !hideOrganization && (
+            <p className="flex items-center gap-1.5 text-caption text-ink min-w-0">
+              <FiBriefcase size={14} className="shrink-0 text-forest-700" aria-hidden="true" />
+              <span className="truncate">{event.organization.name}</span>
+              {event.organization.isVerified && <VerifiedBadge size={13} />}
+            </p>
+          )}
           <MetaRow icon={FiCalendar}>{formatEventDate(event.eventDate)}</MetaRow>
           {location && <MetaRow icon={FiMapPin}>{location}</MetaRow>}
           <MetaRow icon={FiUsers}>

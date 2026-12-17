@@ -74,6 +74,7 @@ const Navbar = () => {
   const navItems = [
     { to: '/', label: t('nav.home') },
     { to: '/etkinlikler', label: t('nav.events') },
+    { to: '/organizations', label: t('nav.organizations') },
     { to: '/blog', label: t('nav.news') },
     { to: '/hakkimizda', label: t('nav.about') },
     ...(isAuthenticated ? [{ to: '/dashboard', label: t('nav.myEvents') }] : []),

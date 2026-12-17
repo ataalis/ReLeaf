@@ -1,0 +1,18 @@
+{
+  "hint": "Admins can create, edit and complete events for the organization. Owners can also add and remove admins.",
+  "you": "you",
+  "leave": "Leave organization",
+  "remove": "Remove",
+  "email": "Email of a registered user",
+  "role": "Role",
+  "add": "Add",
+  "added": "Admin added.",
+  "addFailed": "Something went wrong while adding the admin.",
+  "left": "You left the organization.",
+  "removed": "Admin removed.",
+  "removeFailed": "Something went wrong while removing the admin.",
+  "leaveTitle": "Leave this organization?",
+  "leaveMessage": "You will no longer be able to create events for {{org}}.",
+  "removeTitle": "Remove this admin?",
+  "removeMessage": "{{name}} will no longer be able to create events for {{org}}."
+}

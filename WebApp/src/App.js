@@ -17,6 +17,10 @@ import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import About from './pages/About';
 import Events from './pages/Events';
+import Organizations from './pages/Organizations';
+import OrganizationProfile from './pages/OrganizationProfile';
+import CreateOrganization from './pages/CreateOrganization';
+import EditOrganization from './pages/EditOrganization';
 
 // Bileşenler
 import Navbar from './components/Navbar';
@@ -77,6 +81,25 @@ function App() {
             {/* İngilizce adresler: uluslararası paylaşım için aynı sayfalara çıkar */}
             <Route path="/events" element={<Events />} />
             <Route path="/about" element={<About />} />
+            {/* Kuruluşlar: belediye, STK, şirket sayfaları herkese açık */}
+            <Route path="/organizations" element={<Organizations />} />
+            <Route path="/org/:slug" element={<OrganizationProfile />} />
+            <Route
+              path="/organizations/new"
+              element={
+                <ProtectedRoute>
+                  <CreateOrganization />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/org/:slug/edit"
+              element={
+                <ProtectedRoute>
+                  <EditOrganization />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Korumalı rotalar */}
             <Route

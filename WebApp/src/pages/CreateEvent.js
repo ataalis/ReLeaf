@@ -63,6 +63,8 @@ const CreateEvent = () => {
               latitude: presetLocation?.latitude ?? null,
               longitude: presetLocation?.longitude ?? null,
               location: presetLocation?.address || '',
+              // Kuruluş sayfasındaki "Etkinlik oluştur" ile gelindiyse kuruluş seçili gelir
+              organizationId: location.state?.organizationId ?? '',
             }}
             submitLabel={t('createEvent.submit')}
             submittingLabel={t('createEvent.submitting')}

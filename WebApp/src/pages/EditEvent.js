@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import EventForm from '../components/event/EventForm';
 import { Skeleton } from '../components/ui/Skeleton';
+import { getMyOrganizations } from '../utils/organizations';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -24,6 +25,11 @@ const EditEvent = () => {
   const currentUser = api.auth.getCurrentUser();
   const [event, setEvent] = useState(null);
   const [error, setError] = useState(null);
+  const [myOrgs, setMyOrgs] = useState(null);
+
+  useEffect(() => {
+    getMyOrganizations().then(setMyOrgs);
+  }, []);
 
   useEffect(() => {
     api.event
@@ -52,7 +58,7 @@ const EditEvent = () => {
     );
   }
 
-  if (!event) {
+  if (!event || myOrgs === null) {
     return (
       <div className="max-w-content mx-auto px-4 lg:px-6 py-8" role="status" aria-label={t('loading.event')}>
         <div className="max-w-3xl mx-auto card p-6 space-y-4">
@@ -65,7 +71,12 @@ const EditEvent = () => {
     );
   }
 
-  if (event.createdBy !== currentUser?.userId) {
+  // Etkinliği düzenleyen kişi ya da etkinliğin kuruluşunun yöneticileri değiştirebilir
+  const canEdit =
+    event.createdBy === currentUser?.userId ||
+    (event.organizationId != null && myOrgs.some((o) => o.organizationId === event.organizationId));
+
+  if (!canEdit) {
     return (
       <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
         <div className="alert alert-warning" role="alert">
@@ -91,6 +102,7 @@ const EditEvent = () => {
             eventType: event.eventType || 'diger',
             latitude: Number(event.latitude),
             longitude: Number(event.longitude),
+            organizationId: event.organizationId ?? '',
             ...splitDate(event.eventDate),
           }}
           submitLabel={t('editEvent.submit')}

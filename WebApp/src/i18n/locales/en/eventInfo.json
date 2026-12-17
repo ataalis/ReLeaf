@@ -17,5 +17,7 @@
   "leaving": "Leaving…",
   "leave": "Leave event",
   "completing": "Completing…",
-  "complete": "Complete event and award points"
+  "complete": "Complete event and award points",
+  "organizedBy": "Organized by",
+  "contactPerson": "Contact person"
 }
