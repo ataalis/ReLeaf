@@ -3,6 +3,7 @@ import { useDropzone } from 'react-dropzone';
 import { FiUpload, FiCheck, FiX } from 'react-icons/fi';
 import api from '../services/api';
 import { resolveMediaUrl } from '../utils/media';
+import ProgressRing from './ui/ProgressRing';
 
 const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsProfileImage = false }) => {
   const [uploading, setUploading] = useState(false);
@@ -108,15 +109,15 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
       {!filePreview && !uploading ? (
         <div 
           {...getRootProps()} 
-          className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors
-            ${isDragActive ? 'border-brand-500 bg-brand-50' : 'border-gray-300 hover:border-brand-500'}`}
+          className={`dropzone group border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-[colors,transform] duration-200
+            ${isDragActive ? 'dropzone-active border-forest-700 bg-forest-50' : 'border-line hover:border-forest-700'}`}
         >
           <input {...getInputProps()} />
-          <FiUpload className="mx-auto h-12 w-12 text-gray-400" />
-          <p className="mt-2 text-sm font-medium text-gray-900">
+          <FiUpload className="dz-icon mx-auto h-10 w-10 text-forest-700" aria-hidden="true" />
+          <p className="mt-2 text-label text-ink">
             {isDragActive ? 'Dosyayı buraya bırakın' : 'Fotoğraf yüklemek için tıklayın veya sürükleyin'}
           </p>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-caption text-ink-muted">
             PNG, JPG, GIF (maksimum 5MB)
           </p>
         </div>
@@ -127,36 +128,39 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
               <img 
                 src={filePreview} 
                 alt="Önizleme" 
-                className="w-full h-48 object-cover rounded-lg"
+                className="pop-in w-full h-48 object-cover rounded-lg"
               />
               {uploading ? (
-                <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                  <div className="text-center text-white">
-                    <div className="w-full bg-gray-200 rounded-full h-2.5 mb-2">
-                      <div 
-                        className="bg-brand-500 h-2.5 rounded-full transition-all" 
-                        style={{ width: `${progress}%` }}
-                      ></div>
-                    </div>
-                    <p className="text-sm font-medium">Yükleniyor... {Math.round(progress)}%</p>
+                <div className="absolute inset-0 overflow-hidden rounded-lg bg-surface-inverse/55 flex items-center justify-center">
+                  {/* Fotoğrafın üzerinden geçen tarama çizgisi */}
+                  {progress < 100 && <div className="scan-line" aria-hidden="true" />}
+                  <div className="relative text-center text-white">
+                    <ProgressRing value={progress} className="text-forest-300">
+                      {progress >= 100 ? (
+                        <FiCheck size={28} className="check-pop text-white" aria-hidden="true" />
+                      ) : (
+                        <span className="text-label tabular-nums text-white">%{Math.round(progress)}</span>
+                      )}
+                    </ProgressRing>
+                    <p className="mt-2 text-label">{progress >= 100 ? 'Yüklendi' : 'Yükleniyor…'}</p>
                   </div>
                 </div>
               ) : (
                 <div className="mt-3 flex justify-between">
                   <button
                     onClick={resetUpload}
-                    className="flex items-center text-red-600 px-3 py-1 rounded hover:bg-red-50"
+                    className="btn btn-danger-ghost btn-sm"
                     type="button"
                   >
-                    <FiX className="mr-1" />
-                    <span>İptal</span>
+                    <FiX size={16} aria-hidden="true" />
+                    <span>Vazgeç</span>
                   </button>
                   <button
                     onClick={() => handleUpload(selectedFile)}
-                    className="flex items-center bg-brand-600 text-white px-4 py-1 rounded hover:bg-brand-700"
+                    className="btn btn-primary btn-sm"
                     type="button"
                   >
-                    <FiCheck className="mr-1" />
+                    <FiCheck size={16} aria-hidden="true" />
                     <span>Kaydet</span>
                   </button>
                 </div>

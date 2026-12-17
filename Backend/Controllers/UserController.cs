@@ -19,6 +19,7 @@ namespace reLeaf.Controllers
     {
         private readonly IUserService _userService;
         private readonly IMediaService _mediaService;
+        private readonly IAuthService _authService;
         private readonly ILogger<UserController> _logger;
 
         /// <summary>
@@ -27,8 +28,9 @@ namespace reLeaf.Controllers
         /// <param name="userService">Kullanıcı servis bağımlılığı</param>
         /// <param name="mediaService">Medya servis bağımlılığı</param>
         /// <param name="logger">Logger servisi</param>
-        public UserController(IUserService userService, IMediaService mediaService, ILogger<UserController> logger)
+        public UserController(IUserService userService, IMediaService mediaService, IAuthService authService, ILogger<UserController> logger)
         {
+            _authService = authService;
             _userService = userService;
             _mediaService = mediaService;
             _logger = logger;
@@ -61,6 +63,8 @@ namespace reLeaf.Controllers
                     user.Surname,
                     user.Email,
                     user.CreatedAt,
+                    user.Bio,
+                    user.City,
                     user.ProfileMediaId,
                     ProfileImage = profileImage
                 };
@@ -192,7 +196,9 @@ namespace reLeaf.Controllers
                     UserId = id,
                     Name = request.Name.Trim(),
                     Surname = request.Surname.Trim(),
-                    Email = request.Email.Trim()
+                    Email = request.Email.Trim(),
+                    Bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim(),
+                    City = string.IsNullOrWhiteSpace(request.City) ? null : request.City.Trim()
                 });
 
                 // Yanıtta şifre hash'i gönderilmez
@@ -201,7 +207,9 @@ namespace reLeaf.Controllers
                     updatedUser.UserId,
                     updatedUser.Name,
                     updatedUser.Surname,
-                    updatedUser.Email
+                    updatedUser.Email,
+                    updatedUser.Bio,
+                    updatedUser.City
                 });
             }
             catch (KeyNotFoundException ex)
@@ -218,6 +226,41 @@ namespace reLeaf.Controllers
             {
                 // Diğer hatalar için 500 hatası döndür
                 return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Kullanıcının şifresini değiştirir; mevcut şifre doğrulanır
+        /// </summary>
+        [HttpPut("{id}/password")]
+        [Authorize]
+        public async Task<IActionResult> ChangePassword(int id, [FromBody] ChangePasswordRequest request)
+        {
+            try
+            {
+                // Kullanıcı yalnızca kendi şifresini değiştirebilir
+                if (GetCallerId() != id)
+                {
+                    return Forbid();
+                }
+
+                var result = await _authService.ChangePasswordAsync(id, request.CurrentPassword, request.NewPassword);
+                if (result == null)
+                {
+                    return NotFound($"ID: {id} ile kullanıcı bulunamadı.");
+                }
+                if (result == false)
+                {
+                    return BadRequest(new { message = "Mevcut şifre yanlış." });
+                }
+
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Şifre değiştirilirken hata oluştu UserId: {UserId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Şifre değiştirilirken bir hata oluştu." });
             }
         }
 

@@ -92,6 +92,7 @@ namespace reLeaf.Services
                         Email = u.Email ?? string.Empty,
                         PasswordHash = u.PasswordHash ?? string.Empty,
                         ProfileMediaId = u.ProfileMediaId,
+                        ProfileImage = u.ProfileMedia != null ? u.ProfileMedia.FilePath : null,
                         CreatedAt = u.CreatedAt
                     })
                     .FirstOrDefaultAsync();
@@ -150,6 +151,8 @@ namespace reLeaf.Services
             existingUser.Name = user.Name;
             existingUser.Surname = user.Surname;
             existingUser.Email = user.Email;
+            existingUser.Bio = user.Bio;
+            existingUser.City = user.City;
             await _context.SaveChangesAsync();
             
             return existingUser;

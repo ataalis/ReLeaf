@@ -15,6 +15,13 @@ export type Observation = {
   analysisStatus: string;
 };
 
+// Analiz durumunun Türkçe karşılığı. Analiz sonucu kesin tanım değildir.
+export const OBSERVATION_STATUS_LABEL: Record<string, string> = {
+  Pending: "Analiz bekleniyor",
+  Completed: "Analiz tamamlandı",
+  Failed: "Analiz yapılamadı",
+};
+
 export function observationImageUrl(filePath: string): string {
   if (filePath.startsWith("http")) {
     return filePath;

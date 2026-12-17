@@ -1,49 +1,145 @@
-import { ReactNode } from "react";
-import { Pressable, ScrollView, Text, TextInput, TextInputProps, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { ComponentProps, ReactNode } from "react";
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleProp,
+  Text,
+  TextInput,
+  TextInputProps,
+  View,
+  ViewStyle,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, space } from "@/theme";
+import { colors, radius, shadow, space, type } from "@/theme";
+import { FadeInUp, haptic, PressableScale, Windmill } from "./motion";
+
+export type IconName = ComponentProps<typeof Ionicons>["name"];
+
+export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: string }) {
+  return <Ionicons name={name} size={size} color={color} />;
+}
 
 export function AppScreen({
   title,
   subtitle,
+  headerRight,
+  onRefresh,
   children,
 }: {
   title: string;
   subtitle?: string;
+  headerRight?: ReactNode;
+  /** Verilirse ekran aşağı çekilerek yenilenir; yenilenirken dönen bir rüzgar gülü görünür. */
+  onRefresh?: () => Promise<unknown> | void;
   children: ReactNode;
 }) {
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = useCallback(async () => {
+    if (!onRefresh) return;
+    haptic.select();
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [onRefresh]);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
-      <ScrollView contentContainerStyle={{ padding: space.screen, gap: 12, paddingBottom: 28 }}>
-        <Text style={{ fontSize: 28, fontWeight: "700", color: colors.green }}>{title}</Text>
-        {subtitle ? <Text style={{ color: colors.muted, fontSize: 15 }}>{subtitle}</Text> : null}
+      <ScrollView
+        contentContainerStyle={{ padding: space.screen, gap: space.lg, paddingBottom: space.xxl }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              // Yerel çark gizlenir, yerine rüzgar gülü gösterilir
+              tintColor="transparent"
+              colors={["transparent"]}
+              progressBackgroundColor="transparent"
+              style={{ backgroundColor: "transparent" }}
+            />
+          ) : undefined
+        }
+      >
+        {refreshing ? (
+          <FadeInUp style={{ alignItems: "center", marginBottom: -space.sm }}>
+            <Windmill size={32} />
+          </FadeInUp>
+        ) : null}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <Text style={type.display}>{title}</Text>
+            {subtitle ? <Text style={type.caption}>{subtitle}</Text> : null}
+          </View>
+          {headerRight}
+        </View>
         {children}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-export function Card({ children }: { children: ReactNode }) {
+export function Card({
+  children,
+  onPress,
+  style,
+}: {
+  children: ReactNode;
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const base: StyleProp<ViewStyle> = [
+    {
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      padding: space.card,
+      gap: space.sm,
+      borderWidth: 1,
+      borderColor: colors.line,
+    },
+    shadow.card,
+    style,
+  ];
+  if (!onPress) {
+    return <View style={base}>{children}</View>;
+  }
   return (
-    <View
-      style={{
-        backgroundColor: colors.card,
-        borderRadius: 16,
-        padding: space.card,
-        gap: 8,
-        borderWidth: 1,
-        borderColor: colors.line,
-      }}
-    >
+    <PressableScale onPress={onPress} scaleTo={0.98} style={({ pressed }) => [base, pressed ? { opacity: 0.92 } : null]}>
       {children}
-    </View>
+    </PressableScale>
   );
 }
 
-export function Notice({ text }: { text: string }) {
+type NoticeTone = "info" | "error" | "success";
+
+const noticeTones: Record<NoticeTone, { bg: string; fg: string; icon: IconName }> = {
+  info: { bg: colors.notice, fg: colors.noticeText, icon: "information-circle-outline" },
+  error: { bg: colors.dangerTint, fg: colors.danger, icon: "alert-circle-outline" },
+  success: { bg: colors.successTint, fg: colors.green, icon: "checkmark-circle-outline" },
+};
+
+export function Notice({ text, tone = "info" }: { text: string; tone?: NoticeTone }) {
+  const palette = noticeTones[tone];
   return (
-    <View style={{ backgroundColor: colors.notice, borderRadius: 12, padding: 12 }}>
-      <Text style={{ color: colors.text, lineHeight: 20 }}>{text}</Text>
+    <View
+      style={{
+        backgroundColor: palette.bg,
+        borderRadius: radius.md,
+        padding: space.md,
+        flexDirection: "row",
+        gap: space.sm,
+        alignItems: "flex-start",
+      }}
+    >
+      <Icon name={palette.icon} size={18} color={palette.fg} />
+      <Text style={{ flex: 1, color: palette.fg, fontSize: 14, lineHeight: 20 }}>{text}</Text>
     </View>
   );
 }
@@ -52,42 +148,207 @@ export function PrimaryButton({
   title,
   onPress,
   disabled,
+  icon,
+  variant = "primary",
 }: {
   title: string;
   onPress: () => void;
   disabled?: boolean;
+  icon?: IconName;
+  variant?: "primary" | "secondary";
 }) {
+  const primary = variant === "primary";
+  const fg = disabled ? colors.subtle : primary ? colors.white : colors.green;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={disabled}
-      style={{
-        backgroundColor: disabled ? colors.line : colors.green,
-        borderRadius: 12,
+      accessibilityRole="button"
+      style={({ pressed }) => ({
+        backgroundColor: disabled ? colors.surface : primary ? (pressed ? colors.greenDark : colors.green) : colors.greenTint,
+        borderRadius: radius.md,
         paddingVertical: 14,
+        paddingHorizontal: space.lg,
+        flexDirection: "row",
         alignItems: "center",
-      }}
+        justifyContent: "center",
+        gap: space.sm,
+        opacity: pressed && !primary ? 0.8 : 1,
+      })}
     >
-      <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{title}</Text>
-    </Pressable>
+      {icon ? <Icon name={icon} size={18} color={fg} /> : null}
+      <Text style={{ color: fg, fontWeight: "600", fontSize: 15 }}>{title}</Text>
+    </PressableScale>
   );
 }
 
 export function Field(props: TextInputProps) {
   return (
     <TextInput
-      placeholderTextColor={colors.muted}
+      placeholderTextColor={colors.subtle}
       {...props}
       style={{
         borderWidth: 1,
         borderColor: colors.line,
-        borderRadius: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 12,
+        borderRadius: radius.md,
+        paddingHorizontal: space.md,
+        paddingVertical: space.md,
+        fontSize: 15,
         color: colors.text,
         backgroundColor: colors.card,
       }}
     />
+  );
+}
+
+export function SectionHeader({
+  title,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.sm }}>
+      <Text style={type.heading}>{title}</Text>
+      {actionLabel && onAction ? (
+        <Pressable onPress={onAction} hitSlop={8}>
+          <Text style={{ color: colors.green, fontWeight: "600", fontSize: 14 }}>{actionLabel}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+// Değer bilinmiyorsa (giriş yok, yükleniyor, hata) "—" gösterilir; uydurma sayı gösterilmez.
+export function StatTile({ label, value, icon }: { label: string; value: number | null; icon: IconName }) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.card,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.line,
+        padding: space.md,
+        gap: space.sm,
+      }}
+    >
+      <View
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: radius.sm,
+          backgroundColor: colors.greenTint,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Icon name={icon} size={18} color={colors.green} />
+      </View>
+      <Text style={{ fontSize: 22, fontWeight: "700", color: colors.text }}>{value ?? "—"}</Text>
+      <Text style={type.caption} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+export function EmptyState({
+  icon,
+  title,
+  text,
+  action,
+}: {
+  icon: IconName;
+  title: string;
+  text?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <View
+      style={{
+        alignItems: "center",
+        paddingVertical: space.xl,
+        paddingHorizontal: space.lg,
+        gap: space.sm,
+        backgroundColor: colors.card,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.line,
+        borderStyle: "dashed",
+      }}
+    >
+      <View
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: radius.pill,
+          backgroundColor: colors.surface,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Icon name={icon} size={22} color={colors.muted} />
+      </View>
+      <Text style={[type.heading, { textAlign: "center", fontSize: 15 }]}>{title}</Text>
+      {text ? <Text style={[type.caption, { textAlign: "center" }]}>{text}</Text> : null}
+      {action ? <View style={{ marginTop: space.sm, alignSelf: "stretch" }}>{action}</View> : null}
+    </View>
+  );
+}
+
+export function LoadingState({ text = "Yükleniyor" }: { text?: string }) {
+  return (
+    <View style={{ alignItems: "center", paddingVertical: space.xl, gap: space.sm }}>
+      <ActivityIndicator color={colors.green} />
+      <Text style={type.caption}>{text}</Text>
+    </View>
+  );
+}
+
+export function Chip({ title, active, onPress }: { title: string; active: boolean; onPress: () => void }) {
+  return (
+    <PressableScale
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      hapticOnPress={false}
+      scaleTo={0.94}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      style={{
+        paddingVertical: space.sm,
+        paddingHorizontal: 14,
+        borderRadius: radius.pill,
+        backgroundColor: active ? colors.green : colors.card,
+        borderWidth: 1,
+        borderColor: active ? colors.green : colors.line,
+      }}
+    >
+      <Text style={{ color: active ? colors.white : colors.text, fontWeight: "600", fontSize: 14 }}>{title}</Text>
+    </PressableScale>
+  );
+}
+
+export function Badge({ text, tone = "neutral" }: { text: string; tone?: "neutral" | "green" }) {
+  return (
+    <View
+      style={{
+        alignSelf: "flex-start",
+        paddingVertical: 2,
+        paddingHorizontal: space.sm,
+        borderRadius: radius.pill,
+        backgroundColor: tone === "green" ? colors.greenTint : colors.surface,
+      }}
+    >
+      <Text style={{ fontSize: 12, fontWeight: "600", color: tone === "green" ? colors.green : colors.muted }}>
+        {text}
+      </Text>
+    </View>
   );
 }
 

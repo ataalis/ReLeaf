@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { FiPlus } from 'react-icons/fi';
+import { FiPlus, FiTrash2 } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import MediaUpload from '../MediaUpload';
 import { mediaService } from '../../services/api';
 import { DEFAULT_EVENT_IMAGE } from '../../utils/constants';
 import { resolveMediaUrl, fallbackImage } from '../../utils/media';
+import Sprout from '../ui/Sprout';
 
 // Kullanıcının paylaştığı fotoğraflar
 const ProfileMediaTab = ({ userId, media, setMedia, isCurrentUser }) => {
@@ -39,18 +40,18 @@ const ProfileMediaTab = ({ userId, media, setMedia, isCurrentUser }) => {
               <button
                 type="button"
                 onClick={() => setShowUpload(false)}
-                className="mt-2 text-sm text-gray-500 hover:text-gray-700"
+                className="btn btn-ghost btn-sm mt-2"
               >
-                İptal
+                Vazgeç
               </button>
             </div>
           ) : (
             <button
               onClick={() => setShowUpload(true)}
-              className="flex items-center justify-center w-full p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400 transition-colors"
+              className="flex items-center justify-center gap-2 w-full p-4 border-2 border-dashed border-line rounded-xl text-label text-primary hover:border-forest-700 hover:bg-forest-50 transition-colors"
             >
-              <FiPlus className="mr-2" />
-              Yeni Medya Ekle
+              <FiPlus size={20} aria-hidden="true" />
+              Fotoğraf ekle
             </button>
           )}
         </div>
@@ -58,12 +59,13 @@ const ProfileMediaTab = ({ userId, media, setMedia, isCurrentUser }) => {
 
       {!media || media.length === 0 ? (
         <div className="text-center py-8">
-          <p className="text-gray-500">Bu kullanıcının henüz paylaşımı bulunmuyor.</p>
+          <Sprout className="w-20 h-20 mx-auto mb-2" />
+          <p className="text-body text-ink-muted">Henüz paylaşılan fotoğraf yok.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {media.map((item) => (
-            <div key={item.mediaId} className="rounded-lg overflow-hidden shadow-sm border border-gray-200 relative">
+            <div key={item.mediaId} className="card overflow-hidden relative">
               <img
                 src={resolveMediaUrl(item.filePath)}
                 alt={item.description || 'Kullanıcı paylaşımı'}
@@ -71,10 +73,10 @@ const ProfileMediaTab = ({ userId, media, setMedia, isCurrentUser }) => {
                 onError={fallbackImage(DEFAULT_EVENT_IMAGE)}
               />
               {item.description && (
-                <div className="p-2">
-                  <p className="text-sm text-gray-700">{item.description}</p>
+                <div className="p-3">
+                  <p className="text-body-sm text-ink">{item.description}</p>
                   {item.createdAt && (
-                    <p className="text-xs text-gray-500 mt-1">{new Date(item.createdAt).toLocaleDateString('tr-TR')}</p>
+                    <p className="text-caption text-ink-muted mt-1">{new Date(item.createdAt).toLocaleDateString('tr-TR')}</p>
                   )}
                 </div>
               )}
@@ -82,12 +84,10 @@ const ProfileMediaTab = ({ userId, media, setMedia, isCurrentUser }) => {
               {isCurrentUser && (
                 <button
                   onClick={() => handleDelete(item.mediaId)}
-                  className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 transition-colors"
+                  className="absolute top-2 right-2 w-9 h-9 flex items-center justify-center bg-surface text-danger rounded-full shadow-raised hover:bg-danger-bg transition-colors"
                   aria-label="Medyayı sil"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
+                  <FiTrash2 size={18} aria-hidden="true" />
                 </button>
               )}
             </div>

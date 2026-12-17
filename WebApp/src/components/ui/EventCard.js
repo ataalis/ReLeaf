@@ -1,0 +1,76 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { FiCalendar, FiMapPin, FiUsers } from 'react-icons/fi';
+import EventTypeTag, { getEventTypeIcon } from './EventTypeTag';
+import StatusBadge from './StatusBadge';
+import { formatEventDate } from '../../utils/status';
+import { getEventType } from '../../utils/constants';
+import Illustration from '../illustrations/Illustration';
+
+// Fotoğrafı olmayan etkinlikler için türe özel illüstrasyon kapakları.
+// Henüz yalnızca ağaçlandırma çizimi var; diğer türler ikonla devam eder.
+const TYPE_COVERS = { agaclandirma: 'cardTree' };
+
+const MetaRow = ({ icon: Icon, children }) => (
+  <p className="flex items-center gap-1.5 text-caption text-ink-muted min-w-0">
+    <Icon size={14} className="shrink-0" aria-hidden="true" />
+    <span className="truncate">{children}</span>
+  </p>
+);
+
+// event-card (DESIGN.md): kapak, tür etiketi, başlık, meta satırları, varsa durum.
+// Kartın tamamı etkinlik detayına giden bir bağlantıdır.
+const EventCard = ({ event, participantCount = 0, status }) => {
+  const title = event.eventName || event.title || 'İsimsiz etkinlik';
+  const TypeIcon = getEventTypeIcon(event.eventType);
+  const location = event.locationAddress || event.location;
+
+  return (
+    <Link
+      to={`/events/${event.eventId}`}
+      className="card card-interactive group flex w-full flex-col overflow-hidden focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-forest-500"
+    >
+      <div className="h-[140px] bg-forest-50 overflow-hidden">
+        {event.eventPhoto ? (
+          <img
+            src={event.eventPhoto}
+            alt=""
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          />
+        ) : TYPE_COVERS[getEventType(event.eventType).value] ? (
+          <Illustration
+            name={TYPE_COVERS[getEventType(event.eventType).value]}
+            animated={false}
+            align="xMidYMax"
+            className="transition-transform duration-500 ease-out group-hover:scale-105"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-forest-700">
+            <TypeIcon size={32} aria-hidden="true" />
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2 p-[14px]">
+        <div>
+          <EventTypeTag type={event.eventType} />
+        </div>
+        <h3 className="text-title-sm text-ink line-clamp-2 group-hover:text-primary">{title}</h3>
+        <div className="space-y-1">
+          <MetaRow icon={FiCalendar}>{formatEventDate(event.eventDate)}</MetaRow>
+          {location && <MetaRow icon={FiMapPin}>{location}</MetaRow>}
+          <MetaRow icon={FiUsers}>
+            <span className="tabular-nums">{participantCount}</span> katılımcı
+          </MetaRow>
+        </div>
+        {status && (
+          <div>
+            <StatusBadge status={status} />
+          </div>
+        )}
+      </div>
+    </Link>
+  );
+};
+
+export default EventCard;

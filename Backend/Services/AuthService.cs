@@ -182,6 +182,27 @@ namespace reLeaf.Services
         }
 
         /// <summary>
+        /// Mevcut şifreyi doğrulayıp yeni şifreyi hashleyerek kaydeder
+        /// </summary>
+        public async Task<bool?> ChangePasswordAsync(int userId, string currentPassword, string newPassword)
+        {
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null)
+            {
+                return null;
+            }
+
+            if (!VerifyPassword(currentPassword, user.PasswordHash))
+            {
+                return false;
+            }
+
+            user.PasswordHash = HashPassword(newPassword);
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        /// <summary>
         /// Verilen şifreyi hashler
         /// </summary>
         /// <param name="password">Hashlenmemiş şifre</param>

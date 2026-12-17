@@ -12,6 +12,10 @@ import EventDetails from './pages/EventDetails';
 import UserProfile from './pages/UserProfile';
 import CreateEvent from './pages/CreateEvent';
 import EditEvent from './pages/EditEvent';
+import Blog from './pages/Blog';
+import BlogPost from './pages/BlogPost';
+import About from './pages/About';
+import Events from './pages/Events';
 
 // Bileşenler
 import Navbar from './components/Navbar';
@@ -29,6 +33,17 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
+// Rota değişince yeni sayfa hafifçe aşağıdan kayarak ve belirerek gelir.
+// Aynı sayfadaki #bağlantılar (ör. haritaya kaydırma) animasyonu tetiklemez.
+const PageTransition = ({ children }) => {
+  const location = useLocation();
+  return (
+    <div key={location.pathname} className="page-enter">
+      {children}
+    </div>
+  );
+};
+
 function App() {
   return (
     <Router>
@@ -36,11 +51,19 @@ function App() {
         <Navbar />
 
         <main className="flex-grow">
+          <PageTransition>
           <Routes>
             {/* Herkese açık rotalar */}
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            {/* Etkinlik detayı paylaşılabilir olsun diye girişsiz açılır;
+                katılma gibi eylemler sayfanın içinde giriş ister. */}
+            <Route path="/events/:id" element={<EventDetails />} />
+            <Route path="/blog" element={<Blog />} />
+            <Route path="/blog/:slug" element={<BlogPost />} />
+            <Route path="/hakkimizda" element={<About />} />
+            <Route path="/etkinlikler" element={<Events />} />
 
             {/* Korumalı rotalar */}
             <Route
@@ -59,14 +82,7 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/events/:id"
-              element={
-                <ProtectedRoute>
-                  <EventDetails />
-                </ProtectedRoute>
-              }
-            />
+
             <Route
               path="/events/:id/edit"
               element={
@@ -95,6 +111,7 @@ function App() {
             {/* Eşleşmeyen rotaları ana sayfaya yönlendir */}
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
+          </PageTransition>
         </main>
 
         <Footer />
@@ -104,8 +121,16 @@ function App() {
         position="top-center"
         toastOptions={{
           duration: 4000,
-          style: { fontFamily: 'inherit', borderRadius: '0.75rem' },
-          success: { iconTheme: { primary: '#16a34a', secondary: '#fff' } },
+          style: {
+            fontFamily: 'inherit',
+            fontSize: '15px',
+            color: '#1C2822',
+            borderRadius: '12px',
+            boxShadow: '0 12px 32px rgba(16, 41, 30, 0.18)',
+          },
+          // DESIGN.md: success #2D6A4F, danger #A63D3D
+          success: { iconTheme: { primary: '#2D6A4F', secondary: '#fff' } },
+          error: { iconTheme: { primary: '#A63D3D', secondary: '#fff' } },
         }}
       />
     </Router>

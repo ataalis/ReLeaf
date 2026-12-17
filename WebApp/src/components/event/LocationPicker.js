@@ -22,14 +22,14 @@ const LocationPicker = ({ value, onChange }) => {
 
   return (
     <div>
-      <div className="h-[300px] rounded-lg overflow-hidden ring-1 ring-gray-200">
+      <div className="h-[300px] rounded-xl overflow-hidden border border-line">
         <MapContainer center={center} zoom={hasValue ? 13 : 5} scrollWheelZoom={false} className="w-full h-full">
           <TileLayer attribution={MAP_TILES.street.attribution} url={MAP_TILES.street.url} />
           <ClickHandler onChange={onChange} />
           {hasValue && <Marker position={[value.latitude, value.longitude]} icon={selectionIcon} />}
         </MapContainer>
       </div>
-      <p className="mt-2 text-sm text-gray-500">
+      <p className="mt-2 text-body-sm text-ink-muted">
         {hasValue
           ? `Seçilen konum: ${Number(value.latitude).toFixed(5)}, ${Number(value.longitude).toFixed(5)} — değiştirmek için haritada başka bir yere tıklayın.`
           : 'Etkinliğin yapılacağı yeri haritaya tıklayarak seçin.'}

@@ -297,6 +297,9 @@ namespace reLeaf.Controllers
                     return Forbid();
                 }
 
+                // Etkinliğin sahibi düzenleme ile değiştirilemez
+                eventData.CreatedBy = existingEvent.CreatedBy;
+
                 // Veri güncelleme
                 _context.Entry(existingEvent).State = EntityState.Detached;
                 _context.Events.Update(eventData);

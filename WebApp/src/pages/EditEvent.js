@@ -44,16 +44,16 @@ const EditEvent = () => {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">{error}</div>
+      <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
+        <div className="bg-danger-bg border border-danger/30 text-danger px-4 py-3 rounded">{error}</div>
       </div>
     );
   }
 
   if (!event) {
     return (
-      <div className="container mx-auto px-4 py-8" role="status" aria-label="Etkinlik yükleniyor">
-        <div className="max-w-3xl mx-auto bg-white rounded-lg shadow-md p-6 space-y-4">
+      <div className="max-w-content mx-auto px-4 lg:px-6 py-8" role="status" aria-label="Etkinlik yükleniyor">
+        <div className="max-w-3xl mx-auto card p-6 space-y-4">
           <Skeleton className="h-8 w-1/2" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
@@ -65,11 +65,11 @@ const EditEvent = () => {
 
   if (event.createdBy !== currentUser?.userId) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-3 rounded">
+      <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
+        <div className="alert alert-warning" role="alert">
           Bu etkinliği yalnızca düzenleyen kişi değiştirebilir.
         </div>
-        <Link to={`/events/${id}`} className="inline-block mt-4 text-brand-600 hover:text-brand-700">
+        <Link to={`/events/${id}`} className="btn btn-ghost mt-4 -ml-3">
           Etkinliğe dön
         </Link>
       </div>
@@ -77,9 +77,10 @@ const EditEvent = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-3xl mx-auto bg-white rounded-lg shadow-md p-6">
-        <h1 className="text-2xl font-bold text-brand-600 mb-6">Etkinliği Düzenle</h1>
+    <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
+      <div className="max-w-3xl mx-auto">
+        <h1 className="text-title-lg text-ink mb-6">Etkinliği düzenle</h1>
+        <div className="card p-5 sm:p-6">
         <EventForm
           initialValues={{
             title: event.title || '',
@@ -90,11 +91,12 @@ const EditEvent = () => {
             longitude: Number(event.longitude),
             ...splitDate(event.eventDate),
           }}
-          submitLabel="Değişiklikleri Kaydet"
-          submittingLabel="Kaydediliyor..."
+          submitLabel="Değişiklikleri kaydet"
+          submittingLabel="Kaydediliyor…"
           onSubmit={handleSubmit}
           onCancel={() => navigate(`/events/${id}`)}
         />
+        </div>
       </div>
     </div>
   );

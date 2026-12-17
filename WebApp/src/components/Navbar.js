@@ -1,12 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { FiMenu, FiX, FiLogOut } from 'react-icons/fi';
 import api from '../services/api';
+import Logo from './ui/Logo';
+import { resolveMediaUrl } from '../utils/media';
 
 const Navbar = () => {
   const location = useLocation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const linksRef = useRef(null);
+  const [indicator, setIndicator] = useState(null);
+
+  // Sayfa kaydırılınca menü incelir ve arkası buzlu cama döner
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Rota değişince menü kapanır
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     // Kullanıcı durumu değiştiğinde güncelle
@@ -25,9 +44,11 @@ const Navbar = () => {
     checkAuth();
     // Sayfa yenilendiğinde kullanıcı durumunu kontrol et
     window.addEventListener('storage', checkAuth);
+    window.addEventListener('releaf:user-updated', checkAuth);
     
     return () => {
       window.removeEventListener('storage', checkAuth);
+      window.removeEventListener('releaf:user-updated', checkAuth);
     };
   }, [location.pathname]);
 
@@ -47,87 +68,103 @@ const Navbar = () => {
     setMobileMenuOpen(false);
   };
 
+  const navItems = [
+    { to: '/', label: 'Ana Sayfa' },
+    { to: '/etkinlikler', label: 'Etkinlikler' },
+    { to: '/blog', label: 'Haberler' },
+    { to: '/hakkimizda', label: 'Hakkımızda' },
+    ...(isAuthenticated ? [{ to: '/dashboard', label: 'Etkinliklerim' }] : []),
+  ];
+
+  const isActive = (to) => (to === '/' ? location.pathname === '/' : location.pathname.startsWith(to));
+
+  // Aktif sekmenin altındaki çizgi sekmeler arasında kayar
+  useLayoutEffect(() => {
+    const measure = () => {
+      const active = linksRef.current?.querySelector('[aria-current="page"]');
+      setIndicator(active ? { left: active.offsetLeft, width: active.offsetWidth } : null);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [location.pathname, isAuthenticated]);
+
+  // Girişte profileImageUrl, profil sayfasında profileImage gelir; varsayılan görselde baş harfler gösterilir
+  const photoPath = user?.profilePicture || user?.profileImage || user?.profileImageUrl;
+  const photoUrl = photoPath && !photoPath.endsWith('default-profile.png') ? resolveMediaUrl(photoPath) : null;
+
+  const Avatar = ({ size }) => (
+    <div
+      className={`${size} rounded-full bg-primary-soft text-primary flex items-center justify-center overflow-hidden shrink-0`}
+    >
+      {photoUrl ? (
+        <img src={photoUrl} alt="" className="w-full h-full object-cover" />
+      ) : (
+        <span className="text-label">
+          {user?.name?.charAt(0)}
+          {user?.surname?.charAt(0)}
+        </span>
+      )}
+    </div>
+  );
+
   return (
-    <nav className="bg-white shadow-md">
-      <div className="container mx-auto px-4">
-        <div className="flex justify-between h-16">
-          <div className="flex">
-            <div className="flex-shrink-0 flex items-center">
-              <Link to="/" className="text-brand-600 text-xl font-bold">
-                reLeaf
-              </Link>
-            </div>
-            <div className="hidden sm:ml-6 sm:flex sm:items-center">
-              <div className="space-x-4">
-                <Link 
-                  to="/" 
-                  className={`px-3 py-2 rounded-md text-sm font-medium ${
-                    location.pathname === '/' 
-                      ? 'text-brand-600 bg-brand-50' 
-                      : 'text-gray-700 hover:text-brand-600 hover:bg-brand-50'
-                  }`}
+    <nav
+      className={`sticky top-0 z-[1100] border-b transition-[background-color,box-shadow,border-color] duration-300 ${
+        scrolled
+          ? 'bg-surface/85 backdrop-blur-md border-line/70 shadow-card'
+          : 'bg-surface border-line'
+      }`}
+    >
+      <div className="max-w-content mx-auto px-4 lg:px-6">
+        <div className={`flex justify-between transition-[height] duration-300 ${scrolled ? 'h-14' : 'h-16'}`}>
+          <div className="flex items-center gap-6">
+            <Link to="/" className="logo-link flex items-center gap-2 text-primary text-title-md font-bold">
+              <Logo className={`transition-[width,height] duration-300 ${scrolled ? 'w-7 h-7' : 'w-8 h-8'}`} />
+              reLeaf
+            </Link>
+            <div ref={linksRef} className="relative hidden sm:flex sm:items-center sm:gap-1">
+              {indicator && (
+                <span
+                  aria-hidden="true"
+                  className="nav-indicator absolute bottom-0.5 h-0.5 rounded-full bg-primary"
+                  style={{ left: indicator.left + 12, width: Math.max(indicator.width - 24, 0) }}
+                />
+              )}
+              {navItems.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`nav-link ${isActive(item.to) ? 'nav-link-active' : ''}`}
+                  aria-current={isActive(item.to) ? 'page' : undefined}
                 >
-                  Ana Sayfa
+                  {item.label}
                 </Link>
-                {isAuthenticated && (
-                  <Link
-                    to="/dashboard"
-                    className={`px-3 py-2 rounded-md text-sm font-medium ${
-                      location.pathname === '/dashboard'
-                        ? 'text-brand-600 bg-brand-50'
-                        : 'text-gray-700 hover:text-brand-600 hover:bg-brand-50'
-                    }`}
-                  >
-                    Etkinliklerim
-                  </Link>
-                )}
-              </div>
+              ))}
             </div>
           </div>
 
           <div className="hidden sm:flex sm:items-center">
             {isAuthenticated ? (
-              <div className="ml-3 relative flex items-center space-x-4">
-                <Link 
-                  to={`/profile/${user?.userId}`} 
-                  className="flex items-center text-sm font-medium text-gray-700 hover:text-brand-600"
+              <div className="flex items-center gap-2">
+                <Link
+                  to={`/profile/${user?.userId}`}
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-label text-ink hover:bg-forest-50 hover:text-primary"
                 >
-                  <div className="flex items-center">
-                    <div className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-500 mr-2">
-                      {user?.profilePicture ? (
-                        <img 
-                          src={user.profilePicture} 
-                          alt={user.name} 
-                          className="w-8 h-8 rounded-full object-cover" 
-                        />
-                      ) : (
-                        <span className="text-sm font-medium">
-                          {user?.name?.charAt(0)}{user?.surname?.charAt(0)}
-                        </span>
-                      )}
-                    </div>
-                    <span>{user?.name || 'Kullanıcı'}</span>
-                  </div>
+                  <Avatar size="w-8 h-8" />
+                  <span>{user?.name || 'Kullanıcı'}</span>
                 </Link>
-                <button 
-                  onClick={handleLogout}
-                  className="text-sm text-red-600 hover:text-red-700"
-                >
+                <button onClick={handleLogout} className="btn btn-ghost btn-sm text-ink-muted">
+                  <FiLogOut size={16} aria-hidden="true" />
                   Çıkış
                 </button>
               </div>
             ) : (
-              <div className="flex items-center space-x-4">
-                <Link 
-                  to="/login" 
-                  className="text-gray-700 hover:text-brand-600 px-3 py-2 text-sm font-medium"
-                >
+              <div className="flex items-center gap-2">
+                <Link to="/login" className="btn btn-ghost btn-sm">
                   Giriş Yap
                 </Link>
-                <Link 
-                  to="/register" 
-                  className="bg-brand-600 text-white hover:bg-brand-700 px-4 py-2 rounded-md text-sm font-medium"
-                >
+                <Link to="/register" className="btn btn-primary btn-sm">
                   Kayıt Ol
                 </Link>
               </div>
@@ -135,125 +172,76 @@ const Navbar = () => {
           </div>
 
           <div className="flex items-center sm:hidden">
-            <button 
+            <button
               onClick={toggleMobileMenu}
-              className="inline-flex items-center justify-center p-2 rounded-md text-gray-700 hover:text-brand-600 hover:bg-brand-50 focus:outline-none"
-              aria-expanded="false"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-ink hover:text-primary hover:bg-forest-50"
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'Menüyü kapat' : 'Ana menüyü aç'}
             >
-              <span className="sr-only">Ana menüyü aç</span>
-              <svg 
-                className={`${mobileMenuOpen ? 'hidden' : 'block'} h-6 w-6`} 
-                xmlns="http://www.w3.org/2000/svg" 
-                fill="none" 
-                viewBox="0 0 24 24" 
-                stroke="currentColor" 
-                aria-hidden="true"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-              <svg 
-                className={`${mobileMenuOpen ? 'block' : 'hidden'} h-6 w-6`} 
-                xmlns="http://www.w3.org/2000/svg" 
-                fill="none" 
-                viewBox="0 0 24 24" 
-                stroke="currentColor" 
-                aria-hidden="true"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              {mobileMenuOpen ? <FiX size={24} aria-hidden="true" /> : <FiMenu size={24} aria-hidden="true" />}
             </button>
           </div>
         </div>
       </div>
 
-      <div className={`${mobileMenuOpen ? 'block' : 'hidden'} sm:hidden`}>
+      <div
+        className={`grid sm:hidden transition-[grid-template-rows] duration-300 ease-out ${
+          mobileMenuOpen ? 'grid-rows-[1fr] border-t border-line' : 'grid-rows-[0fr]'
+        }`}
+        aria-hidden={!mobileMenuOpen}
+        inert={mobileMenuOpen ? undefined : ''}
+      >
+      <div className="overflow-hidden">
         <div className="px-2 pt-2 pb-3 space-y-1">
-          <Link 
-            to="/" 
-            onClick={closeMobileMenu}
-            className={`block px-3 py-2 rounded-md text-base font-medium ${
-              location.pathname === '/' 
-                ? 'text-brand-600 bg-brand-50' 
-                : 'text-gray-700 hover:text-brand-600 hover:bg-brand-50'
-            }`}
-          >
-            Ana Sayfa
-          </Link>
-          {isAuthenticated && (
+          {navItems.map((item) => (
             <Link
-              to="/dashboard"
+              key={item.to}
+              to={item.to}
               onClick={closeMobileMenu}
-              className={`block px-3 py-2 rounded-md text-base font-medium ${
-                location.pathname === '/dashboard'
-                  ? 'text-brand-600 bg-brand-50'
-                  : 'text-gray-700 hover:text-brand-600 hover:bg-brand-50'
-              }`}
+              className={`nav-link block text-body ${isActive(item.to) ? 'nav-link-active' : ''}`}
             >
-              Etkinliklerim
+              {item.label}
             </Link>
-          )}
+          ))}
         </div>
-        
-        <div className="pt-4 pb-3 border-t border-gray-200">
+
+        <div className="pt-4 pb-3 border-t border-line">
           {isAuthenticated ? (
             <div className="px-4 space-y-3">
-              <div className="flex items-center">
-                <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-500">
-                  {user?.profilePicture ? (
-                    <img 
-                      src={user.profilePicture} 
-                      alt={user.name} 
-                      className="w-10 h-10 rounded-full object-cover" 
-                    />
-                  ) : (
-                    <span className="text-lg font-medium">
-                      {user?.name?.charAt(0)}{user?.surname?.charAt(0)}
-                    </span>
-                  )}
-                </div>
-                <div className="ml-3">
-                  <div className="text-base font-medium text-gray-800">{user?.name} {user?.surname}</div>
-                  <div className="text-sm font-medium text-gray-500">{user?.email}</div>
+              <div className="flex items-center gap-3">
+                <Avatar size="w-10 h-10" />
+                <div className="min-w-0">
+                  <div className="text-title-sm text-ink truncate">
+                    {user?.name} {user?.surname}
+                  </div>
+                  <div className="text-body-sm text-ink-muted truncate">{user?.email}</div>
                 </div>
               </div>
               <div className="space-y-1">
-                <Link 
-                  to={`/profile/${user?.userId}`} 
-                  onClick={closeMobileMenu}
-                  className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-brand-600 hover:bg-brand-50"
-                >
+                <Link to={`/profile/${user?.userId}`} onClick={closeMobileMenu} className="nav-link block text-body">
                   Profilim
                 </Link>
-                <button 
-                  onClick={handleLogout}
-                  className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-red-600 hover:text-red-700 hover:bg-red-50"
-                >
+                <button onClick={handleLogout} className="btn btn-danger-ghost w-full justify-start px-3">
+                  <FiLogOut size={18} aria-hidden="true" />
                   Çıkış Yap
                 </button>
               </div>
             </div>
           ) : (
             <div className="px-4 space-y-2">
-              <Link 
-                to="/login" 
-                onClick={closeMobileMenu}
-                className="block text-gray-700 hover:text-brand-600 px-3 py-2 rounded-md text-base font-medium"
-              >
+              <Link to="/login" onClick={closeMobileMenu} className="btn btn-secondary w-full">
                 Giriş Yap
               </Link>
-              <Link 
-                to="/register" 
-                onClick={closeMobileMenu}
-                className="block bg-brand-600 text-white hover:bg-brand-700 px-3 py-2 rounded-md text-base font-medium"
-              >
+              <Link to="/register" onClick={closeMobileMenu} className="btn btn-primary w-full">
                 Kayıt Ol
               </Link>
             </div>
           )}
         </div>
       </div>
+      </div>
     </nav>
   );
 };
 
-export default Navbar; 
+export default Navbar;

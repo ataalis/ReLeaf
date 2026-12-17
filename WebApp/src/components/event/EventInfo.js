@@ -1,18 +1,23 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { getEventType } from '../../utils/constants';
+import { Link, useLocation } from 'react-router-dom';
+import { FiCalendar, FiMapPin, FiUser, FiUsers, FiAward, FiEdit2, FiCheckCircle, FiLogIn } from 'react-icons/fi';
+import StatusBadge from '../ui/StatusBadge';
+import AnimatedNumber from '../ui/AnimatedNumber';
+import { formatEventDate, PARTICIPATING_STATUS } from '../../utils/status';
 
-const InfoRow = ({ iconPath, label, children }) => (
-  <p className="text-gray-600 mb-2 flex items-center">
-    <svg className="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-      {iconPath}
-    </svg>
-    <span className="font-medium">{label}:</span>
-    {children}
-  </p>
+const InfoRow = ({ icon: Icon, label, children }) => (
+  <div className="flex items-start gap-3 py-2.5">
+    <Icon size={18} className="mt-0.5 shrink-0 text-forest-700" aria-hidden="true" />
+    <div className="min-w-0">
+      <div className="text-caption text-ink-muted">{label}</div>
+      <div className="text-body text-ink break-words">{children}</div>
+    </div>
+  </div>
 );
 
-// Başlık, etiketler, tarih/konum/organizatör ve katıl/tamamla butonları
+// Etkinlik detayının sağ sütunu: tarih/konum/organizatör ve katıl/tamamla eylemleri.
+// Sayfa girişsiz de açılır; giriş yapmamış ziyaretçi katılmak için giriş sayfasına
+// yönlendirilir ve giriş sonrası bu sayfaya geri döner.
 const EventInfo = ({
   event,
   currentUser,
@@ -20,93 +25,98 @@ const EventInfo = ({
   isOrganizer,
   joining,
   completing,
+  participantCount,
   onJoin,
   onLeave,
   onComplete,
 }) => {
-  const eventType = getEventType(event.eventType);
-  const eventDate = new Date(event.eventDate);
-  const formattedDate = eventDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const formattedTime = eventDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const location = useLocation();
+  const canAct = !event.isCompleted;
 
   return (
-    <div className="p-6">
-      <h1 className="text-3xl font-bold mb-2">{event.eventName || event.title}</h1>
-      <div className="flex items-center space-x-4 mb-4">
-        <span className={`inline-block px-3 py-1 text-sm rounded-full ${eventType.tagClass}`}>{eventType.label}</span>
-        {event.maxParticipants && (
-          <span className="inline-block px-3 py-1 bg-gray-100 text-gray-800 text-sm rounded-full">
-            Maks. {event.maxParticipants} Kişi
-          </span>
-        )}
-      </div>
-      <div className="flex items-center space-x-4 mb-4">
-        <span className="bg-brand-100 text-brand-800 text-sm font-medium px-2.5 py-0.5 rounded">100 Puan</span>
-        {event.isCompleted ? (
-          <span className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded">Tamamlandı</span>
-        ) : (
-          <span className="bg-yellow-100 text-yellow-800 text-sm font-medium px-2.5 py-0.5 rounded">Devam Ediyor</span>
-        )}
-      </div>
-      <p className="text-gray-600 mb-4">{event.description}</p>
-
-      <div className="mb-4">
-        <InfoRow
-          label="Tarih"
-          iconPath={<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />}
-        >
-          &nbsp;{formattedDate}, {formattedTime}
+    <div className="card p-5">
+      <div className="divide-y divide-line">
+        <InfoRow icon={FiCalendar} label="Tarih">
+          {formatEventDate(event.eventDate)}
         </InfoRow>
-
-        <InfoRow
-          label="Konum"
-          iconPath={
-            <>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </>
-          }
-        >
-          &nbsp;{event.locationAddress || event.location || 'Belirtilmemiş'}
+        <InfoRow icon={FiMapPin} label="Konum">
+          {event.locationAddress || event.location || 'Belirtilmemiş'}
         </InfoRow>
-
-        <InfoRow
-          label="Organizatör"
-          iconPath={<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />}
-        >
+        <InfoRow icon={FiUser} label="Organizatör">
           {event.creator ? (
-            <Link to={`/profile/${event.creator.userId}`} className="text-brand-600 hover:text-brand-700 ml-1">
+            <Link to={`/profile/${event.creator.userId}`} className="link">
               {event.creator.name} {event.creator.surname}
             </Link>
           ) : (
-            <span className="ml-1">Belirtilmemiş</span>
+            'Belirtilmemiş'
           )}
+        </InfoRow>
+        <InfoRow icon={FiUsers} label="Katılım">
+          <AnimatedNumber value={participantCount} /> katılımcı
+          {event.maxParticipants ? (
+            <span className="text-ink-muted">
+              {' '}
+              / en fazla <span className="tabular-nums">{event.maxParticipants}</span> kişi
+            </span>
+          ) : null}
+        </InfoRow>
+        <InfoRow icon={FiAward} label="Katılım puanı">
+          <span className="tabular-nums">100</span> puan
         </InfoRow>
       </div>
 
-      <div className="mt-6">
-        {currentUser && (
-          <button
-            onClick={isParticipant ? onLeave : onJoin}
-            disabled={joining}
-            className={`w-full ${
-              isParticipant ? 'bg-red-500 hover:bg-red-600' : 'bg-brand-600 hover:bg-brand-700'
-            } text-white px-4 py-2 rounded-lg transition-colors ${joining ? 'opacity-50 cursor-not-allowed' : ''}`}
-          >
-            {joining ? 'İşlem yapılıyor...' : isParticipant ? 'Etkinlikten Ayrıl' : 'Etkinliğe Katıl'}
+      <div className="mt-4 space-y-2">
+        {!canAct && (
+          <div className="alert alert-notice">
+            <FiCheckCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            Bu etkinlik tamamlandı. Katılımcılar puanlarını aldı.
+          </div>
+        )}
+
+        {canAct && !currentUser && (
+          <>
+            <Link to="/login" state={{ from: location }} className="btn btn-primary w-full">
+              <FiLogIn size={20} aria-hidden="true" />
+              Katılmak için giriş yap
+            </Link>
+            <p className="text-body-sm text-ink-muted text-center">
+              Hesabın yok mu?{' '}
+              <Link to="/register" state={{ from: location }} className="link">
+                Ücretsiz kayıt ol
+              </Link>
+            </p>
+          </>
+        )}
+
+        {canAct && currentUser && !isParticipant && (
+          <button onClick={onJoin} disabled={joining} className="btn btn-primary w-full">
+            {joining ? 'Katılınıyor…' : 'Etkinliğe katıl'}
           </button>
         )}
 
-        {isOrganizer && !event.isCompleted && (
-          <button
-            onClick={onComplete}
-            disabled={completing}
-            className={`w-full mt-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg transition-colors ${
-              completing ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
-          >
-            {completing ? 'Tamamlanıyor...' : 'Etkinliği Tamamla ve Puanları Dağıt'}
-          </button>
+        {canAct && currentUser && isParticipant && (
+          <>
+            <div className="flex justify-center pb-1">
+              <StatusBadge status={PARTICIPATING_STATUS} icon={FiCheckCircle} />
+            </div>
+            <button onClick={onLeave} disabled={joining} className="btn btn-secondary w-full">
+              {joining ? 'Ayrılınıyor…' : 'Etkinlikten ayrıl'}
+            </button>
+          </>
+        )}
+
+        {isOrganizer && canAct && (
+          <>
+            <button onClick={onComplete} disabled={completing} className="btn btn-secondary w-full">
+              <FiCheckCircle size={20} aria-hidden="true" />
+              {completing ? 'Tamamlanıyor…' : 'Etkinliği tamamla ve puanları dağıt'}
+            </button>
+            {/* Yalnızca etkinliği oluşturan kişi görür; backend de aynı kuralı uygular */}
+            <Link to={`/events/${event.eventId}/edit`} className="btn btn-ghost w-full">
+              <FiEdit2 size={18} aria-hidden="true" />
+              Etkinliği düzenle
+            </Link>
+          </>
         )}
       </div>
     </div>

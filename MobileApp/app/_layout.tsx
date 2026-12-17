@@ -7,9 +7,10 @@ export default function RootLayout() {
     <AuthProvider>
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.green },
-          headerTintColor: "#FFFFFF",
-          headerTitleStyle: { fontWeight: "700" },
+          headerStyle: { backgroundColor: colors.card },
+          headerTintColor: colors.green,
+          headerTitleStyle: { fontWeight: "600", color: colors.text },
+          headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.background },
         }}
       >

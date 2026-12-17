@@ -22,17 +22,17 @@ const EventMediaUpload = ({ eventId, userId, onImageAdded }) => {
   };
 
   return (
-    <div className="mt-6 p-4 border rounded-lg">
+    <section className="card p-5">
       <div className="flex justify-between items-center mb-4">
-        <h3 className="text-lg font-medium text-gray-800 flex items-center">
-          <FiImage className="mr-2" /> Medya Yükle
-        </h3>
+        <h2 className="text-title-md text-ink flex items-center gap-2">
+          <FiImage size={20} className="text-forest-700" aria-hidden="true" /> Fotoğraf ekle
+        </h2>
         {!open && (
           <button
             onClick={() => setOpen(true)}
-            className="px-4 py-2 bg-brand-600 text-white rounded-md hover:bg-brand-700 text-sm"
+            className="btn btn-secondary btn-sm"
           >
-            Fotoğraf Yükle
+            Fotoğraf yükle
           </button>
         )}
       </div>
@@ -45,18 +45,18 @@ const EventMediaUpload = ({ eventId, userId, onImageAdded }) => {
             onUploadError={() => toast.error('Fotoğraf yüklenirken bir hata oluştu')}
           />
           <div className="mt-2">
-            <button type="button" onClick={() => setOpen(false)} className="text-sm text-gray-500 hover:text-gray-700">
-              İptal
+            <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost btn-sm">
+              Vazgeç
             </button>
           </div>
         </div>
       )}
 
-      <p className="text-sm text-gray-500">
+      <p className="text-body-sm text-ink-muted">
         Etkinlik ile ilgili fotoğrafları buradan yükleyebilirsiniz. Yüklenen fotoğraflar etkinlik galerisinde
         görüntülenecektir.
       </p>
-    </div>
+    </section>
   );
 };
 

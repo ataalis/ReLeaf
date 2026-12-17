@@ -19,5 +19,25 @@ namespace reLeaf.Models
         [StringLength(50)]
         [EmailAddress]
         public string Email { get; set; } = string.Empty;
+
+        [StringLength(300)]
+        public string? Bio { get; set; }
+
+        [StringLength(50)]
+        public string? City { get; set; }
+    }
+
+    /// <summary>
+    /// Şifre değiştirme isteği: mevcut şifre doğrulanmadan yeni şifre kaydedilmez
+    /// </summary>
+    public class ChangePasswordRequest
+    {
+        [Required]
+        public string CurrentPassword { get; set; } = string.Empty;
+
+        [Required]
+        [MinLength(6)]
+        [StringLength(100)]
+        public string NewPassword { get; set; } = string.Empty;
     }
 }

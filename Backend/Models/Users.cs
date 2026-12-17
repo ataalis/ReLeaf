@@ -51,6 +51,14 @@ namespace reLeaf.Models
         [ForeignKey("ProfileMediaId")]
         public virtual Media? ProfileMedia { get; set; }
         
+        [Column("bio")]
+        [StringLength(300)]
+        public string? Bio { get; set; }
+
+        [Column("city")]
+        [StringLength(50)]
+        public string? City { get; set; }
+
         // Profil resmi için dosya yolu (veritabanında karşılığı olmayabilir)
         [NotMapped]
         public string? ProfileImage { get; set; }

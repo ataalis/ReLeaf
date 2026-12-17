@@ -5,11 +5,15 @@ import api from '../services/api';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { EventRowSkeleton } from '../components/ui/Skeleton';
 import { getApiErrorMessage } from '../components/event/EventForm';
+import StatusBadge from '../components/ui/StatusBadge';
+import { getEventStatus, formatEventDate, ORGANIZER_STATUS } from '../utils/status';
+import { FiPlus, FiUser, FiCalendar, FiLogOut, FiEye, FiEdit2, FiTrash2, FiUsers, FiAlertCircle } from 'react-icons/fi';
+import Sprout from '../components/ui/Sprout';
 
 const StatItem = ({ label, value, highlight, last }) => (
-  <div className={last ? '' : 'border-b pb-3'}>
-    <p className="text-sm text-gray-500">{label}</p>
-    <p className={`text-xl font-semibold ${highlight ? 'text-brand-600' : 'text-gray-800'}`}>{value}</p>
+  <div className={last ? '' : 'border-b border-line pb-3'}>
+    <p className="text-label text-ink-muted">{label}</p>
+    <p className={`text-metric tabular-nums ${highlight ? 'text-primary' : 'text-ink'}`}>{value}</p>
   </div>
 );
 
@@ -71,10 +75,10 @@ const Dashboard = () => {
   const createdCount = userEvents.filter((e) => e.createdBy === userId).length;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="bg-white shadow-md rounded-lg p-6 mb-8">
-        <h1 className="text-2xl font-bold text-gray-800">Merhaba, {currentUser?.name || 'Kullanıcı'}</h1>
-        <p className="text-gray-600 mt-2">
+    <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
+      <div className="mb-8">
+        <h1 className="text-title-lg text-ink">Merhaba, {currentUser?.name || 'Kullanıcı'}</h1>
+        <p className="text-body text-ink-muted mt-2 max-w-2xl">
           Kontrol panelinize hoş geldiniz. Buradan etkinliklerinizi yönetebilir ve yeni etkinlikler oluşturabilirsiniz.
         </p>
       </div>
@@ -82,47 +86,47 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Sol kenar */}
         <div className="col-span-1">
-          <div className="bg-white shadow-md rounded-lg p-4">
-            <h2 className="font-semibold text-lg text-gray-800 mb-4">Hızlı Erişim</h2>
-            <nav className="space-y-2">
-              <Link to="/profile" className="block px-4 py-2 text-gray-700 hover:bg-brand-50 hover:text-brand-700 rounded-md">
-                Profilim
+          <div className="card p-4">
+            <h2 className="text-title-sm text-ink mb-3">Hızlı erişim</h2>
+            <nav className="space-y-1">
+              <Link to="/profile" className="nav-link flex items-center gap-2 text-body">
+                <FiUser size={18} aria-hidden="true" /> Profilim
               </Link>
-              <Link to="/dashboard" className="block px-4 py-2 text-brand-700 bg-brand-50 font-medium rounded-md">
-                Etkinliklerim
+              <Link to="/dashboard" className="nav-link nav-link-active flex items-center gap-2 text-body" aria-current="page">
+                <FiCalendar size={18} aria-hidden="true" /> Etkinliklerim
               </Link>
-              <Link to="/create-event" className="block px-4 py-2 text-gray-700 hover:bg-brand-50 hover:text-brand-700 rounded-md">
-                Yeni Etkinlik Oluştur
+              <Link to="/create-event" className="nav-link flex items-center gap-2 text-body">
+                <FiPlus size={18} aria-hidden="true" /> Yeni etkinlik oluştur
               </Link>
               <button
                 onClick={() => {
                   api.auth.logout();
                   window.location.href = '/login';
                 }}
-                className="block w-full text-left px-4 py-2 text-red-700 hover:bg-red-50 rounded-md"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-body text-danger hover:bg-danger-bg"
               >
-                Çıkış Yap
+                <FiLogOut size={18} aria-hidden="true" /> Çıkış yap
               </button>
             </nav>
           </div>
 
-          <div className="bg-white shadow-md rounded-lg p-4 mt-6">
-            <h2 className="font-semibold text-lg text-gray-800 mb-4">İstatistikler</h2>
+          <div className="card p-4 mt-6">
+            <h2 className="text-title-sm text-ink mb-4">İstatistikler</h2>
             <div className="space-y-4">
-              <StatItem label="Düzenlediğim Etkinlikler" value={loading ? '–' : createdCount} />
-              <StatItem label="Katıldığım Etkinlikler" value={loading ? '–' : userEvents.length} />
-              <StatItem label="Toplam Puan" value={loading ? '–' : points} highlight last />
+              <StatItem label="Düzenlediğim etkinlikler" value={loading ? '–' : createdCount} />
+              <StatItem label="Katıldığım etkinlikler" value={loading ? '–' : userEvents.length} />
+              <StatItem label="Toplam puan" value={loading ? '–' : points} highlight last />
             </div>
           </div>
         </div>
 
         {/* Ana içerik */}
         <div className="col-span-1 md:col-span-2">
-          <div className="bg-white shadow-md rounded-lg p-6">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-semibold text-gray-800">Etkinliklerim</h2>
-              <Link to="/create-event" className="px-4 py-2 bg-brand-600 text-white rounded-md hover:bg-brand-700 transition-colors">
-                Yeni Etkinlik
+          <div className="card p-5 sm:p-6">
+            <div className="flex justify-between items-center gap-3 mb-6">
+              <h2 className="text-title-md text-ink">Etkinliklerim</h2>
+              <Link to="/create-event" className="btn btn-primary btn-sm">
+                <FiPlus size={18} aria-hidden="true" /> Yeni etkinlik
               </Link>
             </div>
 
@@ -132,15 +136,16 @@ const Dashboard = () => {
                 <EventRowSkeleton />
               </div>
             ) : error ? (
-              <div className="bg-red-100 border border-red-200 text-red-700 px-4 py-3 rounded">{error}</div>
+              <div className="alert alert-danger" role="alert">
+                <FiAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                {error}
+              </div>
             ) : userEvents.length === 0 ? (
-              <div className="bg-gray-100 border border-gray-200 text-gray-700 px-4 py-5 rounded text-center">
-                <p className="mb-3">Henüz hiç etkinliğiniz bulunmuyor.</p>
-                <Link
-                  to="/create-event"
-                  className="inline-block px-4 py-2 bg-brand-600 text-white rounded-md hover:bg-brand-700 transition-colors"
-                >
-                  İlk Etkinliğini Oluştur
+              <div className="rounded-xl bg-forest-50 px-4 py-8 text-center">
+                <Sprout className="w-20 h-20 mx-auto mb-2" />
+                <p className="mb-4 text-body text-ink">Henüz bir etkinliğin yok. İlk etkinliği sen oluştur.</p>
+                <Link to="/create-event" className="btn btn-secondary">
+                  <FiPlus size={20} aria-hidden="true" /> İlk etkinliğini oluştur
                 </Link>
               </div>
             ) : (
@@ -148,42 +153,35 @@ const Dashboard = () => {
                 {userEvents.map((event) => {
                   const isOwner = event.createdBy === userId;
                   return (
-                    <div key={event.eventId} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                    <div key={event.eventId} className="border border-line rounded-2xl p-4">
                       <div className="flex justify-between gap-4">
                         <div className="min-w-0">
-                          <h3 className="font-semibold text-lg text-gray-800">{event.title || event.eventName}</h3>
-                          <p className="text-gray-600 text-sm mt-1">{new Date(event.eventDate).toLocaleDateString('tr-TR')}</p>
-                          <p className="text-gray-700 mt-2 line-clamp-2">{event.description || event.eventDescription}</p>
+                          <h3 className="text-title-sm text-ink">{event.title || event.eventName}</h3>
+                          <p className="flex items-center gap-1.5 text-caption text-ink-muted mt-1">
+                            <FiCalendar size={14} aria-hidden="true" /> {formatEventDate(event.eventDate)}
+                          </p>
+                          <p className="text-body-sm text-ink-muted mt-2 line-clamp-2">{event.description || event.eventDescription}</p>
                         </div>
                         <div className="flex flex-col items-end gap-2 shrink-0">
-                          <span className="inline-block px-2 py-1 bg-brand-100 text-brand-800 text-xs rounded-full">
-                            {event.participants?.length ?? event.participantCount ?? 0} Katılımcı
+                          <StatusBadge status={getEventStatus(event)} />
+                          {isOwner && <StatusBadge status={ORGANIZER_STATUS} />}
+                          <span className="flex items-center gap-1 text-caption text-ink-muted">
+                            <FiUsers size={14} aria-hidden="true" />
+                            <span className="tabular-nums">{event.participants?.length ?? event.participantCount ?? 0}</span> katılımcı
                           </span>
-                          {isOwner && (
-                            <span className="inline-block px-2 py-1 bg-amber-100 text-amber-800 text-xs rounded-full">Organizatör</span>
-                          )}
                         </div>
                       </div>
-                      <div className="mt-4 flex justify-end space-x-2">
-                        <Link
-                          to={`/events/${event.eventId}`}
-                          className="px-3 py-1.5 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors text-sm"
-                        >
-                          Görüntüle
+                      <div className="mt-4 flex flex-wrap justify-end gap-2">
+                        <Link to={`/events/${event.eventId}`} className="btn btn-secondary btn-sm">
+                          <FiEye size={16} aria-hidden="true" /> Görüntüle
                         </Link>
                         {isOwner && (
                           <>
-                            <Link
-                              to={`/events/${event.eventId}/edit`}
-                              className="px-3 py-1.5 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors text-sm"
-                            >
-                              Düzenle
+                            <Link to={`/events/${event.eventId}/edit`} className="btn btn-secondary btn-sm">
+                              <FiEdit2 size={16} aria-hidden="true" /> Düzenle
                             </Link>
-                            <button
-                              className="px-3 py-1.5 bg-red-100 text-red-700 rounded hover:bg-red-200 transition-colors text-sm"
-                              onClick={() => setEventToDelete(event)}
-                            >
-                              Sil
+                            <button className="btn btn-danger-ghost btn-sm" onClick={() => setEventToDelete(event)}>
+                              <FiTrash2 size={16} aria-hidden="true" /> Sil
                             </button>
                           </>
                         )}
@@ -201,7 +199,7 @@ const Dashboard = () => {
         open={!!eventToDelete}
         title="Etkinliği sil"
         message={`"${eventToDelete?.title || eventToDelete?.eventName || ''}" etkinliği, katılımcıları ve fotoğraf bağlantılarıyla birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.`}
-        confirmLabel={deleting ? 'Siliniyor...' : 'Sil'}
+        confirmLabel={deleting ? 'Siliniyor…' : 'Etkinliği sil'}
         danger
         onCancel={() => !deleting && setEventToDelete(null)}
         onConfirm={handleDelete}

@@ -77,7 +77,7 @@ namespace reLeaf.Controllers
                         name = user.Name,
                         surname = user.Surname,
                         email = user.Email,
-                        profileImageUrl = user.ProfileMedia?.FilePath
+                        profileImageUrl = user.ProfileImage ?? user.ProfileMedia?.FilePath
                     }
                 });
             }

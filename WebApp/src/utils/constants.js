@@ -4,7 +4,7 @@
 export const API_BASE_URL = (process.env.REACT_APP_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
 export const API_URL = `${API_BASE_URL}/api`;
 
-export const DEFAULT_EVENT_IMAGE = '/assets/images/default-event.jpg';
+export const DEFAULT_EVENT_IMAGE = '/assets/images/default-event.svg';
 export const DEFAULT_USER_IMAGE = '/assets/images/default-user.png';
 
 // Haritanın varsayılan görünümü (Türkiye)
@@ -22,13 +22,13 @@ export const MAP_TILES = {
   },
 };
 
-// Etkinlik türleri: etiket ve rozet renkleri
+// Etkinlik türleri: etiket ve rozet renkleri (DESIGN.md > Etkinlik türleri)
 export const EVENT_TYPES = [
-  { value: 'temizlik', label: 'Çevre Temizliği', tagClass: 'bg-blue-100 text-blue-800' },
-  { value: 'agaclandirma', label: 'Ağaçlandırma', tagClass: 'bg-brand-100 text-brand-800' },
-  { value: 'egitim', label: 'Çevre Eğitimi', tagClass: 'bg-purple-100 text-purple-800' },
-  { value: 'geridonusum', label: 'Geri Dönüşüm', tagClass: 'bg-yellow-100 text-yellow-800' },
-  { value: 'diger', label: 'Diğer', tagClass: 'bg-gray-100 text-gray-800' },
+  { value: 'temizlik', label: 'Çevre Temizliği ve Atık Toplama', tagClass: 'bg-event-cleanup-bg text-event-cleanup' },
+  { value: 'kiyi', label: 'Kıyı ve Su Temizliği', tagClass: 'bg-event-coast-bg text-event-coast' },
+  { value: 'agaclandirma', label: 'Ağaçlandırma', tagClass: 'bg-event-planting-bg text-event-planting' },
+  { value: 'egitim', label: 'Çevre Eğitimi', tagClass: 'bg-event-education-bg text-event-education' },
+  { value: 'diger', label: 'Diğer', tagClass: 'bg-event-other-bg text-event-other' },
 ];
 
 export const getEventType = (value) =>
