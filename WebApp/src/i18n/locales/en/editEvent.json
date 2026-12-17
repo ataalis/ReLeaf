@@ -3,5 +3,6 @@
   "onlyOrganizer": "Only the organizer can change this event.",
   "backToEvent": "Back to event",
   "title": "Edit event",
-  "submit": "Save changes"
+  "submit": "Save changes",
+  "completedLocked": "A completed event can't be edited."
 }

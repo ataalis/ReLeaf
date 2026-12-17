@@ -29,6 +29,9 @@ namespace reLeaf.Controllers
 
         private const int MinParticipantsForPoints = 2;
 
+        // Web formundaki sınırla (EventForm.js, MAX_YEARS_AHEAD) aynı olmalı
+        private const int MaxYearsAhead = 3;
+
         /// <summary>
         /// EventsController sınıfı constructor'ı
         /// </summary>
@@ -48,10 +51,30 @@ namespace reLeaf.Controllers
             return int.TryParse(claim, out var id) ? id : null;
         }
 
-        // Saat girilmeyen "bugün" etkinlikleri ve saat dilimi farkı için bir gün pay bırakılır
-        private static bool IsInPast(DateTime eventDate) => ToUtc(eventDate) < DateTime.UtcNow.AddDays(-1);
+        // Etkinlik tarihleri her yerde UTC tutulur ve karşılaştırılır
+        private static DateTime ToUtc(DateTime value) => value.Kind == DateTimeKind.Local
+            ? value.ToUniversalTime()
+            : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
-        private static DateTime ToUtc(DateTime value) => value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value;
+        private static bool HasStarted(Events @event) => @event.EventDate <= DateTime.UtcNow;
+
+        /// <summary>
+        /// Yeni seçilen tarih geçersizse kullanıcıya gösterilecek mesajı, geçerliyse null döndürür
+        /// </summary>
+        private static string? ValidateNewDate(DateTime eventDate)
+        {
+            var now = DateTime.UtcNow;
+            if (ToUtc(eventDate) <= now)
+            {
+                return "Etkinlik tarihi ve saati geçmişte olamaz.";
+            }
+            // Formda gün seçildiği için son günün tamamı kabul edilir
+            if (ToUtc(eventDate) > now.AddYears(MaxYearsAhead).AddDays(1))
+            {
+                return $"Etkinlik en fazla {MaxYearsAhead} yıl sonrasına oluşturulabilir.";
+            }
+            return null;
+        }
 
         private static void ApplyRequest(Events target, EventWriteRequest request)
         {
@@ -98,7 +121,7 @@ namespace reLeaf.Controllers
         /// "Sonra" fotoğrafı ancak etkinlik başladıktan ya da tamamlandıktan sonra eklenebilir.
         /// </summary>
         private static bool AfterPhotosAllowed(Events @event) =>
-            @event.IsCompleted || @event.EventDate <= DateTime.UtcNow;
+            @event.IsCompleted || HasStarted(@event);
 
         private static object? ValidatePhase(Events @event, string phase)
         {
@@ -304,12 +327,12 @@ namespace reLeaf.Controllers
             try
             {
                 _logger.LogInformation("Yaklaşan etkinlikler istendi");
-                var today = DateTime.Today;
+                var now = DateTime.UtcNow;
                 var events = await _context.Events
                     .Include(e => e.MediaList)
                     .Include(e => e.Participants)
                     .Include(e => e.Organization)
-                    .Where(e => e.EventDate >= today && !e.IsCompleted)
+                    .Where(e => e.EventDate > now && !e.IsCompleted)
                     .OrderBy(e => e.EventDate)
                     .ToListAsync();
                 
@@ -396,9 +419,10 @@ namespace reLeaf.Controllers
                     return BadRequest(new { message = "Geçersiz kullanıcı kimliği formatı." });
                 }
 
-                if (IsInPast(request.EventDate!.Value))
+                var dateError = ValidateNewDate(request.EventDate!.Value);
+                if (dateError != null)
                 {
-                    return BadRequest(new { message = "Etkinlik tarihi geçmişte olamaz." });
+                    return BadRequest(new { message = dateError });
                 }
 
                 if (!await CanActForOrganizationAsync(request.OrganizationId, userIdInt))
@@ -487,10 +511,19 @@ namespace reLeaf.Controllers
                         new { code = "ORG_NOT_MEMBER", message = "Bu kuruluş adına etkinlik açma yetkiniz yok." });
                 }
 
-                // Tarih değiştiriliyorsa geçmişe alınamaz
-                if (ToUtc(request.EventDate!.Value) != existingEvent.EventDate && IsInPast(request.EventDate.Value))
+                if (existingEvent.IsCompleted)
                 {
-                    return BadRequest(new { message = "Etkinlik tarihi geçmişte olamaz." });
+                    return BadRequest(new { message = "Tamamlanmış bir etkinlik düzenlenemez." });
+                }
+
+                // Tarih değişmediyse eski kayıtlar da düzenlenebilsin diye yeniden denetlenmez
+                if (ToUtc(request.EventDate!.Value) != existingEvent.EventDate)
+                {
+                    var dateError = ValidateNewDate(request.EventDate.Value);
+                    if (dateError != null)
+                    {
+                        return BadRequest(new { message = dateError });
+                    }
                 }
 
                 // Yalnızca düzenlenebilir alanlar mevcut kayda aktarılır
@@ -550,6 +583,12 @@ namespace reLeaf.Controllers
                     return Forbid();
                 }
 
+                // Silinirse katılımcıların bu etkinlikten kazandığı puanlar da silinirdi
+                if (@event.IsCompleted)
+                {
+                    return BadRequest(new { message = "Tamamlanmış bir etkinlik silinemez, katılımcıların puanları da silinirdi." });
+                }
+
                 _context.Events.Remove(@event);
                 await _context.SaveChangesAsync();
 
@@ -591,8 +630,7 @@ namespace reLeaf.Controllers
                     return Forbid();
                 }
 
-                // İstemciler tarihi UTC olarak gönderir, veritabanında da UTC tutulur
-                if (@event.EventDate > DateTime.UtcNow)
+                if (!HasStarted(@event))
                 {
                     return BadRequest(new { message = "Etkinlik henüz başlamadığı için tamamlanamaz." });
                 }
@@ -664,6 +702,12 @@ namespace reLeaf.Controllers
                 {
                     _logger.LogWarning("Etkinliğe katılma başarısız: Etkinlik tamamlanmış ID: {EventId}", id);
                     return BadRequest(new { message = "Tamamlanmış bir etkinliğe katılamazsınız." });
+                }
+
+                // Etkinliğe gelmeyenlerin sonradan katılıp puan almasını önler
+                if (HasStarted(@event))
+                {
+                    return BadRequest(new { message = "Etkinliğin başlama saati geçtiği için katılım kapandı." });
                 }
 
                 // Participants null ise initialize et
@@ -753,6 +797,11 @@ namespace reLeaf.Controllers
                 {
                     _logger.LogWarning("Etkinlikten ayrılma başarısız: Kullanıcı katılımcı değil ID: {EventId}, UserId: {UserId}", id, userId);
                     return BadRequest(new { message = "Bu etkinliğe katılmadınız." });
+                }
+
+                if (@event.IsCompleted || HasStarted(@event))
+                {
+                    return BadRequest(new { message = "Etkinliğin başlama saati geçtiği için ayrılamazsınız." });
                 }
 
                 // Kullanıcıyı etkinlikten çıkar

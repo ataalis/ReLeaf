@@ -8,7 +8,7 @@
   "allFieldsRequired": "All fields are required.",
   "wrongCurrentPassword": "Your current password is incorrect.",
   "eventNotFound": "Event not found.",
-  "eventDateInPast": "The event date can't be in the past.",
+  "eventDateInPast": "The event date and time can't be in the past.",
   "alreadyJoined": "You've already joined this event.",
   "notJoined": "You haven't joined this event.",
   "eventCompleted": "You can't join an event that's already completed.",
@@ -26,5 +26,10 @@
   "ORG_NOT_MEMBER": "You don't have permission to create events for this organization.",
   "MEDIA_PHASE_INVALID": "Invalid photo type.",
   "MEDIA_AFTER_TOO_EARLY": "After photos can be added once the event has started.",
-  "SHOWCASE_INVALID": "The selected photo can't be used in the comparison."
+  "SHOWCASE_INVALID": "The selected photo can't be used in the comparison.",
+  "eventTooFar": "Events can be scheduled at most 3 years ahead.",
+  "completedNotEditable": "A completed event can't be edited.",
+  "completedNotDeletable": "A completed event can't be deleted, because participants' points would be deleted too.",
+  "joinClosed": "Registration closed because the event has already started.",
+  "leaveClosed": "You can't leave because the event has already started."
 }

@@ -28,6 +28,12 @@ const KNOWN_MESSAGES = {
   'Geçersiz etkinlik türü.': 'invalidEventType',
   'Konum koordinatları geçersiz.': 'invalidCoordinates',
   'Kullanıcı bulunamadı.': 'userNotFound',
+  'Etkinlik tarihi ve saati geçmişte olamaz.': 'eventDateInPast',
+  'Etkinlik en fazla 3 yıl sonrasına oluşturulabilir.': 'eventTooFar',
+  'Tamamlanmış bir etkinlik düzenlenemez.': 'completedNotEditable',
+  'Tamamlanmış bir etkinlik silinemez, katılımcıların puanları da silinirdi.': 'completedNotDeletable',
+  'Etkinliğin başlama saati geçtiği için katılım kapandı.': 'joinClosed',
+  'Etkinliğin başlama saati geçtiği için ayrılamazsınız.': 'leaveClosed',
 };
 
 /**

@@ -8,7 +8,7 @@
   "allFieldsRequired": "Tüm alanların doldurulması zorunludur.",
   "wrongCurrentPassword": "Mevcut şifre yanlış.",
   "eventNotFound": "Etkinlik bulunamadı.",
-  "eventDateInPast": "Etkinlik tarihi geçmişte olamaz.",
+  "eventDateInPast": "Etkinlik tarihi ve saati geçmişte olamaz.",
   "alreadyJoined": "Bu etkinliğe zaten katıldınız.",
   "notJoined": "Bu etkinliğe katılmadınız.",
   "eventCompleted": "Tamamlanmış bir etkinliğe katılamazsınız.",
@@ -26,5 +26,10 @@
   "ORG_NOT_MEMBER": "Bu kuruluş adına etkinlik açma yetkiniz yok.",
   "MEDIA_PHASE_INVALID": "Geçersiz fotoğraf türü.",
   "MEDIA_AFTER_TOO_EARLY": "Sonra fotoğrafları etkinlik başladıktan sonra eklenebilir.",
-  "SHOWCASE_INVALID": "Karşılaştırma için seçilen fotoğraf uygun değil."
+  "SHOWCASE_INVALID": "Karşılaştırma için seçilen fotoğraf uygun değil.",
+  "eventTooFar": "Etkinlik en fazla 3 yıl sonrasına oluşturulabilir.",
+  "completedNotEditable": "Tamamlanmış bir etkinlik düzenlenemez.",
+  "completedNotDeletable": "Tamamlanmış bir etkinlik silinemez, katılımcıların puanları da silinirdi.",
+  "joinClosed": "Etkinliğin başlama saati geçtiği için katılım kapandı.",
+  "leaveClosed": "Etkinliğin başlama saati geçtiği için ayrılamazsınız."
 }

@@ -1,11 +1,11 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiCalendar, FiMapPin, FiUser, FiUsers, FiAward, FiEdit2, FiCheckCircle, FiLogIn } from 'react-icons/fi';
+import { FiCalendar, FiMapPin, FiUser, FiUsers, FiAward, FiEdit2, FiCheckCircle, FiClock, FiLogIn, FiBriefcase } from 'react-icons/fi';
 import { useTranslation } from 'react-i18next';
 import StatusBadge from '../ui/StatusBadge';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import { formatEventDate, PARTICIPATING_STATUS } from '../../utils/status';
-import { FiBriefcase } from 'react-icons/fi';
+import { isAwaitingCompletion, MIN_PARTICIPANTS_FOR_POINTS } from '../../utils/events';
 import VerifiedBadge from '../org/VerifiedBadge';
 
 const InfoRow = ({ icon: Icon, label, children }) => (
@@ -35,7 +35,9 @@ const EventInfo = ({
 }) => {
   const { t } = useTranslation();
   const location = useLocation();
-  const canAct = !event.isCompleted;
+  // Başlama saati geçince katılma ve ayrılma kapanır; backend de aynı kuralı uygular
+  const awaitingCompletion = isAwaitingCompletion(event);
+  const canAct = !event.isCompleted && !awaitingCompletion;
 
   return (
     <div className="card p-5">
@@ -78,10 +80,19 @@ const EventInfo = ({
       </div>
 
       <div className="mt-4 space-y-2">
-        {!canAct && (
+        {event.isCompleted && (
           <div className="alert alert-notice">
             <FiCheckCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-            {t('eventInfo.completedNotice')}
+            {participantCount >= MIN_PARTICIPANTS_FOR_POINTS
+              ? t('eventInfo.completedNotice')
+              : t('eventInfo.completedNoPoints', { count: MIN_PARTICIPANTS_FOR_POINTS })}
+          </div>
+        )}
+
+        {awaitingCompletion && (
+          <div className="alert alert-notice">
+            <FiClock size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            {isOrganizer ? t('eventInfo.startedOrganizer') : t('eventInfo.startedClosed')}
           </div>
         )}
 
@@ -117,12 +128,14 @@ const EventInfo = ({
           </>
         )}
 
-        {isOrganizer && canAct && (
+        {isOrganizer && !event.isCompleted && (
           <>
-            <button onClick={onComplete} disabled={completing} className="btn btn-secondary w-full">
-              <FiCheckCircle size={20} aria-hidden="true" />
-              {completing ? t('eventInfo.completing') : t('eventInfo.complete')}
-            </button>
+            {awaitingCompletion && (
+              <button onClick={onComplete} disabled={completing} className="btn btn-primary w-full">
+                <FiCheckCircle size={20} aria-hidden="true" />
+                {completing ? t('eventInfo.completing') : t('eventInfo.complete')}
+              </button>
+            )}
             {/* Yalnızca etkinliği oluşturan kişi görür; backend de aynı kuralı uygular */}
             <Link to={`/events/${event.eventId}/edit`} className="btn btn-ghost w-full">
               <FiEdit2 size={18} aria-hidden="true" />

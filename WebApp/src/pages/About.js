@@ -17,6 +17,7 @@ import {
 } from 'react-icons/fi';
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
+import { getUpcomingEvents } from '../utils/events';
 import Logo from '../components/ui/Logo';
 
 // Kapaktaki dekoratif yapraklar (Home.js'teki kapakla aynı dil)
@@ -85,7 +86,7 @@ const About = () => {
   }, []);
 
   const stats = {
-    activeEvents: events.filter((e) => !e.isCompleted).length,
+    activeEvents: getUpcomingEvents(events).length,
     completedEvents: events.filter((e) => e.isCompleted).length,
     volunteers: events.reduce((sum, e) => sum + getParticipantCount(e), 0),
   };

@@ -19,5 +19,8 @@
   "completing": "Tamamlanıyor…",
   "complete": "Etkinliği tamamla ve puanları dağıt",
   "organizedBy": "Düzenleyen kuruluş",
-  "contactPerson": "İletişim kişisi"
+  "contactPerson": "İletişim kişisi",
+  "completedNoPoints": "Bu etkinlik tamamlandı. En az {{count}} katılımcı olmadığı için puan dağıtılmadı.",
+  "startedOrganizer": "Etkinliğin başlama saati geçti, katılım kapandı. Etkinlik bitince tamamlayarak puanları dağıtabilirsin.",
+  "startedClosed": "Etkinliğin başlama saati geçti, katılım kapandı."
 }

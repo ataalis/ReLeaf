@@ -9,7 +9,7 @@ import {
   joinEvent,
   leaveEvent,
   Participant,
-  ReleafEvent,
+  isUpcoming, ReleafEvent,
 } from "@/api/events";
 import { useAuth } from "@/auth/AuthContext";
 import { SIGN_IN_REQUIRED } from "@/auth/messages";
@@ -104,8 +104,13 @@ export default function EventDetailScreen() {
       <PrimaryButton
         title={pending ? "İşleniyor" : joined ? "Etkinlikten ayrıl" : "Etkinliğe katıl"}
         onPress={joined ? onLeave : onJoin}
-        disabled={pending || event?.isCompleted === true}
+        disabled={pending || event == null || !isUpcoming(event)}
       />
+      {event != null && !isUpcoming(event) ? (
+        <Notice
+          text={event.isCompleted ? "Bu etkinlik tamamlandı." : "Etkinliğin başlama saati geçti, katılım kapandı."}
+        />
+      ) : null}
       <Text style={{ color: colors.green, fontWeight: "700" }}>Katılımcılar</Text>
       {participants.map((person) => (
         <Card key={person.userId}>

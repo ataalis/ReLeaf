@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
-import EventForm from '../components/event/EventForm';
+import EventForm, { toDateInputValue } from '../components/event/EventForm';
 import { Skeleton } from '../components/ui/Skeleton';
 import { getMyOrganizations } from '../utils/organizations';
 
@@ -13,7 +13,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const splitDate = (value) => {
   const d = new Date(value);
   return {
-    eventDate: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    eventDate: toDateInputValue(d),
     eventTime: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
   };
 };
@@ -81,6 +81,19 @@ const EditEvent = () => {
       <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
         <div className="alert alert-warning" role="alert">
           {t('editEvent.onlyOrganizer')}
+        </div>
+        <Link to={`/events/${id}`} className="btn btn-ghost mt-4 -ml-3">
+          {t('editEvent.backToEvent')}
+        </Link>
+      </div>
+    );
+  }
+
+  if (event.isCompleted) {
+    return (
+      <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
+        <div className="alert alert-warning" role="alert">
+          {t('editEvent.completedLocked')}
         </div>
         <Link to={`/events/${id}`} className="btn btn-ghost mt-4 -ml-3">
           {t('editEvent.backToEvent')}

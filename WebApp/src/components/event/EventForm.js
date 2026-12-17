@@ -10,6 +10,25 @@ const inputClass =
   'input';
 
 const TITLE_MAX = 50; // Backend'deki sınır
+const MAX_YEARS_AHEAD = 3; // Backend'deki sınır (MaxYearsAhead)
+
+const pad = (n) => String(n).padStart(2, '0');
+
+// Yerel saate göre tarih alanının beklediği biçim: 2026-12-17
+export const toDateInputValue = (date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+// Bugünden en fazla MAX_YEARS_AHEAD yıl sonrası seçilebilir. Düzenlenen etkinliğin
+// mevcut tarihi bu aralığın dışındaysa diğer alanlar yine kaydedilebilsin diye aralık genişler.
+const getDateLimits = (currentDate) => {
+  const today = new Date();
+  const min = toDateInputValue(today);
+  const max = toDateInputValue(new Date(today.getFullYear() + MAX_YEARS_AHEAD, today.getMonth(), today.getDate()));
+  return {
+    min: currentDate && currentDate < min ? currentDate : min,
+    max: currentDate && currentDate > max ? currentDate : max,
+  };
+};
 
 // Backend'in döndürdüğü hata yanıtını seçili dilde okunabilir metne çevirir.
 // İkinci parametre, mesaj çevrilemezse gösterilecek metnin çeviri anahtarıdır.
@@ -42,6 +61,8 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
   }, []);
 
   const selectedOrg = myOrgs.find((o) => String(o.organizationId) === String(form.organizationId));
+
+  const [dateLimits] = useState(() => getDateLimits(initialValues?.eventDate));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -64,7 +85,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
       await onSubmit({
         title: form.title.trim(),
         description: form.description.trim(),
-        eventDate: new Date(`${form.eventDate}T${form.eventTime || '00:00'}`),
+        eventDate: new Date(`${form.eventDate}T${form.eventTime}`),
         location: form.location.trim(),
         eventType: form.eventType,
         latitude: form.latitude,
@@ -165,14 +186,24 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
           <label htmlFor="eventDate" className="field-label">
             {t('eventForm.date')}*
           </label>
-          <input type="date" id="eventDate" name="eventDate" value={form.eventDate} onChange={handleChange} className={inputClass} required />
+          <input
+            type="date"
+            id="eventDate"
+            name="eventDate"
+            value={form.eventDate}
+            onChange={handleChange}
+            min={dateLimits.min}
+            max={dateLimits.max}
+            className={inputClass}
+            required
+          />
         </div>
 
         <div>
           <label htmlFor="eventTime" className="field-label">
-            {t('eventForm.time')}
+            {t('eventForm.time')}*
           </label>
-          <input type="time" id="eventTime" name="eventTime" value={form.eventTime} onChange={handleChange} className={inputClass} />
+          <input type="time" id="eventTime" name="eventTime" value={form.eventTime} onChange={handleChange} className={inputClass} required />
         </div>
       </div>
 

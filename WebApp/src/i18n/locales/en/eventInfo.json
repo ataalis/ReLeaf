@@ -19,5 +19,8 @@
   "completing": "Completing…",
   "complete": "Complete event and award points",
   "organizedBy": "Organized by",
-  "contactPerson": "Contact person"
+  "contactPerson": "Contact person",
+  "completedNoPoints": "This event is completed. No points were awarded because it had fewer than {{count}} participants.",
+  "startedOrganizer": "The event has started, so registration is closed. Complete it once it's over to award points.",
+  "startedClosed": "The event has started, so registration is closed."
 }
