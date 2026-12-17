@@ -8,6 +8,9 @@ namespace reLeaf.Models
     [Table("Users", Schema = "dbo")]
     public class User
     {
+        // Silinmiş ama tamamlanmış etkinlikleri kalan hesapların kimliksiz e-posta uzantısı
+        public const string DeletedEmailSuffix = "@deleted.invalid";
+
         [Key]
         [Column("user_id")]
         public int UserId { get; set; }

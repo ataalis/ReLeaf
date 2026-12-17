@@ -6,6 +6,7 @@ using reLeaf.Data;
 using reLeaf.Models;
 using Microsoft.Extensions.Logging;
 using System.Linq;
+using System.IO;
 
 namespace reLeaf.Services
 {
@@ -37,7 +38,10 @@ namespace reLeaf.Services
         public async Task<IEnumerable<User>> GetAllUsersAsync()
         {
             // Kullanıcıların profil resimlerini de dahil ederek listele
-            var users = await _context.Users.Include(u => u.ProfileMedia).ToListAsync();
+            var users = await _context.Users
+                .Where(u => !u.Email.EndsWith(User.DeletedEmailSuffix))
+                .Include(u => u.ProfileMedia)
+                .ToListAsync();
             
             // Profil resmi URL'lerini ayarla
             foreach (var user in users)
@@ -165,18 +169,68 @@ namespace reLeaf.Services
         /// <returns>İşlem başarılıysa true, kullanıcı bulunamazsa false</returns>
         public async Task<bool> DeleteUserAsync(int userId)
         {
-            // Silinecek kullanıcıyı bul
-            var user = await _context.Users.FindAsync(userId);
-            
-            if (user == null)
+            if (!await _context.Users.AnyAsync(u => u.UserId == userId))
             {
                 return false;
             }
 
-            // Kullanıcıyı sil ve kaydet
-            _context.Users.Remove(user);
-            await _context.SaveChangesAsync();
-            
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            var filePaths = await _context.Media.Where(m => m.UserId == userId).Select(m => m.FilePath)
+                .Union(_context.Observations.Where(o => o.UserId == userId).Select(o => o.FilePath))
+                .ToListAsync();
+
+            // Kullanıcının fotoğrafını profil resmi olarak gösteren kayıtlardaki bağı kaldır
+            await _context.Users
+                .Where(u => u.ProfileMediaId != null
+                    && _context.Media.Any(m => m.MediaId == u.ProfileMediaId && m.UserId == userId))
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.ProfileMediaId, (int?)null));
+
+            // Kişisel verileri sil
+            await _context.EventCommentReactions.Where(r => r.UserId == userId).ExecuteDeleteAsync();
+            await _context.EventComments.Where(c => c.UserId == userId).ExecuteDeleteAsync();
+            await _context.UserBadges.Where(b => b.UserId == userId).ExecuteDeleteAsync();
+            await _context.EventPoints.Where(p => p.UserId == userId).ExecuteDeleteAsync();
+            await _context.EventParticipants.Where(p => p.UserId == userId).ExecuteDeleteAsync();
+            await _context.Observations.Where(o => o.UserId == userId).ExecuteDeleteAsync();
+            await _context.Media.Where(m => m.UserId == userId).ExecuteDeleteAsync();
+
+            // Düzenlediği, henüz tamamlanmamış etkinlikler iptal olur
+            await _context.Events.Where(e => e.CreatedBy == userId && !e.IsCompleted).ExecuteDeleteAsync();
+
+            var account = _context.Users.Where(u => u.UserId == userId);
+            if (await _context.Events.AnyAsync(e => e.CreatedBy == userId))
+            {
+                // Tamamlanmış etkinlikler silinirse diğer katılımcıların puanları da silinirdi.
+                // Bu yüzden etkinlik kalır, hesap kimliksiz hale getirilir.
+                var anonymousEmail = $"silindi-{userId}{User.DeletedEmailSuffix}";
+                var unusableHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString());
+                await account.ExecuteUpdateAsync(s => s
+                    .SetProperty(u => u.Name, "Silinmiş")
+                    .SetProperty(u => u.Surname, "Kullanıcı")
+                    .SetProperty(u => u.Email, anonymousEmail)
+                    .SetProperty(u => u.PasswordHash, unusableHash));
+            }
+            else
+            {
+                await account.ExecuteDeleteAsync();
+            }
+
+            await transaction.CommitAsync();
+
+            // Dosyalar ancak veritabanı işlemi kesinleştikten sonra silinir
+            foreach (var path in filePaths)
+            {
+                try
+                {
+                    UploadStorage.Delete(path);
+                }
+                catch (IOException ex)
+                {
+                    _logger.LogWarning(ex, "Kullanıcı dosyası diskten silinemedi: {FilePath}", path);
+                }
+            }
+
             return true;
         }
 

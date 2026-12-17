@@ -32,6 +32,10 @@ namespace reLeaf.Services
         /// <param name="mediaService">Medya servisi</param>
         /// <param name="configuration">Uygulama yapılandırması</param>
         /// <param name="logger">Logger servisi</param>
+        // Hiçbir şifreyle eşleşmeyen, yalnızca doğrulama süresini eşitleyen hash
+        private static readonly string DummyPasswordHash =
+            BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString());
+
         public AuthService(ApplicationDbContext context, IUserService userService, 
                           IMediaService mediaService, IConfiguration configuration,
                           ILogger<AuthService> logger)
@@ -57,8 +61,12 @@ namespace reLeaf.Services
                 // E-posta ile kullanıcı bilgilerini getir
                 var user = await _userService.GetUserByEmailAsync(email);
                 
+                // Kullanıcı yoksa da aynı süren bir doğrulama yapılır; yoksa yanıt süresinden
+                // hangi e-postaların kayıtlı olduğu anlaşılabilirdi.
+                var passwordMatches = VerifyPassword(password, user?.PasswordHash ?? DummyPasswordHash);
+
                 // Kullanıcı yoksa veya şifre eşleşmiyorsa hata fırlat
-                if (user == null || !VerifyPassword(password, user.PasswordHash))
+                if (user == null || !passwordMatches)
                 {
                     _logger.LogWarning("Giriş başarısız: {Email}, kullanıcı bulunamadı veya şifre eşleşmiyor", email);
                     throw new UnauthorizedAccessException("Geçersiz e-posta veya şifre.");
@@ -66,8 +74,12 @@ namespace reLeaf.Services
 
                 if (!user.PasswordHash.StartsWith("$2", StringComparison.Ordinal))
                 {
-                    user.PasswordHash = HashPassword(password);
-                    await _context.SaveChangesAsync();
+                    // Eski düz metin şifreyi hash'e çevir. "user" izlenmeyen bir kopya olduğundan
+                    // SaveChanges yerine doğrudan güncellenir.
+                    var newHash = HashPassword(password);
+                    await _context.Users
+                        .Where(u => u.UserId == user.UserId)
+                        .ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, newHash));
                 }
 
                 // Profil resmi ile ilgili işlemleri güvenli hale getir

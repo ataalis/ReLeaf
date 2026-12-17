@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -14,8 +13,6 @@ namespace reLeaf.Services
 {
     public class ObservationService : IObservationService
     {
-        private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png" };
-        private const long MaxFileBytes = 5 * 1024 * 1024;
         private const int MapResultLimit = 500;
 
         private readonly ApplicationDbContext _context;
@@ -41,22 +38,6 @@ namespace reLeaf.Services
             decimal? accuracyMeters,
             int? eventId)
         {
-            if (file == null || file.Length == 0)
-            {
-                throw new ArgumentException("Fotoğraf yüklenemedi.");
-            }
-
-            if (file.Length > MaxFileBytes)
-            {
-                throw new ArgumentException("Dosya boyutu 5 MB'ı aşamaz.");
-            }
-
-            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-            if (!AllowedExtensions.Contains(extension))
-            {
-                throw new ArgumentException("Yalnızca .jpg, .jpeg ve .png yüklenebilir.");
-            }
-
             if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)
             {
                 throw new ArgumentException("Konum koordinatları geçersiz.");
@@ -83,25 +64,15 @@ namespace reLeaf.Services
             }
 
             var now = DateTime.UtcNow;
-            var relativeDirectory = Path.Combine("uploads", "observations", now.ToString("yyyy"), now.ToString("MM"));
-            var absoluteDirectory = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", relativeDirectory);
-            Directory.CreateDirectory(absoluteDirectory);
-
-            var fileName = $"{Guid.NewGuid():N}{extension}";
-            var absolutePath = Path.Combine(absoluteDirectory, fileName);
-            var publicPath = "/" + Path.Combine(relativeDirectory, fileName).Replace('\\', '/');
-
-            await using (var stream = new FileStream(absolutePath, FileMode.Create))
-            {
-                await file.CopyToAsync(stream);
-            }
+            var publicPath = await UploadStorage.SaveImageAsync(file, $"observations/{now:yyyy}/{now:MM}");
 
             var observation = new Observation
             {
                 UserId = userId,
                 EventId = eventId,
                 FilePath = publicPath,
-                MediaType = string.IsNullOrWhiteSpace(file.ContentType) ? "image/jpeg" : file.ContentType,
+                MediaType = publicPath.EndsWith(".png", StringComparison.Ordinal) ? "image/png"
+                    : publicPath.EndsWith(".gif", StringComparison.Ordinal) ? "image/gif" : "image/jpeg",
                 Latitude = latitude,
                 Longitude = longitude,
                 AccuracyMeters = accuracyMeters,
@@ -117,11 +88,7 @@ namespace reLeaf.Services
             }
             catch
             {
-                if (File.Exists(absolutePath))
-                {
-                    File.Delete(absolutePath);
-                }
-
+                UploadStorage.Delete(publicPath);
                 throw;
             }
 

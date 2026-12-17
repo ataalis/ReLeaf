@@ -12,6 +12,7 @@ using reLeaf.Models;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
 using reLeaf.Services;
+using reLeaf.DTOs.Event;
 
 namespace reLeaf.Controllers
 {
@@ -26,6 +27,8 @@ namespace reLeaf.Controllers
         private readonly ILogger<EventsController> _logger;
         private readonly IEventService _eventService;
 
+        private const int MinParticipantsForPoints = 2;
+
         /// <summary>
         /// EventsController sınıfı constructor'ı
         /// </summary>
@@ -37,6 +40,37 @@ namespace reLeaf.Controllers
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _eventService = eventService;
+        }
+
+        private int? GetCallerId()
+        {
+            var claim = User.FindFirst("UserId")?.Value;
+            return int.TryParse(claim, out var id) ? id : null;
+        }
+
+        // Saat girilmeyen "bugün" etkinlikleri ve saat dilimi farkı için bir gün pay bırakılır
+        private static bool IsInPast(DateTime eventDate) => ToUtc(eventDate) < DateTime.UtcNow.AddDays(-1);
+
+        private static DateTime ToUtc(DateTime value) => value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value;
+
+        private static void ApplyRequest(Events target, EventWriteRequest request)
+        {
+            target.Title = request.Title;
+            target.Description = request.Description;
+            target.Location = request.Location;
+            target.EventDate = ToUtc(request.EventDate!.Value);
+            target.Latitude = request.Latitude!.Value;
+            target.Longitude = request.Longitude!.Value;
+            target.EventType = request.EventType;
+        }
+
+        /// <summary>
+        /// Etkinliğe fotoğraf yalnızca düzenleyen kişi ve katılımcılar ekleyebilir
+        /// </summary>
+        private async Task<bool> CanAddMediaAsync(Events @event, int userId)
+        {
+            return @event.CreatedBy == userId
+                || await _context.EventParticipants.AnyAsync(p => p.EventId == @event.EventId && p.UserId == userId);
         }
 
         /// <summary>
@@ -176,25 +210,16 @@ namespace reLeaf.Controllers
         /// <returns>Oluşturulan etkinlik</returns>
         [HttpPost]
         [Authorize]
-        public async Task<ActionResult<Events>> CreateEvent([FromBody] Events eventData)
+        public async Task<ActionResult<Events>> CreateEvent([FromBody] EventWriteRequest request)
         {
             try
             {
                 _logger.LogInformation("Etkinlik oluşturma isteği alındı");
                 
-                if (eventData == null)
+                if (request == null)
                 {
                     _logger.LogWarning("Geçersiz etkinlik verisi: Veri null");
                     return BadRequest(new { message = "Etkinlik verisi gereklidir." });
-                }
-
-                // Konum bilgisi doğrulama
-                if (eventData.Latitude < -90 || eventData.Latitude > 90 || 
-                    eventData.Longitude < -180 || eventData.Longitude > 180)
-                {
-                    _logger.LogWarning("Geçersiz konum koordinatları: Latitude {Lat}, Longitude {Lon}", 
-                        eventData.Latitude, eventData.Longitude);
-                    return BadRequest(new { message = "Geçersiz konum koordinatları." });
                 }
 
                 // Ekleyen kullanıcı kimliğini al
@@ -213,13 +238,13 @@ namespace reLeaf.Controllers
                     return BadRequest(new { message = "Geçersiz kullanıcı kimliği formatı." });
                 }
 
-                eventData.CreatedAt = DateTime.Now;
-                eventData.IsCompleted = false;
-                eventData.CreatedBy = userIdInt;
+                if (IsInPast(request.EventDate!.Value))
+                {
+                    return BadRequest(new { message = "Etkinlik tarihi geçmişte olamaz." });
+                }
 
-                // İlişkisel koleksiyonların null olmamasını sağla
-                eventData.MediaList = new List<Media>();
-                eventData.Participants = new List<EventParticipants>();
+                var eventData = new Events { CreatedBy = userIdInt, IsCompleted = false };
+                ApplyRequest(eventData, request);
 
                 // Etkinliği veritabanına ekle
                 _context.Events.Add(eventData);
@@ -255,23 +280,16 @@ namespace reLeaf.Controllers
         /// <returns>Güncellenen etkinlik</returns>
         [HttpPut("{id}")]
         [Authorize]
-        public async Task<IActionResult> UpdateEvent(int id, [FromBody] Events eventData)
+        public async Task<IActionResult> UpdateEvent(int id, [FromBody] EventWriteRequest request)
         {
             try
             {
                 _logger.LogInformation("Etkinlik güncelleme isteği alındı ID: {EventId}", id);
                 
-                if (eventData == null)
+                if (request == null)
                 {
                     _logger.LogWarning("Geçersiz etkinlik verisi: Veri null");
                     return BadRequest(new { message = "Etkinlik verisi gereklidir." });
-                }
-
-                if (id != eventData.EventId)
-                {
-                    _logger.LogWarning("Etkinlik güncelleme başarısız: URL ID ({UrlId}) ve veri ID ({DataId}) uyuşmuyor", 
-                        id, eventData.EventId);
-                    return BadRequest(new { message = "URL'deki ID ve veri ID'si uyuşmuyor." });
                 }
 
                 var existingEvent = await _context.Events.FindAsync(id);
@@ -297,13 +315,14 @@ namespace reLeaf.Controllers
                     return Forbid();
                 }
 
-                // Etkinliğin sahibi düzenleme ile değiştirilemez
-                eventData.CreatedBy = existingEvent.CreatedBy;
+                // Tarih değiştiriliyorsa geçmişe alınamaz
+                if (ToUtc(request.EventDate!.Value) != existingEvent.EventDate && IsInPast(request.EventDate.Value))
+                {
+                    return BadRequest(new { message = "Etkinlik tarihi geçmişte olamaz." });
+                }
 
-                // Veri güncelleme
-                _context.Entry(existingEvent).State = EntityState.Detached;
-                _context.Events.Update(eventData);
-                
+                // Yalnızca düzenlenebilir alanlar mevcut kayda aktarılır
+                ApplyRequest(existingEvent, request);
                 await _context.SaveChangesAsync();
 
                 _logger.LogInformation("Etkinlik başarıyla güncellendi ID: {EventId}", id);
@@ -386,14 +405,40 @@ namespace reLeaf.Controllers
             {
                 _logger.LogInformation("Etkinlik tamamlama isteği alındı ID: {EventId}", id);
                 
+                var callerId = GetCallerId();
+                var @event = await _context.Events.AsNoTracking().FirstOrDefaultAsync(e => e.EventId == id);
+                if (@event == null)
+                {
+                    return NotFound(new { message = "Etkinlik bulunamadı." });
+                }
+
+                // Etkinliği yalnızca düzenleyen kişi tamamlayabilir
+                if (callerId == null || @event.CreatedBy != callerId)
+                {
+                    _logger.LogWarning("Etkinlik tamamlama başarısız: Yetkisiz erişim, UserId: {UserId}, EventId: {EventId}", callerId, id);
+                    return Forbid();
+                }
+
+                // İstemciler tarihi UTC olarak gönderir, veritabanında da UTC tutulur
+                if (@event.EventDate > DateTime.UtcNow)
+                {
+                    return BadRequest(new { message = "Etkinlik henüz başlamadığı için tamamlanamaz." });
+                }
+
                 // Etkinliği tamamla
                 var completeResult = await _eventService.CompleteEventAsync(id);
                 if (!completeResult)
                 {
-                    return NotFound("Etkinlik bulunamadı.");
+                    return NotFound(new { message = "Etkinlik bulunamadı." });
                 }
 
-                // Katılımcılara puanları dağıt
+                // Tek kişilik etkinlik açıp tamamlayarak puan toplanmasını önler
+                var participantCount = await _context.EventParticipants.CountAsync(p => p.EventId == id);
+                if (participantCount < MinParticipantsForPoints)
+                {
+                    return Ok(new { message = $"Etkinlik tamamlandı. Puan verilmesi için en az {MinParticipantsForPoints} katılımcı gerektiğinden puan dağıtılmadı." });
+                }
+
                 // Katılımcılara puan ver
                 var pointsResult = await _eventService.AssignPointsToParticipants(id);
                 if (!pointsResult)
@@ -614,6 +659,7 @@ namespace reLeaf.Controllers
         /// <returns>İşlem sonucu</returns>
         [HttpPost("{id}/media")]
         [Authorize]
+        [RequestSizeLimit(UploadStorage.MaxRequestBytes)]
         public async Task<ActionResult<Media>> AddMediaToEvent(int id, IFormFile file)
         {
             try
@@ -643,41 +689,27 @@ namespace reLeaf.Controllers
                     return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
                 }
 
-                // Dosya uzantısını kontrol et
-                var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
-                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
-                
-                if (!allowedExtensions.Contains(fileExtension))
+                if (!await CanAddMediaAsync(@event, userId))
                 {
-                    _logger.LogWarning("Etkinliğe medya ekleme başarısız: Geçersiz dosya türü {FileExtension}", fileExtension);
-                    return BadRequest(new { message = "Sadece resim dosyaları (.jpg, .jpeg, .png, .gif) yüklenebilir." });
+                    _logger.LogWarning("Etkinliğe medya ekleme başarısız: Katılımcı değil ID: {EventId}, UserId: {UserId}", id, userId);
+                    return Forbid();
                 }
 
-                // Dosya boyutunu kontrol et (5MB)
-                if (file.Length > 5 * 1024 * 1024)
+                string publicPath;
+                try
                 {
-                    _logger.LogWarning("Etkinliğe medya ekleme başarısız: Dosya çok büyük {FileSize} bytes", file.Length);
-                    return BadRequest(new { message = "Dosya boyutu 5MB'ı aşamaz." });
+                    publicPath = await UploadStorage.SaveImageAsync(file, "events");
                 }
-
-                // Dosya kaydetme yolu
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "events");
-                Directory.CreateDirectory(uploadsFolder);
-                
-                var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
-                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
-                
-                // Dosyayı kaydet
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                catch (ArgumentException ex)
                 {
-                    await file.CopyToAsync(fileStream);
+                    return BadRequest(new { message = ex.Message });
                 }
 
                 // Medya verisini oluştur
                 var media = new Media
                 {
-                    FilePath = $"/uploads/events/{uniqueFileName}",
-                    MediaType = file.ContentType,
+                    FilePath = publicPath,
+                    MediaType = "general",
                     UploadedAt = DateTime.Now,
                     EventId = id,
                     UserId = userId
@@ -772,19 +804,11 @@ namespace reLeaf.Controllers
                     return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
                 }
 
-                // İsteği yapan kullanıcının medya sahibi olup olmadığını kontrol et
-                if (media.UserId != userId)
+                // Yalnızca medyanın sahibi, katıldığı ya da düzenlediği bir etkinliğe bağlayabilir
+                if (media.UserId != userId || !await CanAddMediaAsync(@event, userId))
                 {
-                    // Organizatör kontrolü - burada farklı bir yöntemle kontrolü yapalım
-                    // Events modelinde OrganizerId alanı yok, o yüzden katılım durumuna göre karar verelim
-                    bool userHasAccess = await _context.EventParticipants.AnyAsync(p => 
-                        p.EventId == eventId && p.UserId == userId);
-                    
-                    if (!userHasAccess)
-                    {
-                        _logger.LogWarning("Medya etkinliğe ekleme başarısız: Kullanıcı medya sahibi veya etkinlik katılımcısı değil UserId: {UserId}, MediaUserId: {MediaUserId}", userId, media.UserId);
-                        return Forbid();
-                    }
+                    _logger.LogWarning("Medya etkinliğe ekleme başarısız: Yetkisiz erişim UserId: {UserId}, MediaUserId: {MediaUserId}", userId, media.UserId);
+                    return Forbid();
                 }
 
                 // Medyayı etkinliğe bağla

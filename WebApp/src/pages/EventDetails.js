@@ -7,6 +7,7 @@ import api from '../services/api';
 import { MAP_DEFAULT_CENTER } from '../utils/constants';
 import { resolveMediaUrl } from '../utils/media';
 import { EventDetailsSkeleton } from '../components/ui/Skeleton';
+import { getApiErrorMessage } from '../components/event/EventForm';
 import Lightbox from '../components/event/Lightbox';
 import EventCoverGallery from '../components/event/EventCoverGallery';
 import EventInfo from '../components/event/EventInfo';
@@ -167,12 +168,12 @@ const EventDetails = () => {
   const handleCompleteEvent = async () => {
     try {
       setCompleting(true);
-      await api.event.completeEvent(id);
+      const result = await api.event.completeEvent(id);
       const response = await api.event.getEventById(id);
       setEvent(response.data);
-      toast.success('Etkinlik başarıyla tamamlandı ve katılımcılara puanları dağıtıldı!');
-    } catch {
-      toast.error('Etkinlik tamamlanırken bir hata oluştu.');
+      toast.success(result.data?.message || 'Etkinlik tamamlandı.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Etkinlik tamamlanırken bir hata oluştu.'));
     } finally {
       setCompleting(false);
     }

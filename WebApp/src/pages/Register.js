@@ -36,8 +36,8 @@ const Register = () => {
     }
 
     // Şifre uzunluğu kontrolü
-    if (formData.password.length < 6) {
-      setError('Şifreniz en az 6 karakter olmalıdır.');
+    if (formData.password.length < 8) {
+      setError('Şifreniz en az 8 karakter olmalıdır.');
       return;
     }
 
