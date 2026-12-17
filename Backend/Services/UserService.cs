@@ -208,6 +208,8 @@ namespace reLeaf.Services
                 await account.ExecuteUpdateAsync(s => s
                     .SetProperty(u => u.Name, "Silinmiş")
                     .SetProperty(u => u.Surname, "Kullanıcı")
+                    .SetProperty(u => u.Bio, (string?)null)
+                    .SetProperty(u => u.City, (string?)null)
                     .SetProperty(u => u.Email, anonymousEmail)
                     .SetProperty(u => u.PasswordHash, unusableHash));
             }

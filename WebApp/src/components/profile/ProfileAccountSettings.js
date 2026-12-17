@@ -24,8 +24,8 @@ const ProfileAccountSettings = ({ userId }) => {
 
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
-    if (passwords.newPassword.length < 6) {
-      toast.error('Yeni şifre en az 6 karakter olmalı.');
+    if (passwords.newPassword.length < 8) {
+      toast.error('Yeni şifre en az 8 karakter olmalı.');
       return;
     }
     if (passwords.newPassword !== passwords.confirmPassword) {

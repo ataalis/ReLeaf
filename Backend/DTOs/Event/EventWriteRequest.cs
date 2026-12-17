@@ -32,7 +32,7 @@ namespace reLeaf.DTOs.Event
         [Range(-180, 180)]
         public decimal? Longitude { get; set; }
 
-        [RegularExpression("^(temizlik|agaclandirma|egitim|geridonusum|diger)$", ErrorMessage = "Geçersiz etkinlik türü.")]
+        [RegularExpression("^(temizlik|kiyi|agaclandirma|egitim|diger)$", ErrorMessage = "Geçersiz etkinlik türü.")]
         public string EventType { get; set; } = "diger";
     }
 }
