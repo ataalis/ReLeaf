@@ -6,8 +6,11 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_PID: "Developer"
       MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD .env dosyasında tanımlı olmalı}"
+    # Yalnızca bu bilgisayardan erişilir, ağdaki diğer cihazlara kapalıdır
+    # Bağlantı dizesinde "localhost" değil "127.0.0.1" yazılmalı: SQL sürücüsü localhost için
+    # bilgisayarın ağ adresini kullanır ve bağlanamaz.
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     volumes:
       - releaf-sql-data:/var/opt/mssql
     healthcheck:
@@ -28,6 +31,9 @@ services:
       sqlserver:
         condition: service_healthy
     environment:
+      # Panel girişi: kullanıcı adı "releaf", şifre .env içindeki MSSQL_SA_PASSWORD
+      LOGIN: releaf
+      PASSWORD: "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD .env dosyasında tanımlı olmalı}"
       CONNECTIONS: releaf
       LABEL_releaf: "ReLeaf SQL Server"
       ENGINE_releaf: "mssql@dbgate-plugin-mssql"
@@ -38,7 +44,7 @@ services:
       DATABASE_releaf: reLeaf
       TRUST_SERVER_CERTIFICATE_releaf: "true"
     ports:
-      - "5050:3000"
+      - "127.0.0.1:5050:3000"
     volumes:
       - releaf-dbgate-data:/root/.dbgate
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { FiImage } from 'react-icons/fi';
 import { DEFAULT_EVENT_IMAGE } from '../../utils/constants';
 import { fallbackImage } from '../../utils/media';
 
@@ -7,22 +8,29 @@ const EventPhotoGrid = ({ images, onOpen }) => {
   if (images.length === 0) return null;
 
   return (
-    <div className="mt-6">
-      <h3 className="text-lg font-medium text-gray-800 mb-4">Etkinlik Galerisi</h3>
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+    <section className="card p-5">
+      <h2 className="text-title-md text-ink mb-4 flex items-center gap-2">
+        <FiImage size={20} className="text-forest-700" aria-hidden="true" /> Etkinlik galerisi
+      </h2>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         {images.map((img, index) => (
-          <div key={index} className="relative rounded-lg overflow-hidden h-48">
+          <button
+            key={index}
+            type="button"
+            onClick={() => onOpen(index)}
+            aria-label={`${index + 1}. fotoğrafı büyüt`}
+            className="relative rounded-lg overflow-hidden h-40 bg-forest-50"
+          >
             <img
               src={img}
-              alt={`Etkinlik görseli ${index + 1}`}
-              className="w-full h-full object-cover cursor-pointer"
-              onClick={() => onOpen(index)}
+              alt=""
+              className="w-full h-full object-cover"
               onError={fallbackImage(DEFAULT_EVENT_IMAGE)}
             />
-          </div>
+          </button>
         ))}
       </div>
-    </div>
+    </section>
   );
 };
 

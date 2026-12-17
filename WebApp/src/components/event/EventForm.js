@@ -3,7 +3,7 @@ import { EVENT_TYPES } from '../../utils/constants';
 import LocationPicker from './LocationPicker';
 
 const inputClass =
-  'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500';
+  'input';
 
 const TITLE_MAX = 50; // Backend'deki sınır
 
@@ -19,7 +19,7 @@ export const getApiErrorMessage = (error, fallback) => {
 };
 
 // Etkinlik oluşturma ve düzenleme sayfalarının ortak formu
-const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCancel }) => {
+const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCancel, children }) => {
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -69,14 +69,14 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="p-4 bg-red-100 border border-red-400 text-red-700 rounded" role="alert">
+        <div className="alert alert-danger" role="alert">
           {error}
         </div>
       )}
 
       <div>
-        <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">
-          Etkinlik Başlığı*
+        <label htmlFor="title" className="field-label">
+          Etkinlik başlığı*
         </label>
         <input
           type="text"
@@ -85,17 +85,17 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
           value={form.title}
           onChange={handleChange}
           maxLength={TITLE_MAX}
-          className={`${inputClass} text-lg`}
+          className={inputClass}
           required
         />
-        <p className="mt-1 text-xs text-gray-400 text-right">
+        <p className="mt-1 text-caption text-ink-muted text-right tabular-nums">
           {form.title.length}/{TITLE_MAX}
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label htmlFor="eventType" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="eventType" className="field-label">
             Etkinlik Türü*
           </label>
           <select id="eventType" name="eventType" value={form.eventType} onChange={handleChange} className={inputClass} required>
@@ -108,7 +108,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
         </div>
 
         <div>
-          <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="location" className="field-label">
             Adres*
           </label>
           <input
@@ -124,14 +124,14 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
         </div>
 
         <div>
-          <label htmlFor="eventDate" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="eventDate" className="field-label">
             Etkinlik Tarihi*
           </label>
           <input type="date" id="eventDate" name="eventDate" value={form.eventDate} onChange={handleChange} className={inputClass} required />
         </div>
 
         <div>
-          <label htmlFor="eventTime" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="eventTime" className="field-label">
             Etkinlik Saati
           </label>
           <input type="time" id="eventTime" name="eventTime" value={form.eventTime} onChange={handleChange} className={inputClass} />
@@ -139,7 +139,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
       </div>
 
       <div>
-        <span className="block text-sm font-medium text-gray-700 mb-1">Konum*</span>
+        <span className="field-label">Konum*</span>
         <LocationPicker
           value={{ latitude: form.latitude, longitude: form.longitude }}
           onChange={(loc) => setForm((prev) => ({ ...prev, ...loc }))}
@@ -147,7 +147,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
       </div>
 
       <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="description" className="field-label">
           Etkinlik Açıklaması*
         </label>
         <textarea
@@ -161,18 +161,21 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
         />
       </div>
 
-      <div className="flex justify-end space-x-4">
+      {/* Sayfaya özel ek alanlar (ör. oluşturma sayfasındaki fotoğraf seçimi) */}
+      {children}
+
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
         <button
           type="button"
           onClick={onCancel}
-          className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
+          className="btn btn-secondary"
         >
-          İptal
+          Vazgeç
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="px-6 py-2 bg-brand-600 text-white rounded-md hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 disabled:bg-gray-400"
+          className="btn btn-primary"
         >
           {submitting ? submittingLabel : submitLabel}
         </button>

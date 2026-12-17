@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FiX, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { DEFAULT_EVENT_IMAGE } from '../../utils/constants';
 import { fallbackImage } from '../../utils/media';
 
@@ -29,13 +30,13 @@ const Lightbox = ({ isOpen, onClose, images, currentIndex }) => {
   const handleNext = () => setIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-black bg-opacity-95 flex items-center justify-center">
-      <button className="absolute top-4 right-4 text-white text-4xl hover:text-gray-300" onClick={onClose}>
-        &times;
+    <div className="fixed inset-0 z-[9999] bg-surface-inverse/95 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="Fotoğraf görüntüleyici">
+      <button className="absolute top-4 right-4 w-12 h-12 flex items-center justify-center rounded-full text-white hover:bg-white/10" onClick={onClose} aria-label="Kapat">
+        <FiX size={28} aria-hidden="true" />
       </button>
 
-      <button className="absolute left-4 text-white text-4xl hover:text-gray-300" onClick={handlePrev}>
-        &#8249;
+      <button className="absolute left-4 w-12 h-12 flex items-center justify-center rounded-full text-white hover:bg-white/10" onClick={handlePrev} aria-label="Önceki fotoğraf">
+        <FiChevronLeft size={32} aria-hidden="true" />
       </button>
 
       <div className="max-w-5xl max-h-screen p-4">
@@ -47,11 +48,11 @@ const Lightbox = ({ isOpen, onClose, images, currentIndex }) => {
         />
       </div>
 
-      <button className="absolute right-4 text-white text-4xl hover:text-gray-300" onClick={handleNext}>
-        &#8250;
+      <button className="absolute right-4 w-12 h-12 flex items-center justify-center rounded-full text-white hover:bg-white/10" onClick={handleNext} aria-label="Sonraki fotoğraf">
+        <FiChevronRight size={32} aria-hidden="true" />
       </button>
 
-      <div className="absolute bottom-8 text-white text-sm bg-black bg-opacity-50 px-4 py-2 rounded-full">
+      <div className="absolute bottom-8 text-white text-body-sm tabular-nums bg-surface-inverse/60 px-4 py-2 rounded-full">
         {index + 1} / {images.length}
       </div>
     </div>

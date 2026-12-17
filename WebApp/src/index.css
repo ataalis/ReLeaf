@@ -2,9 +2,135 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Releaf tasarım sistemi: tokenlar tailwind.config.js içinde, kurallar DESIGN.md'de. */
+
 @layer base {
   body {
-    @apply bg-gray-50 font-sans text-gray-900 antialiased;
+    @apply bg-canvas font-sans text-body text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-ink;
+  }
+
+  :focus-visible {
+    outline: 3px solid theme('colors.forest.500');
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* ---------- Butonlar (button-primary / secondary / ghost / danger) ---------- */
+  /* Basınca buton hafifçe içeri çöker */
+  .btn {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-button transition-[color,background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.97];
+  }
+  .btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px theme('colors.forest.500');
+  }
+  .btn:disabled,
+  .btn[aria-disabled='true'] {
+    @apply cursor-not-allowed border-transparent bg-surface-muted text-ink-subtle;
+  }
+  .btn-sm {
+    @apply h-9 gap-1.5 rounded-lg px-3.5 text-label;
+  }
+  .btn-primary {
+    @apply bg-primary text-white hover:bg-primary-hover active:bg-primary-pressed;
+  }
+  .btn-secondary {
+    @apply border border-line-strong bg-surface text-primary hover:bg-forest-50;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-link hover:bg-forest-50 hover:text-primary;
+  }
+  .btn-danger {
+    @apply bg-danger text-white hover:bg-danger-pressed;
+  }
+  .btn-danger-ghost {
+    @apply bg-transparent text-danger hover:bg-danger-bg;
+  }
+
+  /* ---------- Metin bağlantısı ---------- */
+  .link {
+    @apply font-medium text-link underline-offset-2 hover:text-primary hover:underline;
+  }
+
+  /* ---------- Form alanları (text-input) ---------- */
+  .field-label {
+    @apply mb-1.5 block text-label text-ink;
+  }
+  .input {
+    @apply block h-12 w-full rounded-xl border border-line bg-surface px-3 text-body text-ink placeholder-ink-subtle transition-colors duration-150;
+  }
+  textarea.input {
+    @apply h-auto py-3;
+  }
+  .input:focus {
+    @apply border-forest-700 outline-none;
+    box-shadow: 0 0 0 3px rgba(82, 183, 136, 0.35);
+  }
+  .input-error {
+    @apply border-danger;
+  }
+  .field-error {
+    @apply mt-1 text-caption text-danger;
+  }
+
+  /* ---------- Kart ---------- */
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
+  }
+  /* Üzerine gelince kart hafifçe yükselir (kenar + gölge yalnızca hover anında) */
+  .card-interactive {
+    @apply transition-[box-shadow,transform] duration-200 ease-out hover:-translate-y-1 hover:shadow-raised;
+  }
+
+  /* ---------- Rozet ve etiketler (status-badge / event-type-tag) ---------- */
+  .badge {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-[3px] text-badge;
+  }
+
+  /* ---------- Bilgi kutuları (notice ve durum kutuları) ---------- */
+  .alert {
+    @apply flex items-start gap-2 rounded-xl px-4 py-3 text-body-sm;
+  }
+  .alert-danger {
+    @apply bg-danger-bg text-danger;
+  }
+  .alert-success {
+    @apply bg-success-bg text-success;
+  }
+  .alert-warning {
+    @apply bg-warning-bg text-warning;
+  }
+  .alert-info {
+    @apply bg-info-bg text-info;
+  }
+  .alert-notice {
+    @apply bg-notice text-ink;
+  }
+
+  /* ---------- Navbar bağlantısı ---------- */
+  .nav-link {
+    @apply rounded-lg px-3 py-2 text-label text-ink-muted transition-colors duration-150 hover:bg-forest-50 hover:text-primary;
+  }
+  .nav-link-active {
+    @apply bg-primary-soft text-primary hover:bg-primary-soft;
   }
 }
 
@@ -24,7 +150,7 @@
 }
 
 .releaf-pin svg {
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 2px 3px rgba(16, 41, 30, 0.3));
   transition: transform 0.15s ease;
   transform-origin: bottom center;
 }
@@ -33,7 +159,52 @@
   transform: scale(1.12);
 }
 
-/* Etkinlik grubu (cluster) balonu */
+/* Pin haritaya eklenince yukarıdan düşüp hafifçe sekerek yerleşir.
+   Animasyon dış kapsayıcıda değil svg'de; Leaflet konumu kapsayıcının transform'uyla verir. */
+@keyframes pin-drop {
+  0% { transform: translateY(-28px) scale(0.9); opacity: 0; }
+  60% { transform: translateY(0) scale(1.04, 0.94); opacity: 1; }
+  80% { transform: translateY(-4px) scale(1); }
+  100% { transform: translateY(0); }
+}
+
+.releaf-pin svg {
+  animation: pin-drop 0.55s cubic-bezier(0.3, 0.9, 0.4, 1) backwards;
+}
+
+.releaf-pin:nth-child(3n + 2) svg { animation-delay: 60ms; }
+.releaf-pin:nth-child(3n) svg { animation-delay: 120ms; }
+
+/* Kümeler de büyüyerek belirir */
+@keyframes cluster-in {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.releaf-cluster div {
+  animation: cluster-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+/* Yakında başlayacak etkinlik: pinin ucunda yayılan halka */
+@keyframes pin-pulse {
+  0% { transform: translateX(-50%) scale(0.4); opacity: 0.7; }
+  100% { transform: translateX(-50%) scale(1.8); opacity: 0; }
+}
+
+.releaf-pin-soon::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 30px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid theme('colors.forest.500');
+  animation: pin-pulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+/* Etkinlik grubu (cluster) balonu: map-cluster + map-cluster-halo */
 .releaf-cluster {
   background: transparent;
   border: none;
@@ -46,17 +217,434 @@
   width: 100%;
   height: 100%;
   border-radius: 9999px;
-  background: #16a34a;
+  background: theme('colors.primary.DEFAULT');
   color: #fff;
   font-weight: 700;
   font-size: 0.875rem;
-  box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.25), 0 2px 6px rgba(0, 0, 0, 0.25);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 6px rgba(27, 67, 50, 0.25), 0 2px 6px rgba(16, 41, 30, 0.25);
 }
 
 .leaflet-container {
   font-family: inherit;
 }
 
+/* map-popup-card */
 .leaflet-popup-content-wrapper {
-  border-radius: 0.75rem;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(16, 41, 30, 0.18);
+}
+
+
+/* ---------- İllüstrasyonlar ve hareket ----------
+   SVG'ler components/illustrations/svgs.js içinde. Sınıflar (.sway, .leaf, .sapling-top)
+   SVG'nin içindeki gruplara verildi. Hareket azaltma açıksa hepsi durur. */
+
+.illo,
+.illo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes illo-sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+
+@keyframes illo-float {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(-14px, 18px) rotate(20deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes illo-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-28px); }
+}
+
+@keyframes illo-shimmer {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.6; }
+}
+
+@keyframes illo-grow {
+  from { transform: scaleY(0.15); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+.illo .sway,
+.illo .sapling-top,
+.illo .leaf {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.illo .leaf {
+  transform-origin: center;
+}
+
+.illo-animated .sway {
+  animation: illo-sway 6s ease-in-out infinite;
+}
+
+.illo-animated .sway-slow {
+  animation-duration: 8s;
+  animation-delay: -2s;
+}
+
+.illo-animated .leaf {
+  animation: illo-float 9s ease-in-out infinite;
+}
+
+.illo-animated .leaf:nth-child(2) { animation-duration: 11s; animation-delay: -3s; }
+.illo-animated .leaf:nth-child(3) { animation-duration: 8s; animation-delay: -5s; }
+.illo-animated .leaf:nth-child(4) { animation-duration: 12s; animation-delay: -1s; }
+.illo-animated .leaf:nth-child(5) { animation-duration: 10s; animation-delay: -7s; }
+
+.illo-animated [id$='-clouds'] {
+  animation: illo-drift 20s ease-in-out infinite alternate;
+}
+
+.illo-animated [id$='-birds'] {
+  animation: illo-drift 14s ease-in-out infinite alternate-reverse;
+}
+
+.illo-animated [id$='-sea-glints'],
+.illo-animated [id$='-sea-ripples'] {
+  animation: illo-shimmer 4s ease-in-out infinite;
+}
+
+.illo-animated [id$='-sea-ripples'] {
+  animation-delay: -2s;
+}
+
+.illo-animated .sapling-top {
+  animation: illo-grow 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both,
+    illo-sway 5s ease-in-out 1.5s infinite;
+}
+
+/* Kartın üzerine gelince kapaktaki fidanlar sallanır */
+.group:hover .illo .sapling-top {
+  animation: illo-sway 2.4s ease-in-out infinite;
+}
+
+/* Ekrana girerken yukarı kayarak belirme (Reveal bileşeni) */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .illo *,
+  .group:hover .illo * {
+    animation: none !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ---------- Kapak sahnesi: rüzgar gülleri ve parallax ----------
+   Pervaneler sürekli döner; fare sahnedeyken useHeroMotion onları hızlandırır.
+   --px/--py (fare, -1..1) ve --sy (kaydırma, px) değişkenlerini de aynı hook yazar. */
+
+@keyframes illo-spin {
+  to { transform: rotate(360deg); }
+}
+
+.illo .rotor {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.illo-animated .rotor {
+  animation: illo-spin 8s linear infinite;
+}
+
+.hero-scene {
+  --px: 0;
+  --py: 0;
+  --sy: 0;
+}
+
+.hero-scene .illo [id='ha-sky-field'] > path:not(:first-child),
+.hero-scene .illo [id='ha-clouds'],
+.hero-scene .illo [id='ha-birds'],
+.hero-scene .illo [id='ha-distant-hills'],
+.hero-scene .illo [id='ha-turbines'],
+.hero-scene .illo [id='ha-floating-leaves'] {
+  transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hero-scene .illo [id='ha-sky-field'] > path:not(:first-child) {
+  translate: calc(var(--px) * -6px) calc(var(--py) * -4px + var(--sy) * 0.25px);
+}
+
+.hero-scene .illo [id='ha-clouds'] {
+  translate: calc(var(--px) * -16px) calc(var(--py) * -6px + var(--sy) * 0.15px);
+}
+
+.hero-scene .illo [id='ha-birds'] {
+  translate: calc(var(--px) * -24px) calc(var(--py) * -10px + var(--sy) * 0.1px);
+}
+
+.hero-scene .illo [id='ha-distant-hills'],
+.hero-scene .illo [id='ha-turbines'] {
+  translate: 0 calc(var(--py) * -4px);
+}
+
+.hero-scene .illo [id='ha-floating-leaves'] {
+  translate: calc(var(--px) * 14px) calc(var(--py) * 10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-scene .illo * {
+    translate: none !important;
+  }
+}
+
+/* ---------- Sayı değişimi (AnimatedNumber) ---------- */
+@keyframes num-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); color: theme('colors.forest.600'); }
+  100% { transform: scale(1); }
+}
+
+@keyframes num-float {
+  0% { opacity: 0; transform: translateY(4px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+
+.num-pop {
+  animation: num-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.num-float {
+  animation: num-float 1.2s ease-out forwards;
+  pointer-events: none;
+}
+
+/* ---------- Fotoğraf yükleme ---------- */
+
+/* Üzerine gelince ok yukarı zıplar; dosya sürüklenirken alan hafifçe büyüyüp ok sürekli zıplar */
+@keyframes dz-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.dropzone:hover .dz-icon {
+  animation: dz-bob 0.9s ease-in-out infinite;
+}
+
+.dropzone-active {
+  transform: scale(1.015);
+}
+
+.dropzone-active .dz-icon {
+  animation: dz-bob 0.6s ease-in-out infinite;
+}
+
+/* Yükleme sırasında fotoğrafın üzerinden geçen tarama çizgisi */
+@keyframes scan-sweep {
+  0% { top: -20%; }
+  100% { top: 105%; }
+}
+
+.scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18%;
+  background: linear-gradient(180deg, rgba(149, 213, 178, 0) 0%, rgba(149, 213, 178, 0.35) 85%, rgba(183, 228, 199, 0.9) 100%);
+  animation: scan-sweep 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Yeni eklenen öğe yumuşakça büyüyerek belirir */
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.pop-in {
+  animation: pop-in 0.3s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+/* Başarı tiki */
+@keyframes check-pop {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.check-pop {
+  animation: check-pop 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+/* ---------- Rozet ve seviye ---------- */
+
+/* Seviye çubuğu yavaşça dolar */
+.level-fill {
+  transition: width 1.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Rozet kartı yan dönerek açılır */
+@keyframes badge-flip {
+  from { opacity: 0; transform: rotateY(-90deg); }
+  to { opacity: 1; transform: rotateY(0); }
+}
+
+.badge-card {
+  animation: badge-flip 0.6s cubic-bezier(0.2, 0.8, 0.3, 1.1) both;
+  backface-visibility: hidden;
+}
+
+.badge-card .badge-medal {
+  transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.badge-card:hover .badge-medal {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+/* Yeni rozet: madalyanın üzerinden ışık geçer ve kart altın renkte parlar */
+@keyframes badge-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(244, 213, 141, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(244, 213, 141, 0.55); }
+}
+
+@keyframes badge-shine {
+  from { transform: translateX(-120%) skewX(-20deg); }
+  to { transform: translateX(220%) skewX(-20deg); }
+}
+
+.badge-card-new {
+  animation: badge-flip 0.6s cubic-bezier(0.2, 0.8, 0.3, 1.1) both, badge-glow 2s ease-in-out 0.6s 3;
+}
+
+.badge-card-new::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0));
+  animation: badge-shine 1.2s ease-in-out 0.7s 2 both;
+  pointer-events: none;
+}
+
+/* ---------- Navbar ---------- */
+
+/* Aktif sekme çizgisi yumuşakça kayar */
+.nav-indicator {
+  transition: left 0.35s cubic-bezier(0.3, 1.2, 0.5, 1), width 0.35s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+
+/* Logonun üzerine gelince yaprak rüzgarda sallanır */
+@keyframes logo-leaf-wave {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-7deg); }
+  60% { transform: rotate(4deg); }
+}
+
+.logo-leaf {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+}
+
+.logo-link:hover .logo-leaf {
+  animation: logo-leaf-wave 0.9s ease-in-out;
+}
+
+/* ---------- Sayfa geçişi ---------- */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Bitince transform bırakılır; aksi halde sayfadaki position: fixed öğeler bozulur */
+.page-enter {
+  animation: page-enter 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- Form geri bildirimi ---------- */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+.alert-danger[role='alert'],
+.input-error {
+  animation: shake 0.4s ease-in-out;
+}
+
+/* ---------- Boş durum filizi (Sprout) ---------- */
+@keyframes sprout-stem {
+  from { stroke-dashoffset: 30; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes sprout-leaf {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+@keyframes sprout-soil {
+  from { transform: scaleX(0.3); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+.sprout .sprout-soil {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sprout-soil 0.4s ease-out both;
+}
+
+.sprout .sprout-stem {
+  stroke-dasharray: 30;
+  animation: sprout-stem 0.6s ease-out 0.3s both;
+}
+
+.sprout .sprout-leaf {
+  transform-box: fill-box;
+  animation: sprout-leaf 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.sprout .sprout-leaf-l {
+  transform-origin: 100% 100%;
+  animation-delay: 0.75s;
+}
+
+.sprout .sprout-leaf-r {
+  transform-origin: 0% 100%;
+  animation-delay: 0.9s;
+}
+
+.sprout .sprout-plant {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: illo-sway 4s ease-in-out 1.4s infinite;
+}
+
+/* ---------- Sayfa zemini: çok soluk topografik eş yükselti çizgileri ----------
+   Hareketsiz ve %8 opaklıkta; kartlar ve hero üzerinde görünmez, yalnızca boş zeminde hissedilir. */
+body {
+  background-image: url('./assets/topo.svg');
+  background-size: 900px 900px;
+  background-position: center top;
 }

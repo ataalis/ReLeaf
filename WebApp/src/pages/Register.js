@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { FiEye, FiEyeOff, FiArrowLeft, FiAlertCircle } from 'react-icons/fi';
 import api from '../services/api';
 
 const Register = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({
     name: '',
     surname: '',
@@ -34,8 +36,8 @@ const Register = () => {
     }
 
     // Şifre uzunluğu kontrolü
-    if (formData.password.length < 6) {
-      setError('Şifreniz en az 6 karakter olmalıdır.');
+    if (formData.password.length < 8) {
+      setError('Şifreniz en az 8 karakter olmalıdır.');
       return;
     }
 
@@ -56,7 +58,9 @@ const Register = () => {
       // Kayıt başarılı, login sayfasına yönlendir
       navigate('/login', { 
         state: { 
-          message: 'Kayıt işleminiz başarıyla tamamlandı. Lütfen giriş yapın.' 
+          message: 'Kayıt işleminiz başarıyla tamamlandı. Lütfen giriş yapın.',
+          // Kayda bir etkinlik sayfasından gelindiyse girişten sonra oraya dönülür
+          from: location.state?.from,
         } 
       });
     } catch (err) {
@@ -75,34 +79,35 @@ const Register = () => {
   }
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen bg-canvas">
       <div className="flex-1 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
         <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            reLeaf'e Kayıt Ol
+          <h2 className="mt-6 text-center text-title-lg text-ink">
+            reLeaf'e kayıt ol
           </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
+          <p className="mt-2 text-center text-body text-ink-muted">
             Hesabınız var mı?{' '}
-            <Link to="/login" className="font-medium text-brand-600 hover:text-brand-500">
+            <Link to="/login" state={{ from: location.state?.from }} className="link">
               Giriş yap
             </Link>
           </p>
         </div>
 
         <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+          <div className="card py-8 px-5 sm:px-10">
             {error && (
-              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+              <div className="alert alert-danger mb-4" role="alert">
+                <FiAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                 {error}
               </div>
             )}
 
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form className="space-y-5" onSubmit={handleSubmit}>
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="name" className="field-label">
                   Adınız
                 </label>
-                <div className="mt-1">
+                <div>
                   <input
                     id="name"
                     name="name"
@@ -110,16 +115,16 @@ const Register = () => {
                     required
                     value={formData.name}
                     onChange={handleChange}
-                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand-500 focus:border-brand-500 sm:text-sm"
+                    className="input"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="surname" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="surname" className="field-label">
                   Soyadınız
                 </label>
-                <div className="mt-1">
+                <div>
                   <input
                     id="surname"
                     name="surname"
@@ -127,16 +132,16 @@ const Register = () => {
                     required
                     value={formData.surname}
                     onChange={handleChange}
-                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand-500 focus:border-brand-500 sm:text-sm"
+                    className="input"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="email" className="field-label">
                   E-posta adresiniz
                 </label>
-                <div className="mt-1">
+                <div>
                   <input
                     id="email"
                     name="email"
@@ -145,16 +150,16 @@ const Register = () => {
                     required
                     value={formData.email}
                     onChange={handleChange}
-                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand-500 focus:border-brand-500 sm:text-sm"
+                    className="input"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="password" className="field-label">
                   Şifre
                 </label>
-                <div className="mt-1 relative">
+                <div className="relative">
                   <input
                     id="password"
                     name="password"
@@ -163,33 +168,24 @@ const Register = () => {
                     required
                     value={formData.password}
                     onChange={handleChange}
-                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand-500 focus:border-brand-500 sm:text-sm pr-10"
+                    className="input pr-12"
                   />
                   <button
                     type="button"
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    className="absolute inset-y-0 right-0 w-12 flex items-center justify-center text-ink-muted hover:text-primary"
                     onClick={() => setPasswordVisible(!passwordVisible)}
-                    tabIndex="-1"
+                    aria-label={passwordVisible ? 'Şifreyi gizle' : 'Şifreyi göster'}
                   >
-                    {passwordVisible ? (
-                      <svg className="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                      </svg>
-                    ) : (
-                      <svg className="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    )}
+                    {passwordVisible ? <FiEyeOff size={20} aria-hidden="true" /> : <FiEye size={20} aria-hidden="true" />}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
-                  Şifre Tekrarı
+                <label htmlFor="confirmPassword" className="field-label">
+                  Şifre tekrarı
                 </label>
-                <div className="mt-1">
+                <div>
                   <input
                     id="confirmPassword"
                     name="confirmPassword"
@@ -198,7 +194,7 @@ const Register = () => {
                     required
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand-500 focus:border-brand-500 sm:text-sm"
+                    className="input"
                   />
                 </div>
               </div>
@@ -207,16 +203,17 @@ const Register = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn btn-primary w-full"
                 >
-                  {loading ? 'Kaydediliyor...' : 'Kayıt Ol'}
+                  {loading ? 'Kaydediliyor…' : 'Kayıt ol'}
                 </button>
               </div>
             </form>
 
-            <div className="mt-6 pt-6 border-t border-gray-200 text-center">
-              <Link to="/" className="text-sm font-medium text-gray-500 hover:text-brand-600">
-                ← Ana sayfaya dön
+            <div className="mt-6 pt-6 border-t border-line text-center">
+              <Link to="/" className="btn btn-ghost btn-sm">
+                <FiArrowLeft size={16} aria-hidden="true" />
+                Ana sayfaya dön
               </Link>
             </div>
           </div>

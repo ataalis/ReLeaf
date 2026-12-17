@@ -20,6 +20,7 @@ global using System.Linq;
 global using System.Threading.Tasks;
 global using System.IO;
 global using Microsoft.AspNetCore.Mvc;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -104,6 +105,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         // JWT token doğrulama hataları için olay işleyici ekle
         options.Events = new JwtBearerEvents
         {
+            // Hesap silindiyse elindeki token süresi dolmamış olsa bile geçersizdir
+            OnTokenValidated = async context =>
+            {
+                var db = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                var active = int.TryParse(context.Principal?.FindFirst("UserId")?.Value, out var userId)
+                    && await db.Users.AnyAsync(u => u.UserId == userId && !u.Email.EndsWith(reLeaf.Models.User.DeletedEmailSuffix));
+                if (!active)
+                {
+                    context.Fail("Hesap bulunamadı.");
+                }
+            },
             OnAuthenticationFailed = context =>
             {
                 var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
@@ -118,6 +130,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             }
         };
     });
+
+// Şifre deneme saldırılarına karşı: giriş ve kayıt, IP başına dakikada 10 istekle sınırlı.
+// Yayında ters vekil (proxy) arkasında çalışacaksa gerçek IP için ForwardedHeaders ayarlanmalı.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Çok fazla deneme yaptınız. Lütfen bir dakika sonra tekrar deneyin." }, cancellationToken);
+    };
+    options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "bilinmiyor",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
 
 // Entity Framework DbContext'i SQL Server bağlantısı ile ekleyin
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -228,6 +256,15 @@ else
     });
 }
 
+// Güvenlik başlıkları: içerik türü tahminini ve sayfanın başka sitelere gömülmesini engeller
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers.XFrameOptions = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    await next();
+});
+
 app.Use(async (context, next) =>
 {
     await next();
@@ -261,6 +298,8 @@ app.UseRouting();
 
 // CORS politikalarını uygula - önemli: UseRouting sonrası, UseAuthentication öncesi
 app.UseCors("CorsPolicy");
+
+app.UseRateLimiter();
 
 // Static dosyalar için wwwroot dizinini yapılandır (medya yüklemeleri için)
 app.UseStaticFiles(new StaticFileOptions

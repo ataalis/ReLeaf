@@ -7,6 +7,10 @@ import { FiCrosshair, FiSearch, FiX } from 'react-icons/fi';
 // OpenStreetMap'in ücretsiz adres arama servisi (saniyede en fazla 1 istek)
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 
+// Harita yatayda sonsuz akar; bir boylamı haritanın şu an baktığı dünya kopyasına taşımak için
+// eklenecek 360'ın katını verir (ör. merkez 400 iken 30 → +360).
+export const worldShiftTo = (map, lng) => Math.round((map.getCenter().lng - lng) / 360) * 360;
+
 // Kontrolün içindeki tıklama/kaydırmalar haritaya geçmesin (yoksa konum seçilir)
 const useIsolatedControl = () => {
   const ref = useRef(null);
@@ -38,7 +42,7 @@ export const AddressSearch = ({ onPick }) => {
       if (!res.ok) throw new Error();
       const data = await res.json();
       setResults(data);
-      if (data.length === 0) toast('Bu adres bulunamadı.', { icon: '🔍' });
+      if (data.length === 0) toast('Bu adres bulunamadı. Daha genel bir adres deneyin.', { icon: <FiSearch size={18} aria-hidden="true" /> });
     } catch {
       toast.error('Adres araması şu anda yapılamıyor.');
     } finally {
@@ -48,8 +52,10 @@ export const AddressSearch = ({ onPick }) => {
 
   const pick = (item) => {
     const lat = parseFloat(item.lat);
-    const lng = parseFloat(item.lon);
-    const [south, north, west, east] = item.boundingbox.map(Number);
+    // Sonucu haritanın şu an bulunduğu dünya kopyasına taşı; harita dünyalar boyunca geri savrulmasın
+    const shift = worldShiftTo(map, parseFloat(item.lon));
+    const lng = parseFloat(item.lon) + shift;
+    const [south, north, west, east] = item.boundingbox.map(Number).map((v, i) => (i >= 2 ? v + shift : v));
     setResults([]);
     setQuery(item.display_name.split(',')[0]);
     // Kart, harita yerine oturduktan sonra açılsın ki arama kutusunun altında kalmasın
@@ -61,7 +67,7 @@ export const AddressSearch = ({ onPick }) => {
     <div className="leaflet-top leaflet-left" style={{ left: 48 }}>
       {/* Telefonda sağdaki Sokak/Uydu düğmesiyle çakışmasın diye genişlik ekrana göre ayarlanır */}
       <div ref={ref} className="leaflet-control w-[min(20rem,calc(100vw-14.5rem))]">
-        <form onSubmit={handleSearch} className="flex bg-white rounded-lg shadow-md overflow-hidden ring-1 ring-black/5">
+        <form onSubmit={handleSearch} className="flex bg-surface rounded-xl shadow-raised overflow-hidden ring-1 ring-line focus-within:ring-2 focus-within:ring-forest-500">
           <input
             type="search"
             value={query}
@@ -71,33 +77,33 @@ export const AddressSearch = ({ onPick }) => {
             }}
             placeholder="Adres veya yer ara…"
             aria-label="Adres ara"
-            className="flex-1 min-w-0 px-3 py-2 text-sm focus:outline-none"
+            className="flex-1 min-w-0 h-11 px-3 text-body text-ink placeholder-ink-subtle focus:outline-none"
           />
           <button
             type="submit"
             disabled={searching}
             aria-label="Ara"
-            className="px-3 text-gray-600 hover:text-brand-700 disabled:opacity-50"
+            className="w-11 flex items-center justify-center text-ink-muted hover:text-primary disabled:text-ink-subtle"
           >
-            <FiSearch size={16} />
+            <FiSearch size={18} aria-hidden="true" />
           </button>
         </form>
         {results.length > 0 && (
-          <ul className="mt-1 bg-white rounded-lg shadow-lg ring-1 ring-black/5 max-h-60 overflow-auto text-sm">
+          <ul className="mt-1 bg-surface rounded-xl shadow-raised ring-1 ring-line max-h-60 overflow-auto text-body-sm">
             {results.map((item) => (
               <li key={item.place_id}>
                 <button
                   type="button"
                   onClick={() => pick(item)}
-                  className="w-full text-left px-3 py-2 hover:bg-brand-50 text-gray-700"
+                  className="w-full text-left px-3 py-2 hover:bg-forest-50 text-ink"
                 >
                   {item.display_name}
                 </button>
               </li>
             ))}
-            <li className="flex justify-end border-t border-gray-100">
-              <button type="button" onClick={() => setResults([])} className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-500">
-                <FiX /> Kapat
+            <li className="flex justify-end border-t border-line">
+              <button type="button" onClick={() => setResults([])} className="flex items-center gap-1 px-3 py-2 text-caption text-ink-muted hover:text-ink">
+                <FiX aria-hidden="true" /> Kapat
               </button>
             </li>
           </ul>
@@ -122,7 +128,7 @@ export const LocateButton = () => {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const latlng = [pos.coords.latitude, pos.coords.longitude];
+        const latlng = [pos.coords.latitude, pos.coords.longitude + worldShiftTo(map, pos.coords.longitude)];
         setPosition(latlng);
         map.flyTo(latlng, 14, { duration: 0.8 });
         setLocating(false);
@@ -144,11 +150,11 @@ export const LocateButton = () => {
             onClick={locate}
             title="Konumum"
             aria-label="Konumuma git"
-            className={`w-[34px] h-[34px] flex items-center justify-center bg-white text-gray-700 hover:text-brand-700 ${
+            className={`w-[34px] h-[34px] flex items-center justify-center bg-surface text-ink hover:text-primary ${
               locating ? 'animate-pulse' : ''
             }`}
           >
-            <FiCrosshair size={18} />
+            <FiCrosshair size={18} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -156,7 +162,7 @@ export const LocateButton = () => {
         <CircleMarker
           center={position}
           radius={8}
-          pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}
+          pathOptions={{ color: '#fff', weight: 3, fillColor: '#1E5A63' /* info */, fillOpacity: 1 }}
         />
       )}
     </>

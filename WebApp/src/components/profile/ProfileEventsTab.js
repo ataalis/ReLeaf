@@ -1,44 +1,83 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FiCalendar } from 'react-icons/fi';
+import StatusBadge from '../ui/StatusBadge';
+import { formatEventDate, ORGANIZER_STATUS } from '../../utils/status';
+import Sprout from '../ui/Sprout';
 
-// Kullanıcının katıldığı etkinlikler
-const ProfileEventsTab = ({ events }) => {
+const FILTERS = [
+  { key: 'hepsi', label: 'Hepsi' },
+  { key: 'katildiklarim', label: 'Katıldıklarım' },
+  { key: 'duzenlediklerim', label: 'Düzenlediklerim' },
+];
+
+const isOrganizedBy = (event, userId) => event.isOrganizer || Number(event.createdBy) === Number(userId);
+
+// Kullanıcının katıldığı ve düzenlediği etkinlikler
+const ProfileEventsTab = ({ events, userId }) => {
+  const [filter, setFilter] = useState('hepsi');
+
   if (!events || events.length === 0) {
     return (
       <div className="text-center py-8">
-        <p className="text-gray-500">Bu kullanıcının henüz katıldığı etkinlik bulunmuyor.</p>
+        <Sprout className="w-20 h-20 mx-auto mb-2" />
+        <p className="text-body text-ink-muted">Henüz katılınan etkinlik yok.</p>
       </div>
     );
   }
 
+  const shown = events.filter((event) => {
+    if (filter === 'duzenlediklerim') return isOrganizedBy(event, userId);
+    if (filter === 'katildiklarim') return !isOrganizedBy(event, userId);
+    return true;
+  });
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      {events.map((event) => (
-        <Link
-          key={event.eventId}
-          to={`/events/${event.eventId}`}
-          className="border rounded-lg overflow-hidden hover:shadow-md transition-shadow"
-        >
-          <div className="h-40 bg-gray-200 relative">
-            {event.coverImage ? (
-              <img src={event.coverImage} alt={event.eventName || event.title} className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-brand-100 text-brand-800">
-                <span>{(event.eventName || event.title).charAt(0)}</span>
+    <div>
+      <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Etkinlik filtresi">
+        {FILTERS.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setFilter(key)}
+            aria-pressed={filter === key}
+            className={`btn btn-sm ${filter === key ? 'btn-primary' : 'btn-secondary'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="text-body text-ink-muted text-center py-8">Bu filtrede etkinlik yok.</p>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {shown.map((event) => (
+            <Link
+              key={event.eventId}
+              to={`/events/${event.eventId}`}
+              className="card card-interactive overflow-hidden"
+            >
+              <div className="h-[140px] bg-forest-50">
+                {event.coverImage ? (
+                  <img src={event.coverImage} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-forest-700">
+                    <FiCalendar size={32} aria-hidden="true" />
+                  </div>
+                )}
               </div>
-            )}
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent text-white p-3">
-              <h4 className="font-medium">{event.eventName || event.title}</h4>
-              <p className="text-sm opacity-90">{new Date(event.eventDate).toLocaleDateString('tr-TR')}</p>
-              {event.isOrganizer && (
-                <span className="absolute top-3 right-3 bg-brand-500 text-white text-xs px-2 py-1 rounded-md">
-                  Organizatör
-                </span>
-              )}
-            </div>
-          </div>
-        </Link>
-      ))}
+              <div className="p-[14px] space-y-2">
+                <h4 className="text-title-sm text-ink line-clamp-2">{event.eventName || event.title}</h4>
+                <p className="flex items-center gap-1.5 text-caption text-ink-muted">
+                  <FiCalendar size={14} aria-hidden="true" /> {formatEventDate(event.eventDate)}
+                </p>
+                {isOrganizedBy(event, userId) && <StatusBadge status={ORGANIZER_STATUS} />}
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

@@ -33,6 +33,12 @@ namespace reLeaf.Services
         string HashPassword(string password);
 
         /// <summary>
+        /// Mevcut şifreyi doğrulayıp yeni şifreyi kaydeder
+        /// </summary>
+        /// <returns>Kullanıcı yoksa null, mevcut şifre yanlışsa false, başarılıysa true</returns>
+        Task<bool?> ChangePasswordAsync(int userId, string currentPassword, string newPassword);
+
+        /// <summary>
         /// Verilen şifrenin hash ile eşleşip eşleşmediğini kontrol eder
         /// </summary>
         /// <param name="password">Kontrol edilecek düz şifre</param>

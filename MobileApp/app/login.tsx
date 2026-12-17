@@ -1,4 +1,4 @@
-import { Link, useRouter } from "expo-router";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Text } from "react-native";
 import { ApiError } from "@/api/client";
@@ -9,6 +9,7 @@ import { colors } from "@/theme";
 export default function LoginScreen() {
   const { login } = useAuth();
   const router = useRouter();
+  const { back } = useLocalSearchParams<{ back?: string }>();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +20,12 @@ export default function LoginScreen() {
     setPending(true);
     try {
       await login(email, password);
-      router.replace("/");
+      // back=1: Çekim ekranından gelindiyse oraya dönülür, çekilen fotoğraf korunur.
+      if (back === "1" && router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace("/");
+      }
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Giriş tamamlanamadı.");
     } finally {

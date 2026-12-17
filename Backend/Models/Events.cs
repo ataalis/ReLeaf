@@ -38,7 +38,7 @@ namespace reLeaf.Models
         [Column("description")]
         public string Description { get; set; } = string.Empty;
 
-        // temizlik, agaclandirma, egitim, geridonusum, diger
+        // temizlik, kiyi, agaclandirma, egitim, diger
         [Required]
         [Column("event_type")]
         [StringLength(30)]

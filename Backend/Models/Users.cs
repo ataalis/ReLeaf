@@ -8,6 +8,9 @@ namespace reLeaf.Models
     [Table("Users", Schema = "dbo")]
     public class User
     {
+        // Silinmiş ama tamamlanmış etkinlikleri kalan hesapların kimliksiz e-posta uzantısı
+        public const string DeletedEmailSuffix = "@deleted.invalid";
+
         [Key]
         [Column("user_id")]
         public int UserId { get; set; }
@@ -51,6 +54,14 @@ namespace reLeaf.Models
         [ForeignKey("ProfileMediaId")]
         public virtual Media? ProfileMedia { get; set; }
         
+        [Column("bio")]
+        [StringLength(300)]
+        public string? Bio { get; set; }
+
+        [Column("city")]
+        [StringLength(50)]
+        public string? City { get; set; }
+
         // Profil resmi için dosya yolu (veritabanında karşılığı olmayabilir)
         [NotMapped]
         public string? ProfileImage { get; set; }

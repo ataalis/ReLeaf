@@ -2,29 +2,31 @@ import React from 'react';
 import { DEFAULT_EVENT_IMAGE } from '../../utils/constants';
 import { fallbackImage } from '../../utils/media';
 
-// Detay sayfasının solundaki büyük görsel ve altındaki küçük resimler
+// Detay sayfasının büyük kapak görseli ve altındaki küçük resimler
 const EventCoverGallery = ({ images, activeIndex, onSelect, title }) => (
-  <div className="relative h-[400px] md:h-auto">
+  <div className="relative h-[280px] sm:h-[400px] bg-forest-50">
     <img
       src={images[activeIndex] || DEFAULT_EVENT_IMAGE}
-      alt={title}
+      alt={title || 'Etkinlik kapak görseli'}
       className="w-full h-full object-cover"
       onError={fallbackImage(DEFAULT_EVENT_IMAGE)}
     />
 
-    {images.length > 0 && (
-      <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 p-2 flex space-x-2 overflow-x-auto">
+    {images.length > 1 && (
+      <div className="absolute bottom-0 left-0 right-0 bg-surface-inverse/60 p-2 flex gap-2 overflow-x-auto">
         {images.map((img, index) => (
           <button
             key={index}
             onClick={() => onSelect(index)}
-            className={`h-16 w-24 flex-shrink-0 overflow-hidden border-2 ${
-              index === activeIndex ? 'border-brand-500' : 'border-transparent'
+            aria-label={`${index + 1}. görseli göster`}
+            aria-pressed={index === activeIndex}
+            className={`h-14 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 ${
+              index === activeIndex ? 'border-white' : 'border-transparent opacity-80 hover:opacity-100'
             }`}
           >
             <img
               src={img}
-              alt={`Etkinlik görseli ${index + 1}`}
+              alt=""
               className="w-full h-full object-cover"
               onError={fallbackImage(DEFAULT_EVENT_IMAGE)}
             />

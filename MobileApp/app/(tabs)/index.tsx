@@ -1,47 +1,65 @@
 import { Href, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { getEvents, ReleafEvent } from "@/api/events";
+import { Text, View } from "react-native";
 import { ApiError } from "@/api/client";
-import { getObservations, Observation } from "@/api/observations";
-import { SIGN_IN_REQUIRED } from "@/auth/messages";
+import { getUpcomingEvents, getUserEvents, ReleafEvent } from "@/api/events";
+import { getMyObservations, Observation } from "@/api/observations";
 import { useAuth } from "@/auth/AuthContext";
-import { AppScreen, Card, Notice } from "@/components/ui";
-import { colors } from "@/theme";
+import { EventCard } from "@/components/EventCard";
+import { ObservationCard } from "@/components/ObservationCard";
+import { FadeInUp, PressableScale } from "@/components/motion";
+import {
+  AppScreen,
+  EmptyState,
+  Icon,
+  LoadingState,
+  Notice,
+  PrimaryButton,
+  SectionHeader,
+  StatTile,
+} from "@/components/ui";
+import { colors, radius, space, type } from "@/theme";
 
-type Pin = { key: string; label: string; latitude: number; longitude: number; eventId?: number };
+const PREVIEW_COUNT = 3;
 
-export default function MapScreen() {
+export default function HomeScreen() {
   const router = useRouter();
-  const { status } = useAuth();
-  const [events, setEvents] = useState<ReleafEvent[]>([]);
-  const [observations, setObservations] = useState<Observation[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [observationNote, setObservationNote] = useState<string | null>(null);
+  const { status, user } = useAuth();
+  const [upcoming, setUpcoming] = useState<ReleafEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [eventsError, setEventsError] = useState<string | null>(null);
+  const [mine, setMine] = useState<Observation[] | null>(null);
+  const [joined, setJoined] = useState<ReleafEvent[] | null>(null);
+  const [personalError, setPersonalError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setError(null);
+    setEventsLoading(true);
+    setEventsError(null);
     try {
-      setEvents(await getEvents());
+      setUpcoming(await getUpcomingEvents());
     } catch (caught) {
-      setEvents([]);
-      setError(caught instanceof ApiError ? caught.message : "Etkinlikler alınamadı.");
+      setUpcoming([]);
+      setEventsError(caught instanceof ApiError ? caught.message : "Etkinlikler alınamadı.");
+    } finally {
+      setEventsLoading(false);
     }
 
-    if (status !== "signedIn") {
-      setObservations([]);
-      setObservationNote(SIGN_IN_REQUIRED);
+    if (!user) {
+      setMine(null);
+      setJoined(null);
       return;
     }
-
+    setPersonalError(null);
     try {
-      setObservations(await getObservations());
-      setObservationNote(null);
+      const [observations, events] = await Promise.all([getMyObservations(), getUserEvents(user.userId)]);
+      setMine(observations);
+      setJoined(events);
     } catch (caught) {
-      setObservations([]);
-      setObservationNote(caught instanceof ApiError ? caught.message : "Gözlemler alınamadı.");
+      setMine(null);
+      setJoined(null);
+      setPersonalError(caught instanceof ApiError ? caught.message : "Katkı bilgileri alınamadı.");
     }
-  }, [status]);
+  }, [user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -52,109 +70,109 @@ export default function MapScreen() {
     }, [load, status]),
   );
 
-  const pins: Pin[] = [
-    ...events.map((item) => ({
-      key: `event-${item.eventId}`,
-      label: item.title,
-      latitude: item.latitude,
-      longitude: item.longitude,
-      eventId: item.eventId,
-    })),
-    ...observations.map((item) => ({
-      key: `obs-${item.observationId}`,
-      label: item.analysisStatus,
-      latitude: item.latitude,
-      longitude: item.longitude,
-    })),
-  ];
+  const signedIn = status === "signedIn" && user != null;
+  const recent = [...(mine ?? [])]
+    .sort((a, b) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime())
+    .slice(0, PREVIEW_COUNT);
 
   return (
-    <AppScreen title="Harita" subtitle="Etkinlikler ve atık gözlemleri">
-      {error ? <Notice text={error} /> : null}
-      {observationNote ? <Notice text={observationNote} /> : null}
-      <LocationCanvas pins={pins} />
-      {events.map((item) => (
-        <Pressable key={item.eventId} onPress={() => router.push(`/events/${item.eventId}` as Href)}>
-          <Card>
-            <Text style={{ color: colors.green, fontWeight: "700" }}>{item.title}</Text>
-            <Text style={{ color: colors.muted }}>{item.location}</Text>
-            <Text style={{ color: colors.text }}>
-              {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
-            </Text>
-          </Card>
-        </Pressable>
-      ))}
-      {observations.map((item) => (
-        <Card key={item.observationId}>
-          <Text style={{ color: colors.green, fontWeight: "700" }}>Gözlem #{item.observationId}</Text>
-          <Text style={{ color: colors.muted }}>{item.analysisStatus}</Text>
-          <Text style={{ color: colors.text }}>
-            {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
-          </Text>
-        </Card>
-      ))}
-      {events.length === 0 && observations.length === 0 && !error ? (
-        <Text style={{ color: colors.muted }}>Gösterilecek konum yok.</Text>
+    <AppScreen
+      title={signedIn ? `Merhaba, ${user.name}` : "ReLeaf'e hoş geldin"}
+      subtitle="Çevreni gözlemle, bildir ve temizlik etkinliklerine katıl."
+      onRefresh={load}
+    >
+      <ReportAction onPress={() => router.push({ pathname: "/capture", params: { launch: String(Date.now()) } })} />
+
+      <SectionHeader title="Katkıların" />
+      {signedIn ? (
+        <>
+          {personalError ? <Notice text={personalError} tone="error" /> : null}
+          <View style={{ flexDirection: "row", gap: space.md }}>
+            <StatTile label="Gözlem" value={mine?.length ?? null} icon="camera-outline" />
+            <StatTile label="Etkinlik" value={joined?.length ?? null} icon="people-outline" />
+            <StatTile
+              label="Tamamlanan"
+              value={joined ? joined.filter((item) => item.isCompleted).length : null}
+              icon="checkmark-done-outline"
+            />
+          </View>
+        </>
+      ) : (
+        <EmptyState
+          icon="stats-chart-outline"
+          title="Katkılarını görmek için giriş yap"
+          text="Gözlem ve etkinlik sayıların hesabına bağlı tutulur."
+          action={<PrimaryButton title="Giriş yap" variant="secondary" onPress={() => router.push("/login")} />}
+        />
+      )}
+
+      {signedIn ? (
+        <>
+          <SectionHeader title="Son bildirimlerin" />
+          {mine == null && !personalError ? (
+            <LoadingState />
+          ) : recent.length > 0 ? (
+            recent.map((item, index) => (
+              <FadeInUp key={item.observationId} index={index}>
+                <ObservationCard observation={item} />
+              </FadeInUp>
+            ))
+          ) : (
+            <EmptyState icon="leaf-outline" title="Henüz bildirim yok" text="İlk kirlilik bildirimini Bildir sekmesinden yapabilirsin." />
+          )}
+        </>
+      ) : null}
+
+      <SectionHeader title="Yaklaşan etkinlikler" actionLabel="Tümü" onAction={() => router.push("/events")} />
+      {eventsError ? <Notice text={eventsError} tone="error" /> : null}
+      {eventsLoading ? (
+        <LoadingState />
+      ) : upcoming.length > 0 ? (
+        upcoming
+          .slice(0, PREVIEW_COUNT)
+          .map((item, index) => (
+            <FadeInUp key={item.eventId} index={index}>
+              <EventCard event={item} onPress={() => router.push(`/events/${item.eventId}` as Href)} />
+            </FadeInUp>
+          ))
+      ) : !eventsError ? (
+        <EmptyState icon="calendar-outline" title="Yaklaşan etkinlik yok" />
       ) : null}
     </AppScreen>
   );
 }
 
-function LocationCanvas({ pins }: { pins: Pin[] }) {
-  if (pins.length === 0) {
-    return (
+function ReportAction({ onPress }: { onPress: () => void }) {
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? colors.greenDark : colors.green,
+        borderRadius: radius.xl,
+        padding: space.xl - 4,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.lg,
+      })}
+    >
       <View
         style={{
-          height: 240,
-          borderRadius: 16,
-          backgroundColor: "#E5F0E8",
-          borderWidth: 1,
-          borderColor: colors.line,
+          width: 48,
+          height: 48,
+          borderRadius: radius.pill,
+          backgroundColor: "rgba(255,255,255,0.16)",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Text style={{ color: colors.muted }}>Konumlar burada görünür.</Text>
+        <Icon name="camera" size={24} color={colors.white} />
       </View>
-    );
-  }
-
-  const lats = pins.map((pin) => pin.latitude);
-  const lngs = pins.map((pin) => pin.longitude);
-  const minLat = Math.min(...lats);
-  const maxLat = Math.max(...lats);
-  const minLng = Math.min(...lngs);
-  const maxLng = Math.max(...lngs);
-  const latSpan = maxLat - minLat || 1;
-  const lngSpan = maxLng - minLng || 1;
-
-  return (
-    <View
-      style={{
-        height: 240,
-        borderRadius: 16,
-        backgroundColor: "#E5F0E8",
-        borderWidth: 1,
-        borderColor: colors.line,
-        overflow: "hidden",
-      }}
-    >
-      {pins.map((pin) => {
-        const left = ((pin.longitude - minLng) / lngSpan) * 82 + 6;
-        const top = (1 - (pin.latitude - minLat) / latSpan) * 78 + 8;
-        return (
-          <View key={pin.key} style={{ position: "absolute", left: `${left}%`, top: `${top}%` }}>
-            <View
-              style={{
-                width: 12,
-                height: 12,
-                borderRadius: 6,
-                backgroundColor: pin.eventId ? colors.green : colors.greenSoft,
-              }}
-            />
-          </View>
-        );
-      })}
-    </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[type.title, { color: colors.white, fontSize: 18 }]}>Kirlilik bildir</Text>
+        <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 14 }}>Fotoğraf çek, konumu ekle, gönder.</Text>
+      </View>
+      <Icon name="arrow-forward" size={20} color={colors.white} />
+    </PressableScale>
   );
 }

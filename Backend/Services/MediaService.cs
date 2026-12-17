@@ -114,6 +114,21 @@ namespace reLeaf.Services
             // Medyayı sil ve kaydet
             _context.Media.Remove(media);
             await _context.SaveChangesAsync();
+
+            // Dosyayı diskten de sil; başka bir kayıt aynı dosyayı kullanıyorsa dokunma
+            var stillUsed = await _context.Media.AnyAsync(m => m.FilePath == media.FilePath)
+                || await _context.Observations.AnyAsync(o => o.FilePath == media.FilePath);
+            if (!stillUsed)
+            {
+                try
+                {
+                    UploadStorage.Delete(media.FilePath);
+                }
+                catch (IOException ex)
+                {
+                    _logger.LogWarning(ex, "Medya dosyası diskten silinemedi: {FilePath}", media.FilePath);
+                }
+            }
             
             return true;
         }
@@ -209,26 +224,7 @@ namespace reLeaf.Services
 
         public async Task<string> UploadBadgeImageAsync(IFormFile file)
         {
-            if (file == null || file.Length == 0)
-                throw new ArgumentException("Dosya bulunamadı.");
-
-            // Dosya uzantısını kontrol et
-            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-            if (extension != ".jpg" && extension != ".jpeg" && extension != ".png")
-                throw new ArgumentException("Sadece .jpg, .jpeg ve .png uzantılı dosyalar kabul edilir.");
-
-            // Benzersiz dosya adı oluştur
-            var fileName = $"{Guid.NewGuid()}{extension}";
-            var filePath = Path.Combine("wwwroot", "uploads", "badges", fileName);
-
-            // Dosyayı kaydet
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await file.CopyToAsync(stream);
-            }
-
-            // Dosya yolunu döndür
-            return $"/uploads/badges/{fileName}";
+            return await UploadStorage.SaveImageAsync(file, "badges");
         }
     }
 } 

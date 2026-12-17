@@ -25,7 +25,7 @@ const ConfirmDialog = ({
 
   return (
     <div
-      className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-gray-900/50"
+      className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-scrim"
       onClick={onCancel}
     >
       <div
@@ -33,14 +33,14 @@ const ConfirmDialog = ({
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-message"
-        className="w-full max-w-sm bg-white rounded-xl shadow-xl p-6"
+        className="w-full max-w-sm bg-surface rounded-2xl shadow-overlay p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="confirm-title" className="text-lg font-semibold text-gray-900">
+        <h2 id="confirm-title" className="text-title-md text-ink">
           {title}
         </h2>
         {message && (
-          <p id="confirm-message" className="mt-2 text-sm text-gray-600">
+          <p id="confirm-message" className="mt-2 text-body text-ink-muted">
             {message}
           </p>
         )}
@@ -49,18 +49,14 @@ const ConfirmDialog = ({
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="btn btn-secondary"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`px-4 py-2 text-sm font-medium text-white rounded-md focus:outline-none focus:ring-2 ${
-              danger
-                ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
-                : 'bg-brand-600 hover:bg-brand-700 focus:ring-brand-500'
-            }`}
+            className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}
           >
             {confirmLabel}
           </button>

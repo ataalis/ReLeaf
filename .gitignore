@@ -48,6 +48,9 @@ secrets.json
 *.swp
 *~
 
+# ---------- AI assistant kuralları (yerel) ----------
+CLAUDE.md
+
 # ---------- OS ----------
 .DS_Store
 Thumbs.db

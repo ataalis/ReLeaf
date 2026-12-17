@@ -71,6 +71,8 @@ export const authService = {
     const current = authService.getCurrentUser();
     if (current) {
       storage.setItem(USER_KEY, JSON.stringify({ ...current, ...changes }));
+      // Aynı sekmedeki navbar'ın da güncellenmesi için ('storage' olayı yalnızca diğer sekmelerde tetiklenir)
+      window.dispatchEvent(new Event('releaf:user-updated'));
     }
   },
 
@@ -93,6 +95,14 @@ export const eventService = {
   getCompletedEvents: () => apiClient.get('/events/completed'),
   completeEvent: (eventId) => apiClient.patch(`/events/${eventId}/complete`),
   addMediaToEvent: (eventId, mediaId) => apiClient.post(`/events/${eventId}/media/${mediaId}`),
+  // Dosyayı doğrudan etkinliğe yükler (backend dosyayı kaydedip etkinliğe bağlar)
+  uploadEventMedia: (eventId, file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post(`/events/${eventId}/media`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
   getEventMedia: (eventId) => apiClient.get(`/events/${eventId}/media`),
   getEventParticipants: (eventId) => apiClient.get(`/events/${eventId}/participants`),
 };
@@ -100,14 +110,33 @@ export const eventService = {
 // Kullanıcı profil servisleri
 export const userService = {
   getUserProfile: (userId) => apiClient.get(`/User/${userId}`),
-  // Yalnızca ad, soyad ve e-posta güncellenir
-  updateProfile: (userId, { name, surname, email }) =>
-    apiClient.put(`/User/${userId}`, { userId: Number(userId), name, surname, email }),
+  // Ad, soyad, e-posta, kısa tanıtım ve şehir güncellenir
+  updateProfile: (userId, { name, surname, email, bio, city }) =>
+    apiClient.put(`/User/${userId}`, { userId: Number(userId), name, surname, email, bio, city }),
+  // Fotoğrafı yükleyip doğrudan profil fotoğrafı yapar
+  uploadProfileImage: (userId, file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post(`/User/${userId}/upload?setAsProfileImage=true`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+  deleteAccount: (userId) => apiClient.delete(`/User/${userId}`),
   changePassword: (userId, data) =>
     apiClient.put(`/User/${userId}/password`, {
       currentPassword: data.currentPassword,
       newPassword: data.newPassword,
     }),
+};
+
+// Rozet servisleri
+export const badgeService = {
+  getUserBadges: (userId) => apiClient.get(`/Badge/user/${userId}`),
+};
+
+// Vatandaş gözlemleri (kirlilik fotoğrafları); yalnızca kişinin kendi gözlemleri
+export const observationService = {
+  getMine: () => apiClient.get('/observations/mine'),
 };
 
 // Medya servisleri

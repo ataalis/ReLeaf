@@ -1,29 +1,63 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { FiCamera } from 'react-icons/fi';
 import { DEFAULT_USER_IMAGE } from '../../utils/constants';
 import { resolveMediaUrl, fallbackImage } from '../../utils/media';
 
 const avatarClass =
-  'w-32 h-32 rounded-full absolute bottom-0 left-10 transform translate-y-1/2 border-4 border-white shadow-md';
+  'w-28 h-28 sm:w-32 sm:h-32 rounded-full absolute bottom-0 left-6 sm:left-10 transform translate-y-1/2 border-4 border-white';
 
-// Profilin üstündeki yeşil şerit ve profil fotoğrafı
-const ProfileAvatarBanner = ({ user }) => (
-  <div className="relative h-48 bg-brand-100">
-    {user.profileImage ? (
-      <img
-        src={resolveMediaUrl(user.profileImage)}
-        alt={`${user.name} ${user.surname}`}
-        className={`${avatarClass} object-cover`}
-        onError={fallbackImage(DEFAULT_USER_IMAGE)}
-      />
-    ) : (
-      <div className={`${avatarClass} bg-brand-500 flex items-center justify-center`}>
-        <span className="text-white text-2xl font-bold">
-          {user.name.charAt(0)}
-          {user.surname.charAt(0)}
-        </span>
-      </div>
-    )}
-  </div>
-);
+// Profilin üstündeki koyu orman şeridi ve profil fotoğrafı.
+// Kendi profilinde avatarın köşesindeki düğmeyle fotoğraf değiştirilir.
+const ProfileAvatarBanner = ({ user, canEdit = false, uploading = false, onPhotoSelected }) => {
+  const inputRef = useRef(null);
+
+  const handleChange = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file && onPhotoSelected) onPhotoSelected(file);
+  };
+
+  return (
+    <div className="relative h-40 sm:h-48 bg-gradient-to-b from-forest-900 to-forest-700">
+      {user.profileImage ? (
+        <img
+          src={resolveMediaUrl(user.profileImage)}
+          alt={`${user.name} ${user.surname}`}
+          className={`${avatarClass} object-cover ${uploading ? 'opacity-60' : ''}`}
+          onError={fallbackImage(DEFAULT_USER_IMAGE)}
+        />
+      ) : (
+        <div className={`${avatarClass} bg-primary-soft flex items-center justify-center`}>
+          <span className="text-primary text-title-lg">
+            {user.name.charAt(0)}
+            {user.surname.charAt(0)}
+          </span>
+        </div>
+      )}
+
+      {canEdit && (
+        <>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading}
+            className="absolute bottom-0 left-[6.5rem] sm:left-[8.5rem] translate-y-[150%] z-10 w-9 h-9 rounded-full bg-surface text-primary border border-line shadow flex items-center justify-center hover:bg-forest-50 disabled:opacity-60"
+            aria-label="Profil fotoğrafını değiştir"
+            title="Profil fotoğrafını değiştir"
+          >
+            <FiCamera size={16} aria-hidden="true" />
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
+            className="hidden"
+            onChange={handleChange}
+          />
+        </>
+      )}
+    </div>
+  );
+};
 
 export default ProfileAvatarBanner;

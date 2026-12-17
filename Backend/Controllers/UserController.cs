@@ -19,6 +19,7 @@ namespace reLeaf.Controllers
     {
         private readonly IUserService _userService;
         private readonly IMediaService _mediaService;
+        private readonly IAuthService _authService;
         private readonly ILogger<UserController> _logger;
 
         /// <summary>
@@ -27,8 +28,9 @@ namespace reLeaf.Controllers
         /// <param name="userService">Kullanıcı servis bağımlılığı</param>
         /// <param name="mediaService">Medya servis bağımlılığı</param>
         /// <param name="logger">Logger servisi</param>
-        public UserController(IUserService userService, IMediaService mediaService, ILogger<UserController> logger)
+        public UserController(IUserService userService, IMediaService mediaService, IAuthService authService, ILogger<UserController> logger)
         {
+            _authService = authService;
             _userService = userService;
             _mediaService = mediaService;
             _logger = logger;
@@ -61,6 +63,8 @@ namespace reLeaf.Controllers
                     user.Surname,
                     user.Email,
                     user.CreatedAt,
+                    user.Bio,
+                    user.City,
                     user.ProfileMediaId,
                     ProfileImage = profileImage
                 };
@@ -95,7 +99,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Hata durumunda 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
@@ -125,7 +131,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Hata durumunda 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
@@ -164,7 +172,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Hata durumunda 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
@@ -192,7 +202,9 @@ namespace reLeaf.Controllers
                     UserId = id,
                     Name = request.Name.Trim(),
                     Surname = request.Surname.Trim(),
-                    Email = request.Email.Trim()
+                    Email = request.Email.Trim(),
+                    Bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim(),
+                    City = string.IsNullOrWhiteSpace(request.City) ? null : request.City.Trim()
                 });
 
                 // Yanıtta şifre hash'i gönderilmez
@@ -201,7 +213,9 @@ namespace reLeaf.Controllers
                     updatedUser.UserId,
                     updatedUser.Name,
                     updatedUser.Surname,
-                    updatedUser.Email
+                    updatedUser.Email,
+                    updatedUser.Bio,
+                    updatedUser.City
                 });
             }
             catch (KeyNotFoundException ex)
@@ -217,7 +231,44 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Diğer hatalar için 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Kullanıcının şifresini değiştirir; mevcut şifre doğrulanır
+        /// </summary>
+        [HttpPut("{id}/password")]
+        [Authorize]
+        public async Task<IActionResult> ChangePassword(int id, [FromBody] ChangePasswordRequest request)
+        {
+            try
+            {
+                // Kullanıcı yalnızca kendi şifresini değiştirebilir
+                if (GetCallerId() != id)
+                {
+                    return Forbid();
+                }
+
+                var result = await _authService.ChangePasswordAsync(id, request.CurrentPassword, request.NewPassword);
+                if (result == null)
+                {
+                    return NotFound($"ID: {id} ile kullanıcı bulunamadı.");
+                }
+                if (result == false)
+                {
+                    return BadRequest(new { message = "Mevcut şifre yanlış." });
+                }
+
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Şifre değiştirilirken hata oluştu UserId: {UserId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Şifre değiştirilirken bir hata oluştu." });
             }
         }
 
@@ -252,7 +303,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Diğer hatalar için 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
@@ -300,7 +353,9 @@ namespace reLeaf.Controllers
             catch (Exception ex)
             {
                 // Hata durumunda 500 hatası döndür
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
@@ -313,6 +368,7 @@ namespace reLeaf.Controllers
         /// <returns>Yüklenen medya bilgileri</returns>
         [HttpPost("{userId}/upload")]
         [Authorize]
+        [RequestSizeLimit(UploadStorage.MaxRequestBytes)]
         public async Task<ActionResult<Media>> UploadUserMedia(int userId, IFormFile file, [FromQuery] bool setAsProfileImage = false)
         {
             try
@@ -325,7 +381,7 @@ namespace reLeaf.Controllers
                 if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int authenticatedUserId) || authenticatedUserId != userId)
                 {
                     _logger.LogWarning("Medya yükleme başarısız: Yetkilendirme hatası UserId: {UserId}", userId);
-                    return Forbid("Bu işlem için yetkiniz yok.");
+                    return Forbid();
                 }
 
                 if (file == null || file.Length == 0)
@@ -343,41 +399,21 @@ namespace reLeaf.Controllers
                     return NotFound(new { message = $"ID: {userId} olan kullanıcı bulunamadı." });
                 }
 
-                // Dosya uzantısını kontrol et
-                var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
-                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
-                
-                if (!allowedExtensions.Contains(fileExtension))
-                {
-                    _logger.LogWarning("Medya yükleme başarısız: Geçersiz dosya türü {FileExtension}", fileExtension);
-                    return BadRequest(new { message = "Sadece resim dosyaları (.jpg, .jpeg, .png, .gif) yüklenebilir." });
-                }
-
-                // Dosya boyutunu kontrol et (5MB)
-                if (file.Length > 5 * 1024 * 1024)
-                {
-                    _logger.LogWarning("Medya yükleme başarısız: Dosya çok büyük {FileSize} bytes", file.Length);
-                    return BadRequest(new { message = "Dosya boyutu 5MB'ı aşamaz." });
-                }
-
-                // Dosya kaydetme yolu - profil resimleri veya genel medya
                 string mediaType = setAsProfileImage ? "profile" : "general";
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "users");
-                Directory.CreateDirectory(uploadsFolder);
-                
-                var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
-                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
-                
-                // Dosyayı kaydet
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                string publicPath;
+                try
                 {
-                    await file.CopyToAsync(fileStream);
+                    publicPath = await UploadStorage.SaveImageAsync(file, "users");
+                }
+                catch (ArgumentException ex)
+                {
+                    return BadRequest(new { message = ex.Message });
                 }
 
                 // Medya verisini oluştur
                 var media = new Media
                 {
-                    FilePath = $"/uploads/users/{uniqueFileName}",
+                    FilePath = publicPath,
                     MediaType = mediaType,
                     UploadedAt = DateTime.Now,
                     UserId = userId
