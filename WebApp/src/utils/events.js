@@ -14,6 +14,15 @@ export const isUpcoming = (event, now = Date.now()) => {
   return t !== null && t >= now;
 };
 
+// Başlama saati geçti ama düzenleyen henüz tamamlamadı
+export const isAwaitingCompletion = (event, now = Date.now()) => {
+  const t = time(event);
+  return !event.isCompleted && t !== null && t < now;
+};
+
+// Puan dağıtılması için gereken en az katılımcı (backend ile aynı: MinParticipantsForPoints)
+export const MIN_PARTICIPANTS_FOR_POINTS = 2;
+
 // En yakın tarihten başlayarak yaklaşan etkinlikler
 export const getUpcomingEvents = (events = []) => {
   const now = Date.now();

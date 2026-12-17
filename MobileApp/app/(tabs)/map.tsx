@@ -1,7 +1,7 @@
 import { Href, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
-import { getEvents, ReleafEvent } from "@/api/events";
+import { getUpcomingEvents, ReleafEvent } from "@/api/events";
 import { ApiError } from "@/api/client";
 import { getObservations, Observation } from "@/api/observations";
 import { SIGN_IN_REQUIRED } from "@/auth/messages";
@@ -27,7 +27,7 @@ export default function MapScreen() {
     setLoading(true);
     setError(null);
     try {
-      setEvents(await getEvents());
+      setEvents(await getUpcomingEvents());
     } catch (caught) {
       setEvents([]);
       setError(caught instanceof ApiError ? caught.message : "Etkinlikler alınamadı.");

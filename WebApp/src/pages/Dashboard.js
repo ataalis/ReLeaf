@@ -175,7 +175,8 @@ const Dashboard = () => {
                         <Link to={`/events/${event.eventId}`} className="btn btn-secondary btn-sm">
                           <FiEye size={16} aria-hidden="true" /> Görüntüle
                         </Link>
-                        {isOwner && (
+                        {/* Tamamlanmış etkinlik düzenlenemez ve silinemez; backend de reddeder */}
+                        {isOwner && !event.isCompleted && (
                           <>
                             <Link to={`/events/${event.eventId}/edit`} className="btn btn-secondary btn-sm">
                               <FiEdit2 size={16} aria-hidden="true" /> Düzenle

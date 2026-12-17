@@ -2,7 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, BackHandler, Image, Linking, Pressable, Text, View } from "react-native";
 import { ApiError } from "@/api/client";
-import { getUpcomingEvents, ReleafEvent } from "@/api/events";
+import { getReportableEvents, ReleafEvent } from "@/api/events";
 import { useAuth } from "@/auth/AuthContext";
 import { capturePhoto, recoverPendingPhoto, CapturedPhoto } from "@/capture/camera";
 import { registerCaptureLeaveGuard } from "@/capture/leaveGuard";
@@ -178,7 +178,7 @@ export default function CaptureScreen() {
   async function loadEvents() {
     setEventsError(null);
     try {
-      setEvents(await getUpcomingEvents());
+      setEvents(await getReportableEvents());
     } catch (caught) {
       setEventsError(caught instanceof ApiError ? caught.message : "Etkinlikler alınamadı.");
     }

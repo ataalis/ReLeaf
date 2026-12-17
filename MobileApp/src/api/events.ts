@@ -50,9 +50,27 @@ export async function getUpcomingEvents(): Promise<ReleafEvent[]> {
   return items.map(asEvent);
 }
 
-export async function getCompletedEvents(): Promise<ReleafEvent[]> {
-  const items = await apiRequest<RawEvent[]>("/api/events/completed", { auth: false });
-  return items.map(asEvent);
+/** Başlama saati geçmemiş ve tamamlanmamış etkinlik: yalnızca bunlara katılınabilir. */
+export function isUpcoming(event: ReleafEvent): boolean {
+  return !event.isCompleted && new Date(event.eventDate).getTime() > Date.now();
+}
+
+/** Tamamlanmış ya da saati geçmiş etkinlikler, en yeniden eskiye. */
+export async function getPastEvents(): Promise<ReleafEvent[]> {
+  const items = await getEvents();
+  return items
+    .filter((item) => !isUpcoming(item))
+    .sort((a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime());
+}
+
+const ONGOING_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Gözlem eklenebilecek etkinlikler: yaklaşanlar ve son 24 saatte başlayıp tamamlanmamış olanlar. */
+export async function getReportableEvents(): Promise<ReleafEvent[]> {
+  const items = await getEvents();
+  return items
+    .filter((item) => !item.isCompleted && new Date(item.eventDate).getTime() > Date.now() - ONGOING_WINDOW_MS)
+    .sort((a, b) => new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime());
 }
 
 export async function getEvent(id: number): Promise<ReleafEvent> {

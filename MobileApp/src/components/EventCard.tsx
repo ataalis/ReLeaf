@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { ReleafEvent } from "@/api/events";
+import { isUpcoming, ReleafEvent } from "@/api/events";
 import { Badge, Card, Icon } from "@/components/ui";
 import { colors, radius, space, type } from "@/theme";
 
@@ -50,7 +50,7 @@ export function EventCard({ event, onPress }: { event: ReleafEvent; onPress?: ()
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
           {when ? <Text style={type.caption}>{when.time}</Text> : null}
           <Badge text={`${count} katılımcı`} tone={event.isCompleted ? "neutral" : "green"} />
-          {event.isCompleted ? <Badge text="Tamamlandı" /> : null}
+          {event.isCompleted ? <Badge text="Tamamlandı" /> : !isUpcoming(event) ? <Badge text="Tamamlanmayı bekliyor" /> : null}
         </View>
       </View>
       {onPress ? <Icon name="chevron-forward" size={18} color={colors.subtle} /> : null}

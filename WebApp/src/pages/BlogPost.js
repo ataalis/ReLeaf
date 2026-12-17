@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FiArrowLeft, FiCalendar, FiClock, FiUser, FiAlertCircle } from 'react-icons/fi';
 import api from '../services/api';
+import { getUpcomingEvents } from '../utils/events';
 import PostCategoryTag from '../components/blog/PostCategoryTag';
 import PostCover from '../components/blog/PostCover';
 import PostCard from '../components/blog/PostCard';
@@ -44,7 +45,7 @@ const RelatedEvents = ({ eventTypes }) => {
       .then((res) => {
         if (!active) return;
         const list = Array.isArray(res.data) ? res.data : [];
-        const upcoming = list.filter((e) => !e.isCompleted);
+        const upcoming = getUpcomingEvents(list);
         const matching = upcoming.filter((e) => eventTypes.includes(e.eventType));
         setIsMatch(matching.length > 0);
         setEvents((matching.length ? matching : upcoming).slice(0, 3));

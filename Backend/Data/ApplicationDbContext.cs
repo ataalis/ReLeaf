@@ -138,6 +138,12 @@ namespace reLeaf.Data
                 .Property(u => u.CreatedAt)
                 .HasDefaultValueSql("GETDATE()");
 
+            // Tarih UTC saklanır. Okurken UTC olarak işaretlenmezse JSON'a saat dilimi bilgisi
+            // olmadan yazılır ve istemciler onu yerel saat sanıp 3 saat kaydırır.
+            modelBuilder.Entity<Events>()
+                .Property(e => e.EventDate)
+                .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
             modelBuilder.Entity<Events>()
                 .Property(e => e.CreatedAt)
                 .HasDefaultValueSql("GETDATE()");

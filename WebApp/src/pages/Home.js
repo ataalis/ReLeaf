@@ -113,8 +113,9 @@ const Home = () => {
         if (response.data && Array.isArray(response.data)) {
           setEvents(response.data);
           setMapMarkers(
-            response.data
-              .filter((event) => !event.isCompleted && event.latitude && event.longitude)
+            // Haritada yalnızca katılınabilen etkinlikler: geçmiş ve tamamlanmışlar gösterilmez
+            getUpcomingEvents(response.data)
+              .filter((event) => event.latitude && event.longitude)
               .map((event) => ({
                 position: [parseFloat(event.latitude), parseFloat(event.longitude)],
                 popupContent: event.title || 'İsimsiz Etkinlik',
@@ -143,7 +144,7 @@ const Home = () => {
   const upcomingPreview = getUpcomingEvents(events).slice(0, UPCOMING_PREVIEW_COUNT);
 
   const stats = {
-    activeEvents: events.filter((e) => !e.isCompleted).length,
+    activeEvents: getUpcomingEvents(events).length,
     completedEvents: events.filter((e) => e.isCompleted).length,
     volunteers: events.reduce((sum, e) => sum + getParticipantCount(e), 0),
   };

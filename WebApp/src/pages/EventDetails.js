@@ -54,19 +54,16 @@ const EventDetails = () => {
   const [participants, setParticipants] = useState([]);
   const [loadingParticipants, setLoadingParticipants] = useState(false);
 
-  useEffect(() => {
-    const fetchParticipants = async () => {
-      try {
-        setLoadingParticipants(true);
-        const response = await api.event.getEventParticipants(id);
-        setParticipants(response.data || []);
-      } catch {
-        // Katılımcı listesi alınamazsa bölüm boş görünür
-      } finally {
-        setLoadingParticipants(false);
-      }
-    };
+  const fetchParticipants = async () => {
+    try {
+      const response = await api.event.getEventParticipants(id);
+      setParticipants(response.data || []);
+    } catch {
+      // Katılımcı listesi alınamazsa mevcut liste (ilk açılışta boş) görünür
+    }
+  };
 
+  useEffect(() => {
     const fetchEventDetails = async () => {
       try {
         setLoading(true);
@@ -91,7 +88,8 @@ const EventDetails = () => {
           setIsParticipant(response.data.participants.some((p) => p.userId === currentUser.userId));
         }
 
-        fetchParticipants();
+        setLoadingParticipants(true);
+        fetchParticipants().finally(() => setLoadingParticipants(false));
       } catch {
         setError('Etkinlik detayları yüklenirken bir hata oluştu.');
       } finally {
@@ -118,7 +116,7 @@ const EventDetails = () => {
       await api.event.joinEvent(id);
       setIsParticipant(true);
 
-      const updatedEvent = await api.event.getEventById(id);
+      const [updatedEvent] = await Promise.all([api.event.getEventById(id), fetchParticipants()]);
       setEvent(updatedEvent.data);
 
       // Katılınan etkinliği profil sayfasında gösterilmek üzere tarayıcıda sakla
@@ -134,8 +132,8 @@ const EventDetails = () => {
 
       leafBurst(burstOrigin);
       toast.success('Etkinliğe başarıyla katıldınız! Profil sayfanızda görüntülenecektir.');
-    } catch {
-      toast.error('Etkinliğe katılırken bir hata oluştu. Lütfen daha sonra tekrar deneyin.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Etkinliğe katılırken bir hata oluştu. Lütfen daha sonra tekrar deneyin.'));
     } finally {
       setJoining(false);
     }
@@ -152,14 +150,14 @@ const EventDetails = () => {
       await api.event.leaveEvent(id);
       setIsParticipant(false);
 
-      const updatedEvent = await api.event.getEventById(id);
+      const [updatedEvent] = await Promise.all([api.event.getEventById(id), fetchParticipants()]);
       setEvent(updatedEvent.data);
 
       api.localStorage.removeUserEvent(currentUser.userId, parseInt(id, 10));
 
       toast.success('Etkinlikten ayrıldınız. Etkinlik artık profil sayfanızda görüntülenmeyecektir.');
-    } catch {
-      toast.error('Etkinlikten ayrılırken bir hata oluştu. Lütfen daha sonra tekrar deneyin.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Etkinlikten ayrılırken bir hata oluştu. Lütfen daha sonra tekrar deneyin.'));
     } finally {
       setJoining(false);
     }
