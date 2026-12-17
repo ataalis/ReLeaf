@@ -24,8 +24,17 @@ namespace reLeaf.Models
         [Column("file_path")]
         public string FilePath { get; set; } = string.Empty;
 
+        // Etkinlik fotoğraflarında: before (önce), after (sonra) ya da general (genel).
+        // Profil fotoğraflarında yükleme sırasında verilen tür.
         [Column("media_type")]
         public string? MediaType { get; set; }
+
+        public const string PhaseBefore = "before";
+        public const string PhaseAfter = "after";
+        public const string PhaseGeneral = "general";
+
+        public static bool IsValidPhase(string? phase) =>
+            phase == PhaseBefore || phase == PhaseAfter || phase == PhaseGeneral;
 
         [Required]
         [Column("uploaded_at")]

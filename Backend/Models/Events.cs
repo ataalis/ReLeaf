@@ -67,6 +67,14 @@ namespace reLeaf.Models
         [ForeignKey("OrganizationId")]
         public virtual Organization? Organization { get; set; }
 
+        // Organizatörün seçtiği önce/sonra vitrin çifti. Medya silinirse ya da etkinlikten
+        // çıkarılırsa ilgili alan boşaltılır (yabancı anahtar yok; silme zincirini engellememek için).
+        [Column("showcase_before_media_id")]
+        public int? ShowcaseBeforeMediaId { get; set; }
+
+        [Column("showcase_after_media_id")]
+        public int? ShowcaseAfterMediaId { get; set; }
+
         public virtual ICollection<Media> MediaList { get; set; } = new List<Media>();
         public virtual ICollection<EventParticipants> Participants { get; set; } = new List<EventParticipants>();
         public virtual ICollection<EventComments> Comments { get; set; } = new List<EventComments>();

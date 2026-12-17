@@ -8,10 +8,34 @@ import { formatEventDate } from '../../utils/status';
 import { getEventType } from '../../utils/constants';
 import Illustration from '../illustrations/Illustration';
 import { useTranslation } from 'react-i18next';
+import { getShowcasePair, toEventPhotos } from '../../utils/beforeAfter';
 
 // Fotoğrafı olmayan etkinlikler için türe özel illüstrasyon kapakları.
 // Henüz yalnızca ağaçlandırma çizimi var; diğer türler ikonla devam eder.
 const TYPE_COVERS = { agaclandirma: 'cardTree' };
+
+// Önce ve sonra fotoğrafı olan etkinliklerde kapak ikiye bölünür: solda önce, sağda sonra
+const BeforeAfterCover = ({ before, after }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="relative grid h-full grid-cols-2 gap-0.5 bg-white" role="img" aria-label={t('beforeAfter.cardAlt')}>
+      {[[before, 'before'], [after, 'after']].map(([photo, phase]) => (
+        <div key={phase} className="relative overflow-hidden">
+          <img
+            src={photo.url}
+            alt=""
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          />
+          <span
+            className={`badge absolute bottom-2 ${phase === 'before' ? 'left-2 bg-surface-inverse/70' : 'right-2 bg-primary'} text-white`}
+          >
+            {t(`beforeAfter.${phase}`)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 const MetaRow = ({ icon: Icon, children }) => (
   <p className="flex items-center gap-1.5 text-caption text-ink-muted min-w-0">
@@ -28,6 +52,7 @@ const EventCard = ({ event, participantCount = 0, status, hideOrganization = fal
   const title = event.eventName || event.title || t('common.untitledEvent');
   const TypeIcon = getEventTypeIcon(event.eventType);
   const location = event.locationAddress || event.location;
+  const { before, after } = getShowcasePair(event, toEventPhotos(event.mediaList));
 
   return (
     <Link
@@ -35,7 +60,9 @@ const EventCard = ({ event, participantCount = 0, status, hideOrganization = fal
       className="card card-interactive group flex w-full flex-col overflow-hidden focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-forest-500"
     >
       <div className="h-[140px] bg-forest-50 overflow-hidden">
-        {event.eventPhoto ? (
+        {before && after ? (
+          <BeforeAfterCover before={before} after={after} />
+        ) : event.eventPhoto ? (
           <img
             src={event.eventPhoto}
             alt=""

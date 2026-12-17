@@ -95,6 +95,139 @@ namespace reLeaf.Controllers
         }
 
         /// <summary>
+        /// "Sonra" fotoğrafı ancak etkinlik başladıktan ya da tamamlandıktan sonra eklenebilir.
+        /// </summary>
+        private static bool AfterPhotosAllowed(Events @event) =>
+            @event.IsCompleted || @event.EventDate <= DateTime.UtcNow;
+
+        private static object? ValidatePhase(Events @event, string phase)
+        {
+            if (!Media.IsValidPhase(phase))
+            {
+                return new { code = "MEDIA_PHASE_INVALID", message = "Geçersiz fotoğraf türü. before, after ya da general olmalı." };
+            }
+            if (phase == Media.PhaseAfter && !AfterPhotosAllowed(@event))
+            {
+                return new { code = "MEDIA_AFTER_TOO_EARLY", message = "Sonra fotoğrafları etkinlik başladıktan sonra eklenebilir." };
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Etkinlik fotoğrafının önce/sonra/genel etiketini değiştirir (yalnızca organizatör)
+        /// </summary>
+        [HttpPatch("{eventId}/media/{mediaId}/phase")]
+        [Authorize]
+        public async Task<IActionResult> UpdateMediaPhase(int eventId, int mediaId, [FromBody] MediaPhaseRequest request)
+        {
+            try
+            {
+                var userId = GetCurrentUserId();
+                if (userId == null)
+                {
+                    return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
+                }
+
+                var @event = await _context.Events.FindAsync(eventId);
+                if (@event == null)
+                {
+                    return NotFound(new { message = $"ID: {eventId} olan etkinlik bulunamadı." });
+                }
+
+                if (!await CanManageEventAsync(@event, userId.Value))
+                {
+                    return Forbid();
+                }
+
+                var media = await _context.Media.FirstOrDefaultAsync(m => m.MediaId == mediaId && m.EventId == eventId);
+                if (media == null)
+                {
+                    return NotFound(new { message = "Fotoğraf bu etkinlikte bulunamadı." });
+                }
+
+                var phase = (request.Phase ?? string.Empty).Trim().ToLowerInvariant();
+                var phaseError = ValidatePhase(@event, phase);
+                if (phaseError != null)
+                {
+                    return BadRequest(phaseError);
+                }
+
+                media.MediaType = phase;
+
+                // Etiketi değişen fotoğraf artık uymadığı vitrin tarafından çıkarılır
+                if (@event.ShowcaseBeforeMediaId == mediaId && phase != Media.PhaseBefore) @event.ShowcaseBeforeMediaId = null;
+                if (@event.ShowcaseAfterMediaId == mediaId && phase != Media.PhaseAfter) @event.ShowcaseAfterMediaId = null;
+
+                await _context.SaveChangesAsync();
+                return Ok(media);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Fotoğraf etiketi güncellenirken hata oluştu EventId: {EventId}, MediaId: {MediaId}", eventId, mediaId);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Etkinliğin önce/sonra vitrin çiftini belirler (yalnızca organizatör). Boş değer vitrini temizler.
+        /// </summary>
+        [HttpPut("{id}/showcase")]
+        [Authorize]
+        public async Task<IActionResult> UpdateShowcase(int id, [FromBody] ShowcaseRequest request)
+        {
+            try
+            {
+                var userId = GetCurrentUserId();
+                if (userId == null)
+                {
+                    return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
+                }
+
+                var @event = await _context.Events.FindAsync(id);
+                if (@event == null)
+                {
+                    return NotFound(new { message = $"ID: {id} olan etkinlik bulunamadı." });
+                }
+
+                if (!await CanManageEventAsync(@event, userId.Value))
+                {
+                    return Forbid();
+                }
+
+                if (request.BeforeMediaId.HasValue && !await _context.Media.AnyAsync(m =>
+                        m.MediaId == request.BeforeMediaId && m.EventId == id && m.MediaType == Media.PhaseBefore))
+                {
+                    return BadRequest(new { code = "SHOWCASE_INVALID", message = "Vitrin için seçilen fotoğraf bu etkinliğin bir önce fotoğrafı olmalı." });
+                }
+
+                if (request.AfterMediaId.HasValue && !await _context.Media.AnyAsync(m =>
+                        m.MediaId == request.AfterMediaId && m.EventId == id && m.MediaType == Media.PhaseAfter))
+                {
+                    return BadRequest(new { code = "SHOWCASE_INVALID", message = "Vitrin için seçilen fotoğraf bu etkinliğin bir sonra fotoğrafı olmalı." });
+                }
+
+                @event.ShowcaseBeforeMediaId = request.BeforeMediaId;
+                @event.ShowcaseAfterMediaId = request.AfterMediaId;
+                await _context.SaveChangesAsync();
+
+                return Ok(new { showcaseBeforeMediaId = @event.ShowcaseBeforeMediaId, showcaseAfterMediaId = @event.ShowcaseAfterMediaId });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Vitrin güncellenirken hata oluştu EventId: {EventId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        private int? GetCurrentUserId()
+        {
+            var userIdStr = User.FindFirst("UserId")?.Value;
+            return int.TryParse(userIdStr, out var userId) ? userId : null;
+        }
+
+        /// <summary>
         /// Tüm etkinlikleri listeler
         /// </summary>
         /// <returns>Etkinlik listesi</returns>
@@ -699,7 +832,7 @@ namespace reLeaf.Controllers
         [HttpPost("{id}/media")]
         [Authorize]
         [RequestSizeLimit(UploadStorage.MaxRequestBytes)]
-        public async Task<ActionResult<Media>> AddMediaToEvent(int id, IFormFile file)
+        public async Task<ActionResult<Media>> AddMediaToEvent(int id, IFormFile file, [FromForm] string? phase)
         {
             try
             {
@@ -734,6 +867,13 @@ namespace reLeaf.Controllers
                     return Forbid();
                 }
 
+                phase = string.IsNullOrWhiteSpace(phase) ? Media.PhaseGeneral : phase.Trim().ToLowerInvariant();
+                var phaseError = ValidatePhase(@event, phase);
+                if (phaseError != null)
+                {
+                    return BadRequest(phaseError);
+                }
+
                 string publicPath;
                 try
                 {
@@ -748,7 +888,7 @@ namespace reLeaf.Controllers
                 var media = new Media
                 {
                     FilePath = publicPath,
-                    MediaType = "general",
+                    MediaType = phase,
                     UploadedAt = DateTime.Now,
                     EventId = id,
                     UserId = userId
@@ -813,7 +953,7 @@ namespace reLeaf.Controllers
         /// <returns>İşlem sonucu</returns>
         [HttpPost("{eventId}/media/{mediaId}")]
         [Authorize]
-        public async Task<IActionResult> AddExistingMediaToEvent(int eventId, int mediaId)
+        public async Task<IActionResult> AddExistingMediaToEvent(int eventId, int mediaId, [FromQuery] string? phase)
         {
             try
             {
@@ -848,6 +988,18 @@ namespace reLeaf.Controllers
                 {
                     _logger.LogWarning("Medya etkinliğe ekleme başarısız: Yetkisiz erişim UserId: {UserId}, MediaUserId: {MediaUserId}", userId, media.UserId);
                     return Forbid();
+                }
+
+                // İsteğe bağlı önce/sonra etiketi; verilmezse fotoğrafın türü değişmez
+                if (!string.IsNullOrWhiteSpace(phase))
+                {
+                    phase = phase.Trim().ToLowerInvariant();
+                    var phaseError = ValidatePhase(@event, phase);
+                    if (phaseError != null)
+                    {
+                        return BadRequest(phaseError);
+                    }
+                    media.MediaType = phase;
                 }
 
                 // Medyayı etkinliğe bağla

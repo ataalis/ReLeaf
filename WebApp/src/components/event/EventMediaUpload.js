@@ -1,25 +1,35 @@
 import React, { useState } from 'react';
-import { FiImage } from 'react-icons/fi';
+import { FiImage, FiLock } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import MediaUpload from '../MediaUpload';
 import api from '../../services/api';
+import { apiErrorMessage } from '../../utils/apiError';
+import { PHASES } from '../../utils/beforeAfter';
 
-// Katılımcı ve organizatörlerin etkinliğe fotoğraf yüklediği bölüm
-const EventMediaUpload = ({ eventId, userId, onImageAdded }) => {
+const PHASE_HINT = {
+  before: 'beforeAfter.phaseHintBefore',
+  after: 'beforeAfter.phaseHintAfter',
+  general: 'beforeAfter.phaseHintGeneral',
+};
+
+// Katılımcı ve organizatörlerin etkinliğe fotoğraf yüklediği bölüm.
+// Her fotoğraf "önce", "sonra" ya da "genel" olarak etiketlenir; etkinlik başlamadıysa "sonra" kapalıdır.
+const EventMediaUpload = ({ eventId, userId, afterAllowed, onImageAdded }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [phase, setPhase] = useState(afterAllowed ? 'after' : 'before');
 
   const handleUploadSuccess = (media) => {
     api.event
-      .addMediaToEvent(eventId, media.mediaId)
+      .addMediaToEvent(eventId, media.mediaId, phase)
       .then(() => {
-        onImageAdded(media.filePath);
+        onImageAdded({ mediaId: media.mediaId, url: media.filePath, phase, userId });
         toast.success(t('media.uploaded'));
         setOpen(false);
       })
-      .catch(() => {
-        toast.error(t('media.attachFailed'));
+      .catch((err) => {
+        toast.error(apiErrorMessage(err, 'media.attachFailed'));
       });
   };
 
@@ -41,6 +51,41 @@ const EventMediaUpload = ({ eventId, userId, onImageAdded }) => {
 
       {open && (
         <div className="mb-4">
+          <fieldset className="mb-4">
+            <legend className="text-label text-ink mb-2">{t('beforeAfter.photoType')}</legend>
+            <div className="inline-flex rounded-lg border border-line p-1 gap-1" role="radiogroup">
+              {PHASES.map((value) => {
+                const locked = value === 'after' && !afterAllowed;
+                const selected = phase === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={locked}
+                    onClick={() => setPhase(value)}
+                    title={locked ? t('beforeAfter.afterLocked') : undefined}
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label transition-colors duration-150 ${
+                      selected
+                        ? 'bg-primary text-white'
+                        : locked
+                          ? 'text-ink-subtle cursor-not-allowed'
+                          : 'text-ink-muted hover:bg-surface-muted'
+                    }`}
+                  >
+                    {locked && <FiLock size={12} aria-hidden="true" />}
+                    {t(`beforeAfter.${value}`)}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-caption text-ink-muted">
+              {t(PHASE_HINT[phase])}
+              {!afterAllowed && <> {t('beforeAfter.afterLocked')}</>}
+            </p>
+          </fieldset>
+
           <MediaUpload
             userId={userId}
             onUploadSuccess={handleUploadSuccess}

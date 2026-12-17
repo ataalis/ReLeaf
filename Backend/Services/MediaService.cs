@@ -87,6 +87,21 @@ namespace reLeaf.Services
         }
 
         /// <summary>
+        /// Medya bir etkinliğin önce/sonra vitrinindeyse vitrinden çıkarır (kaydetmez).
+        /// </summary>
+        private async Task ClearShowcaseReferencesAsync(int mediaId)
+        {
+            var events = await _context.Events
+                .Where(e => e.ShowcaseBeforeMediaId == mediaId || e.ShowcaseAfterMediaId == mediaId)
+                .ToListAsync();
+            foreach (var ev in events)
+            {
+                if (ev.ShowcaseBeforeMediaId == mediaId) ev.ShowcaseBeforeMediaId = null;
+                if (ev.ShowcaseAfterMediaId == mediaId) ev.ShowcaseAfterMediaId = null;
+            }
+        }
+
+        /// <summary>
         /// Medya dosyasını veritabanından siler
         /// </summary>
         /// <param name="mediaId">Silinecek medya dosyasının ID'si</param>
@@ -110,6 +125,8 @@ namespace reLeaf.Services
             {
                 user.ProfileMediaId = null;
             }
+
+            await ClearShowcaseReferencesAsync(mediaId);
 
             // Medyayı sil ve kaydet
             _context.Media.Remove(media);
@@ -172,8 +189,11 @@ namespace reLeaf.Services
                 return false;
             }
 
+            await ClearShowcaseReferencesAsync(mediaId);
+
             // Etkinlik bağlantısını kaldır ve kaydet
             media.EventId = null;
+            if (Media.IsValidPhase(media.MediaType)) media.MediaType = Media.PhaseGeneral;
             await _context.SaveChangesAsync();
             
             return true;

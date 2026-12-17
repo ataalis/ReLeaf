@@ -240,6 +240,14 @@ namespace reLeaf.Migrations
                         .HasColumnType("int")
                         .HasColumnName("organization_id");
 
+                    b.Property<int?>("ShowcaseAfterMediaId")
+                        .HasColumnType("int")
+                        .HasColumnName("showcase_after_media_id");
+
+                    b.Property<int?>("ShowcaseBeforeMediaId")
+                        .HasColumnType("int")
+                        .HasColumnName("showcase_before_media_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(50)

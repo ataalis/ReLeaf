@@ -23,5 +23,8 @@
   "ORG_LIMIT": "You can create up to 5 organizations.",
   "ORG_MEMBER_NOT_FOUND": "No registered user has this email. They need to sign up for reLeaf first.",
   "ORG_LAST_OWNER": "The organization's last owner can't be removed. Add another owner first.",
-  "ORG_NOT_MEMBER": "You don't have permission to create events for this organization."
+  "ORG_NOT_MEMBER": "You don't have permission to create events for this organization.",
+  "MEDIA_PHASE_INVALID": "Invalid photo type.",
+  "MEDIA_AFTER_TOO_EARLY": "After photos can be added once the event has started.",
+  "SHOWCASE_INVALID": "The selected photo can't be used in the comparison."
 }

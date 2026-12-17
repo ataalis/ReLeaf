@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import leafBurst from '../utils/leafBurst';
 import api from '../services/api';
 import { MAP_DEFAULT_CENTER } from '../utils/constants';
-import { resolveMediaUrl } from '../utils/media';
+import { afterPhotosAllowed, getShowcasePair, toEventPhotos } from '../utils/beforeAfter';
 import { EventDetailsSkeleton } from '../components/ui/Skeleton';
 import { getApiErrorMessage } from '../components/event/EventForm';
 import Lightbox from '../components/event/Lightbox';
@@ -15,6 +15,7 @@ import EventInfo from '../components/event/EventInfo';
 import EventLocationMap from '../components/event/EventLocationMap';
 import EventMediaUpload from '../components/event/EventMediaUpload';
 import EventPhotoGrid from '../components/event/EventPhotoGrid';
+import BeforeAfterSection from '../components/event/BeforeAfterSection';
 import EventParticipants from '../components/event/EventParticipants';
 import EventTypeTag from '../components/ui/EventTypeTag';
 import StatusBadge from '../components/ui/StatusBadge';
@@ -54,9 +55,13 @@ const EventDetails = () => {
   const [isParticipant, setIsParticipant] = useState(false);
   const [isOrganizer, setIsOrganizer] = useState(false);
   const [mapPosition, setMapPosition] = useState(MAP_DEFAULT_CENTER);
-  const [galleryImages, setGalleryImages] = useState([]);
+  // Etkinlik fotoğrafları: { mediaId, url, phase: before|after|general, userId }
+  const [photos, setPhotos] = useState([]);
   const [activeImage, setActiveImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxImages, setLightboxImages] = useState([]);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
+  const galleryImages = photos.map((p) => p.url);
   const [participants, setParticipants] = useState([]);
   const [loadingParticipants, setLoadingParticipants] = useState(false);
 
@@ -85,7 +90,7 @@ const EventDetails = () => {
 
         try {
           const mediaResponse = await api.event.getEventMedia(id);
-          setGalleryImages((mediaResponse.data || []).map((item) => resolveMediaUrl(item.filePath)));
+          setPhotos(toEventPhotos(mediaResponse.data));
         } catch {
           // Medya alınamazsa varsayılan görsel gösterilir
         }
@@ -193,9 +198,41 @@ const EventDetails = () => {
     }
   };
 
-  const openLightbox = (index) => {
-    setActiveImage(index);
+  // Galeriden açılan fotoğraf, o an seçili sekmedeki fotoğraflar arasında gezilir
+  const openLightbox = (list, index) => {
+    setLightboxImages(list.map((p) => p.url));
+    setLightboxIndex(index);
     setLightboxOpen(true);
+  };
+
+  const handleChangePhase = async (photo, phase) => {
+    if (phase === photo.phase) return;
+    try {
+      await api.event.updateMediaPhase(id, photo.mediaId, phase);
+      setPhotos((prev) => prev.map((p) => (p.mediaId === photo.mediaId ? { ...p, phase } : p)));
+      // Türü değişen fotoğraf vitrindeyse backend onu vitrinden çıkarır; burada da aynısı yapılır
+      setEvent((prev) => ({
+        ...prev,
+        showcaseBeforeMediaId: prev.showcaseBeforeMediaId === photo.mediaId && phase !== 'before' ? null : prev.showcaseBeforeMediaId,
+        showcaseAfterMediaId: prev.showcaseAfterMediaId === photo.mediaId && phase !== 'after' ? null : prev.showcaseAfterMediaId,
+      }));
+      toast.success(t('beforeAfter.phaseUpdated'));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'beforeAfter.phaseFailed'));
+    }
+  };
+
+  const handleSetShowcase = async (photo) => {
+    const pair = getShowcasePair(event, photos);
+    const beforeId = photo.phase === 'before' ? photo.mediaId : pair.before?.mediaId ?? null;
+    const afterId = photo.phase === 'after' ? photo.mediaId : pair.after?.mediaId ?? null;
+    try {
+      await api.event.updateShowcase(id, beforeId, afterId);
+      setEvent((prev) => ({ ...prev, showcaseBeforeMediaId: beforeId, showcaseAfterMediaId: afterId }));
+      toast.success(t('beforeAfter.showcaseUpdated'));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'beforeAfter.showcaseFailed'));
+    }
   };
 
   if (loading) {
@@ -215,6 +252,8 @@ const EventDetails = () => {
   }
 
   const title = event.eventName || event.title;
+  const showcasePair = getShowcasePair(event, photos);
+  const canAfter = afterPhotosAllowed(event);
   const participantCount = participants.length || event.participantCount || event.participants?.length || 0;
 
   return (
@@ -239,6 +278,8 @@ const EventDetails = () => {
               title={title}
             />
           </div>
+
+          <BeforeAfterSection pair={showcasePair} canUpload={isOrganizer || isParticipant} />
 
           <section className="card p-5">
             <h2 className="text-title-md text-ink mb-3">{t('eventForm.description')}</h2>
@@ -269,11 +310,20 @@ const EventDetails = () => {
             <EventMediaUpload
               eventId={id}
               userId={currentUser?.userId}
-              onImageAdded={(url) => setGalleryImages((prev) => [...prev, url])}
+              afterAllowed={canAfter}
+              onImageAdded={(photo) => setPhotos((prev) => [...prev, photo])}
             />
           )}
 
-          <EventPhotoGrid images={galleryImages} onOpen={openLightbox} />
+          <EventPhotoGrid
+            photos={photos}
+            onOpen={openLightbox}
+            canManage={isOrganizer}
+            afterAllowed={canAfter}
+            showcase={showcasePair}
+            onChangePhase={handleChangePhase}
+            onSetShowcase={handleSetShowcase}
+          />
 
           <EventParticipants participants={participants} loading={loadingParticipants} />
         </div>
@@ -282,8 +332,8 @@ const EventDetails = () => {
       <Lightbox
         isOpen={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
-        images={galleryImages}
-        currentIndex={activeImage}
+        images={lightboxImages}
+        currentIndex={lightboxIndex}
       />
     </div>
   );

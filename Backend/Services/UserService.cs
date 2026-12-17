@@ -186,6 +186,16 @@ namespace reLeaf.Services
                     && _context.Media.Any(m => m.MediaId == u.ProfileMediaId && m.UserId == userId))
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.ProfileMediaId, (int?)null));
 
+            // Kullanıcının fotoğrafları etkinlik vitrinlerinden çıkarılır
+            await _context.Events
+                .Where(e => e.ShowcaseBeforeMediaId != null
+                    && _context.Media.Any(m => m.MediaId == e.ShowcaseBeforeMediaId && m.UserId == userId))
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.ShowcaseBeforeMediaId, (int?)null));
+            await _context.Events
+                .Where(e => e.ShowcaseAfterMediaId != null
+                    && _context.Media.Any(m => m.MediaId == e.ShowcaseAfterMediaId && m.UserId == userId))
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.ShowcaseAfterMediaId, (int?)null));
+
             // Kişisel verileri sil
             await _context.EventCommentReactions.Where(r => r.UserId == userId).ExecuteDeleteAsync();
             await _context.EventComments.Where(c => c.UserId == userId).ExecuteDeleteAsync();

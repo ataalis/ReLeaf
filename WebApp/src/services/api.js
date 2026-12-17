@@ -97,7 +97,14 @@ export const eventService = {
   getUserPoints: (userId) => apiClient.get(`/events/users/${userId}/points`),
   getCompletedEvents: () => apiClient.get('/events/completed'),
   completeEvent: (eventId) => apiClient.patch(`/events/${eventId}/complete`),
-  addMediaToEvent: (eventId, mediaId) => apiClient.post(`/events/${eventId}/media/${mediaId}`),
+  // phase: 'before' | 'after' | 'general' (önce/sonra etiketi); verilmezse fotoğrafın türü değişmez
+  addMediaToEvent: (eventId, mediaId, phase) =>
+    apiClient.post(`/events/${eventId}/media/${mediaId}`, null, { params: phase ? { phase } : undefined }),
+  updateMediaPhase: (eventId, mediaId, phase) =>
+    apiClient.patch(`/events/${eventId}/media/${mediaId}/phase`, { phase }),
+  // Organizatörün seçtiği önce/sonra vitrin çifti; null o tarafı temizler
+  updateShowcase: (eventId, beforeMediaId, afterMediaId) =>
+    apiClient.put(`/events/${eventId}/showcase`, { beforeMediaId, afterMediaId }),
   // Dosyayı doğrudan etkinliğe yükler (backend dosyayı kaydedip etkinliğe bağlar)
   uploadEventMedia: (eventId, file) => {
     const formData = new FormData();
