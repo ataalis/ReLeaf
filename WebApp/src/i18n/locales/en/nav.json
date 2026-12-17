@@ -1,0 +1,14 @@
+{
+  "home": "Home",
+  "events": "Events",
+  "news": "News",
+  "about": "About",
+  "myEvents": "My events",
+  "logoutShort": "Log out",
+  "logout": "Log out",
+  "login": "Log in",
+  "register": "Sign up",
+  "myProfile": "My profile",
+  "openMenu": "Open main menu",
+  "closeMenu": "Close menu"
+}

@@ -1,0 +1,20 @@
+{
+  "street": "Sokak",
+  "satellite": "Uydu",
+  "selectedLocation": "Seçilen konum",
+  "createHere": "Burada etkinlik oluştur",
+  "seeDetails": "Detayları gör",
+  "tapToUse": "Haritayı kullanmak için dokunun",
+  "lock": "Haritayı kilitle",
+  "clearSelection": "Seçimi temizle",
+  "addressNotFound": "Bu adres bulunamadı. Daha genel bir adres deneyin.",
+  "searchUnavailable": "Adres araması şu anda yapılamıyor.",
+  "searchPlaceholder": "Adres veya yer ara…",
+  "searchAddress": "Adres ara",
+  "search": "Ara",
+  "geoUnsupported": "Tarayıcınız konum bulmayı desteklemiyor.",
+  "geoDenied": "Konum izni verilmedi.",
+  "geoFailed": "Konumunuz bulunamadı.",
+  "myLocation": "Konumum",
+  "goToMyLocation": "Konumuma git"
+}

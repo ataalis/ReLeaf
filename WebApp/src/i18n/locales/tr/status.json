@@ -1,0 +1,12 @@
+{
+  "unknown": "Bilinmiyor",
+  "analysisPending": "Analiz bekliyor",
+  "analysisCompleted": "Analiz edildi",
+  "analysisFailed": "Analiz edilemedi",
+  "completed": "Tamamlandı",
+  "awaitingCompletion": "Tamamlanmayı bekliyor",
+  "upcoming": "Yaklaşıyor",
+  "participating": "Katılıyorsun",
+  "organizer": "Organizatör",
+  "noDate": "Tarih belirtilmemiş"
+}

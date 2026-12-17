@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { FiCamera } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
 import { DEFAULT_USER_IMAGE } from '../../utils/constants';
 import { resolveMediaUrl, fallbackImage } from '../../utils/media';
 
@@ -9,6 +10,7 @@ const avatarClass =
 // Profilin üstündeki koyu orman şeridi ve profil fotoğrafı.
 // Kendi profilinde avatarın köşesindeki düğmeyle fotoğraf değiştirilir.
 const ProfileAvatarBanner = ({ user, canEdit = false, uploading = false, onPhotoSelected }) => {
+  const { t } = useTranslation();
   const inputRef = useRef(null);
 
   const handleChange = (e) => {
@@ -42,8 +44,8 @@ const ProfileAvatarBanner = ({ user, canEdit = false, uploading = false, onPhoto
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
             className="absolute bottom-0 left-[6.5rem] sm:left-[8.5rem] translate-y-[150%] z-10 w-9 h-9 rounded-full bg-surface text-primary border border-line shadow flex items-center justify-center hover:bg-forest-50 disabled:opacity-60"
-            aria-label="Profil fotoğrafını değiştir"
-            title="Profil fotoğrafını değiştir"
+            aria-label={t('profile.changePhoto')}
+            title={t('profile.changePhoto')}
           >
             <FiCamera size={16} aria-hidden="true" />
           </button>

@@ -1,0 +1,26 @@
+{
+  "hero": {
+    "title": "Come together for nature and help it grow.",
+    "subtitle": "Discover events like tree planting and coast and park cleanups on the map. Earn points and badges as you take part, and make your impact visible.",
+    "join": "Join events"
+  },
+  "stats": {
+    "active": "Active events",
+    "volunteers": "Volunteer sign-ups",
+    "completed": "Completed events"
+  },
+  "pickLocationToast": "Choose the event location on the map.",
+  "map": {
+    "title": "Event map",
+    "hint": "Click an event to see its details, or click an empty spot to create a new event.",
+    "empty": "There are no active events on the map right now. Click anywhere on the map to create one."
+  },
+  "upcoming": {
+    "title": "Upcoming events",
+    "empty": "No upcoming events yet. Be the first to create one.",
+    "seeAllEvents": "See all events"
+  },
+  "news": {
+    "title": "News and articles"
+  }
+}

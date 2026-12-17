@@ -1,0 +1,67 @@
+{
+  "hero": {
+    "title": "Solving the waste problem with data, starting in Türkiye.",
+    "subtitle": "reLeaf is an environmental intelligence platform that brings citizens' photos, volunteers' work and cities' resources together on one map."
+  },
+  "who": {
+    "title": "Who are we?",
+    "text": "We noticed that most of the litter we see on streets, in parks and on beaches never gets recorded anywhere. reLeaf was born to make this invisible problem visible: every photo is a data point, every event a concrete step."
+  },
+  "goal": {
+    "title": "Our goal",
+    "text": "To map where pollution is and how dense it is so everyone can see it, to mobilize volunteers, and to help cities plan their collection services around real needs."
+  },
+  "numbers": {
+    "title": "reLeaf in numbers",
+    "failed": "We couldn't load the latest numbers right now."
+  },
+  "how": {
+    "title": "How does it work?",
+    "photo": {
+      "title": "Snap and pin it",
+      "text": "Take a photo of the litter you see; its location drops onto the map automatically."
+    },
+    "ai": {
+      "title": "Let AI analyze it",
+      "text": "Our model estimates how much of the waste in the photo is recyclable."
+    },
+    "action": {
+      "title": "Turn it into action",
+      "text": "Volunteers organize cleanups, and cities prioritize the areas that need it most."
+    }
+  },
+  "audiences": {
+    "title": "Who is it for?",
+    "volunteers": {
+      "title": "Volunteers",
+      "text": "Find cleanups, tree plantings and beach cleanups, join them or organize your own. Make your contribution visible with points and badges."
+    },
+    "citizens": {
+      "title": "Citizens",
+      "text": "Explore the pollution heat map built from shared photos, and rate how your city is doing."
+    },
+    "municipalities": {
+      "title": "Cities",
+      "text": "Spot polluted areas and send resources where they're needed most, with suggestions for collection frequency and routes."
+    }
+  },
+  "soon": "Coming soon",
+  "values": {
+    "title": "Our values",
+    "transparency": {
+      "title": "Transparency",
+      "text": "Pollution data lives on a map that anyone can see."
+    },
+    "data": {
+      "title": "Data-driven decisions",
+      "text": "We act on photos and measurements from the field, not guesses."
+    },
+    "community": {
+      "title": "Community",
+      "text": "Change starts when people who live in the same neighborhood come together."
+    }
+  },
+  "cta": {
+    "text": "Join an event near you, or start the first cleanup yourself."
+  }
+}

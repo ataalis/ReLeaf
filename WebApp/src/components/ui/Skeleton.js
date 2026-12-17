@@ -1,4 +1,5 @@
 import React from 'react';
+import i18n from '../../i18n';
 
 // Yükleme sırasında içeriğin yerini tutan parlayan gri kutu
 export const Skeleton = ({ className = '' }) => (
@@ -22,7 +23,7 @@ export const EventCardSkeleton = () => (
 );
 
 export const EventCardGridSkeleton = ({ count = 3 }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" role="status" aria-label="Etkinlikler yükleniyor">
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" role="status" aria-label={i18n.t('loading.events')}>
     {Array.from({ length: count }).map((_, i) => (
       <EventCardSkeleton key={i} />
     ))}
@@ -45,7 +46,7 @@ export const EventRowSkeleton = () => (
 
 // Etkinlik detay sayfasının iskeleti
 export const EventDetailsSkeleton = () => (
-  <div className="max-w-content mx-auto px-4 lg:px-6 py-8" role="status" aria-label="Etkinlik yükleniyor">
+  <div className="max-w-content mx-auto px-4 lg:px-6 py-8" role="status" aria-label={i18n.t('loading.event')}>
     <div className="flex gap-2 mb-3">
       <Skeleton className="h-5 w-28 rounded-full" />
       <Skeleton className="h-5 w-20 rounded-full" />
@@ -65,7 +66,7 @@ export const EventDetailsSkeleton = () => (
 
 // Profil sayfasının iskeleti
 export const ProfileSkeleton = () => (
-  <div className="max-w-content mx-auto px-4 lg:px-6 py-8" role="status" aria-label="Profil yükleniyor">
+  <div className="max-w-content mx-auto px-4 lg:px-6 py-8" role="status" aria-label={i18n.t('loading.profile')}>
     <Skeleton className="h-8 w-48 mb-6" />
     <div className="card overflow-hidden">
       <div className="relative h-48 bg-primary-soft">

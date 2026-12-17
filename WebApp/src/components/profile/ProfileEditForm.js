@@ -1,22 +1,25 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'input';
 
 const FIELDS = [
-  { name: 'name', label: 'Ad', type: 'text', required: true, maxLength: 50 },
-  { name: 'surname', label: 'Soyad', type: 'text', required: true, maxLength: 50 },
-  { name: 'email', label: 'E-posta', type: 'email', required: true, maxLength: 50 },
-  { name: 'city', label: 'Şehir', type: 'text', required: false, maxLength: 50 },
+  { name: 'name', labelKey: 'profileForm.name', type: 'text', required: true, maxLength: 50 },
+  { name: 'surname', labelKey: 'profileForm.surname', type: 'text', required: true, maxLength: 50 },
+  { name: 'email', labelKey: 'profileForm.email', type: 'email', required: true, maxLength: 50 },
+  { name: 'city', labelKey: 'profileForm.city', type: 'text', required: false, maxLength: 50 },
 ];
 
 // Ad, soyad, e-posta, şehir ve kısa tanıtım düzenleme formu
-const ProfileEditForm = ({ formData, onChange, onSubmit, onCancel }) => (
+const ProfileEditForm = ({ formData, onChange, onSubmit, onCancel }) => {
+  const { t } = useTranslation();
+  return (
   <form onSubmit={onSubmit} className="space-y-4">
-    {FIELDS.map(({ name, label, type, required, maxLength }) => (
+    {FIELDS.map(({ name, labelKey, type, required, maxLength }) => (
       <div key={name}>
         <label htmlFor={name} className="field-label">
-          {label}
+          {t(labelKey)}
         </label>
         <input
           type={type}
@@ -33,7 +36,7 @@ const ProfileEditForm = ({ formData, onChange, onSubmit, onCancel }) => (
 
     <div>
       <label htmlFor="bio" className="field-label">
-        Hakkımda
+        {t('profileForm.bio')}
       </label>
       <textarea
         id="bio"
@@ -43,7 +46,7 @@ const ProfileEditForm = ({ formData, onChange, onSubmit, onCancel }) => (
         value={formData.bio || ''}
         onChange={onChange}
         className={`${inputClass} h-auto py-2`}
-        placeholder="Kendini birkaç cümleyle tanıt"
+        placeholder={t('profileForm.bioPlaceholder')}
       />
       <p className="text-caption text-ink-muted mt-1 text-right tabular-nums">{(formData.bio || '').length}/300</p>
     </div>
@@ -54,16 +57,17 @@ const ProfileEditForm = ({ formData, onChange, onSubmit, onCancel }) => (
         onClick={onCancel}
         className="btn btn-secondary"
       >
-        Vazgeç
+        {t('common.cancel')}
       </button>
       <button
         type="submit"
         className="btn btn-primary"
       >
-        Değişiklikleri kaydet
+        {t('editEvent.submit')}
       </button>
     </div>
   </form>
-);
+  );
+};
 
 export default ProfileEditForm;

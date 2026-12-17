@@ -2,11 +2,13 @@ import React, { useEffect, useRef } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { toast } from 'react-hot-toast';
 import { FiUpload, FiX } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
 
 export const MAX_EVENT_PHOTOS = 5;
 
 // Etkinlik oluştururken seçilen fotoğraflar; yükleme etkinlik oluşturulduktan sonra yapılır
 const EventPhotoPicker = ({ photos, onChange }) => {
+  const { t } = useTranslation();
   const remaining = MAX_EVENT_PHOTOS - photos.length;
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -17,10 +19,10 @@ const EventPhotoPicker = ({ photos, onChange }) => {
     disabled: remaining <= 0,
     onDrop: (acceptedFiles, fileRejections) => {
       if (fileRejections.length > 0) {
-        toast.error('Bazı dosyalar eklenmedi. Yalnızca 5MB altındaki JPG, PNG veya GIF fotoğraflar eklenebilir.');
+        toast.error(t('media.someRejected'));
       }
       if (acceptedFiles.length > remaining) {
-        toast.error(`En fazla ${MAX_EVENT_PHOTOS} fotoğraf ekleyebilirsiniz.`);
+        toast.error(t('media.maxPhotos', { count: MAX_EVENT_PHOTOS }));
       }
       const added = acceptedFiles
         .slice(0, Math.max(remaining, 0))
@@ -42,18 +44,18 @@ const EventPhotoPicker = ({ photos, onChange }) => {
   return (
     <div>
       <span className="field-label">
-        Fotoğraflar <span className="text-ink-muted font-normal">(isteğe bağlı, en fazla {MAX_EVENT_PHOTOS})</span>
+        {t('media.photos')} <span className="text-ink-muted font-normal">{t('media.optionalMax', { count: MAX_EVENT_PHOTOS })}</span>
       </span>
 
       {photos.length > 0 && (
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 mb-3">
           {photos.map((photo, index) => (
             <div key={photo.preview} className="pop-in relative aspect-square rounded-lg overflow-hidden border border-line">
-              <img src={photo.preview} alt={`Seçilen fotoğraf ${index + 1}`} className="w-full h-full object-cover" />
+              <img src={photo.preview} alt={t('media.selectedPhoto', { n: index + 1 })} className="w-full h-full object-cover" />
               <button
                 type="button"
                 onClick={() => removePhoto(index)}
-                aria-label="Fotoğrafı kaldır"
+                aria-label={t('media.removePhoto')}
                 className="absolute top-1 right-1 w-7 h-7 rounded-full bg-surface-inverse/60 text-white flex items-center justify-center hover:bg-surface-inverse/80"
               >
                 <FiX size={14} />
@@ -73,9 +75,9 @@ const EventPhotoPicker = ({ photos, onChange }) => {
           <input {...getInputProps()} />
           <FiUpload className="dz-icon mx-auto h-8 w-8 text-forest-700" aria-hidden="true" />
           <p className="mt-2 text-label text-ink">
-            {isDragActive ? 'Fotoğrafları buraya bırakın' : 'Fotoğraf eklemek için tıklayın veya sürükleyin'}
+            {isDragActive ? t('media.dropHere') : t('media.clickOrDrag')}
           </p>
-          <p className="mt-1 text-caption text-ink-muted">PNG, JPG, GIF (her biri en fazla 5MB)</p>
+          <p className="mt-1 text-caption text-ink-muted">{t('media.formatsEach')}</p>
         </div>
       )}
     </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FiCalendar, FiMapPin, FiUser, FiUsers, FiAward, FiEdit2, FiCheckCircle, FiLogIn } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
 import StatusBadge from '../ui/StatusBadge';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import { formatEventDate, PARTICIPATING_STATUS } from '../../utils/status';
@@ -30,38 +31,39 @@ const EventInfo = ({
   onLeave,
   onComplete,
 }) => {
+  const { t } = useTranslation();
   const location = useLocation();
   const canAct = !event.isCompleted;
 
   return (
     <div className="card p-5">
       <div className="divide-y divide-line">
-        <InfoRow icon={FiCalendar} label="Tarih">
+        <InfoRow icon={FiCalendar} label={t('eventInfo.date')}>
           {formatEventDate(event.eventDate)}
         </InfoRow>
-        <InfoRow icon={FiMapPin} label="Konum">
-          {event.locationAddress || event.location || 'Belirtilmemiş'}
+        <InfoRow icon={FiMapPin} label={t('eventForm.location')}>
+          {event.locationAddress || event.location || t('eventInfo.notSpecified')}
         </InfoRow>
-        <InfoRow icon={FiUser} label="Organizatör">
+        <InfoRow icon={FiUser} label={t('status.organizer')}>
           {event.creator ? (
             <Link to={`/profile/${event.creator.userId}`} className="link">
               {event.creator.name} {event.creator.surname}
             </Link>
           ) : (
-            'Belirtilmemiş'
+            t('eventInfo.notSpecified')
           )}
         </InfoRow>
-        <InfoRow icon={FiUsers} label="Katılım">
-          <AnimatedNumber value={participantCount} /> katılımcı
+        <InfoRow icon={FiUsers} label={t('eventInfo.participation')}>
+          <AnimatedNumber value={participantCount} /> {t('eventInfo.participantsWord', { count: participantCount })}
           {event.maxParticipants ? (
             <span className="text-ink-muted">
               {' '}
-              / en fazla <span className="tabular-nums">{event.maxParticipants}</span> kişi
+              {t('eventInfo.maxParticipants', { count: event.maxParticipants })}
             </span>
           ) : null}
         </InfoRow>
-        <InfoRow icon={FiAward} label="Katılım puanı">
-          <span className="tabular-nums">100</span> puan
+        <InfoRow icon={FiAward} label={t('eventInfo.points')}>
+          {t('eventInfo.pointsValue', { count: 100 })}
         </InfoRow>
       </div>
 
@@ -69,7 +71,7 @@ const EventInfo = ({
         {!canAct && (
           <div className="alert alert-notice">
             <FiCheckCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-            Bu etkinlik tamamlandı. Katılımcılar puanlarını aldı.
+            {t('eventInfo.completedNotice')}
           </div>
         )}
 
@@ -77,12 +79,12 @@ const EventInfo = ({
           <>
             <Link to="/login" state={{ from: location }} className="btn btn-primary w-full">
               <FiLogIn size={20} aria-hidden="true" />
-              Katılmak için giriş yap
+              {t('eventInfo.loginToJoin')}
             </Link>
             <p className="text-body-sm text-ink-muted text-center">
-              Hesabın yok mu?{' '}
+              {t('eventInfo.noAccount')}{' '}
               <Link to="/register" state={{ from: location }} className="link">
-                Ücretsiz kayıt ol
+                {t('auth.login.registerFree')}
               </Link>
             </p>
           </>
@@ -90,7 +92,7 @@ const EventInfo = ({
 
         {canAct && currentUser && !isParticipant && (
           <button onClick={onJoin} disabled={joining} className="btn btn-primary w-full">
-            {joining ? 'Katılınıyor…' : 'Etkinliğe katıl'}
+            {joining ? t('eventInfo.joining') : t('eventInfo.join')}
           </button>
         )}
 
@@ -100,7 +102,7 @@ const EventInfo = ({
               <StatusBadge status={PARTICIPATING_STATUS} icon={FiCheckCircle} />
             </div>
             <button onClick={onLeave} disabled={joining} className="btn btn-secondary w-full">
-              {joining ? 'Ayrılınıyor…' : 'Etkinlikten ayrıl'}
+              {joining ? t('eventInfo.leaving') : t('eventInfo.leave')}
             </button>
           </>
         )}
@@ -109,12 +111,12 @@ const EventInfo = ({
           <>
             <button onClick={onComplete} disabled={completing} className="btn btn-secondary w-full">
               <FiCheckCircle size={20} aria-hidden="true" />
-              {completing ? 'Tamamlanıyor…' : 'Etkinliği tamamla ve puanları dağıt'}
+              {completing ? t('eventInfo.completing') : t('eventInfo.complete')}
             </button>
             {/* Yalnızca etkinliği oluşturan kişi görür; backend de aynı kuralı uygular */}
             <Link to={`/events/${event.eventId}/edit`} className="btn btn-ghost w-full">
               <FiEdit2 size={18} aria-hidden="true" />
-              Etkinliği düzenle
+              {t('editEvent.title')}
             </Link>
           </>
         )}

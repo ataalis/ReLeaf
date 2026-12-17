@@ -1,0 +1,9 @@
+{
+  "unnamed": "İsimsiz Kullanıcı",
+  "joinedOn": "{{date}} tarihinde katıldı",
+  "loading": "Katılımcılar yükleniyor",
+  "empty": "Henüz katılımcı yok. İlk katılan sen ol.",
+  "total_one": "Toplam {{count}} katılımcı",
+  "total_other": "Toplam {{count}} katılımcı",
+  "title": "Katılımcılar"
+}

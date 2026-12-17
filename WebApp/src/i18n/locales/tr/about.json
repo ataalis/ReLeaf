@@ -1,0 +1,67 @@
+{
+  "hero": {
+    "title": "Türkiye'nin çöp sorununu veriyle çözüyoruz.",
+    "subtitle": "reLeaf; vatandaşların fotoğraflarını, gönüllülerin emeğini ve belediyelerin imkânlarını aynı haritada buluşturan bir çevre istihbarat platformu."
+  },
+  "who": {
+    "title": "Biz kimiz?",
+    "text": "Sokakta, parkta ya da sahilde gördüğümüz çöpün çoğu zaman kimsenin kaydına girmediğini fark ettik. reLeaf bu görünmeyen sorunu görünür kılmak için doğdu: her fotoğraf bir veri noktası, her etkinlik somut bir adım."
+  },
+  "goal": {
+    "title": "Amacımız",
+    "text": "Kirliliğin nerede ve ne yoğunlukta olduğunu herkesin görebileceği bir haritaya dökmek, gönüllüleri harekete geçirmek ve belediyelerin toplama hizmetlerini ihtiyaca göre planlamasına yardım etmek."
+  },
+  "numbers": {
+    "title": "Rakamlarla reLeaf",
+    "failed": "Güncel rakamlar şu an yüklenemedi."
+  },
+  "how": {
+    "title": "Nasıl çalışır?",
+    "photo": {
+      "title": "Fotoğrafla ve işaretle",
+      "text": "Gördüğün çöp alanının fotoğrafını çek; konumu haritaya otomatik düşsün."
+    },
+    "ai": {
+      "title": "Yapay zeka analiz etsin",
+      "text": "Model, fotoğraftaki atığın ne kadarının geri dönüştürülebilir olduğunu tahmin eder."
+    },
+    "action": {
+      "title": "Harekete geçilsin",
+      "text": "Gönüllüler temizlik etkinliği düzenler, belediyeler sorunlu bölgeleri önceliklendirir."
+    }
+  },
+  "audiences": {
+    "title": "Kimin için?",
+    "volunteers": {
+      "title": "Gönüllüler",
+      "text": "Çevre temizliği, ağaç dikimi ve sahil temizliği etkinliklerini bul, katıl ya da kendin düzenle. Katkın puan ve rozetlerle görünür olsun."
+    },
+    "citizens": {
+      "title": "Vatandaşlar",
+      "text": "Paylaşılan fotoğraflarla oluşan kirlilik ısı haritasını incele, yaşadığın yerdeki belediyenin performansını değerlendir."
+    },
+    "municipalities": {
+      "title": "Belediyeler",
+      "text": "Kirlenen bölgeleri tespit et; toplama aracı sıklığı ve rota önerileriyle kaynaklarını en çok ihtiyaç olan yere yönlendir."
+    }
+  },
+  "soon": "Yakında",
+  "values": {
+    "title": "Değerlerimiz",
+    "transparency": {
+      "title": "Şeffaflık",
+      "text": "Kirlilik verisi herkesin görebileceği bir haritada durur."
+    },
+    "data": {
+      "title": "Veriyle karar",
+      "text": "Tahmin yerine sahadan gelen fotoğraf ve ölçümlerle hareket ederiz."
+    },
+    "community": {
+      "title": "Topluluk",
+      "text": "Değişim, aynı mahallede yaşayan insanların bir araya gelmesiyle başlar."
+    }
+  },
+  "cta": {
+    "text": "Yakınındaki bir etkinliğe katıl ya da ilk temizliği sen başlat."
+  }
+}

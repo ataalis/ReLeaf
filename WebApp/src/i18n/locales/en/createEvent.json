@@ -1,0 +1,10 @@
+{
+  "photosFailed_one": "{{count}} photo couldn't be uploaded. You can try again from the event page.",
+  "photosFailed_other": "{{count}} photos couldn't be uploaded. You can try again from the event page.",
+  "created": "Event created!",
+  "subtitle": "Tree planting, cleanups, park care… Take a step for nature.",
+  "submit": "Create event",
+  "submitting": "Creating…",
+  "cancelTitle": "Do you want to stop creating this event?",
+  "cancelMessage": "The information you entered won't be saved."
+}

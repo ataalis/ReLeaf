@@ -1,0 +1,8 @@
+{
+  "title": "Badge showcase",
+  "subtitle": "All badges this user has earned",
+  "new": "New",
+  "earnedOn": "Earned on {{date}}",
+  "empty": "No badges earned yet.",
+  "howTo": "Badges are earned by joining or organizing events."
+}

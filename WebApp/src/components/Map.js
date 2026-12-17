@@ -4,6 +4,7 @@ import MarkerClusterGroup from 'react-leaflet-cluster';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { MAP_TILES } from '../utils/constants';
 import { getEventIcon, isEventSoon, selectionIcon, createClusterIcon } from './map/mapIcons';
 import EventPopupCard from './map/EventPopupCard';
@@ -14,6 +15,7 @@ const isTouchDevice = L.Browser.mobile && L.Browser.touch;
 
 // Sokak / Uydu seçimi
 const MapTypeControl = ({ onMapTypeChange, currentType }) => {
+  const { t } = useTranslation();
   // Düğmelere tıklanınca harita bunu konum seçimi saymasın
   const ref = useRef(null);
   useEffect(() => {
@@ -27,8 +29,8 @@ const MapTypeControl = ({ onMapTypeChange, currentType }) => {
       <div ref={ref} className="leaflet-control">
         <div className="bg-surface rounded-xl shadow-raised p-1 flex">
           {[
-            { type: 'street', label: 'Sokak' },
-            { type: 'satellite', label: 'Uydu' },
+            { type: 'street', label: t('map.street') },
+            { type: 'satellite', label: t('map.satellite') },
           ].map(({ type, label }) => (
             <button
               key={type}
@@ -162,6 +164,7 @@ const ChangeView = ({ center, zoom, shouldUpdate }) => {
 
 // Seçilen konum: işaretçi ve otomatik açılan "Burada etkinlik oluştur" kartı
 const SelectionMarker = ({ location, onCreateEvent, onClear }) => {
+  const { t } = useTranslation();
   const markerRef = useRef(null);
 
   useEffect(() => {
@@ -176,7 +179,7 @@ const SelectionMarker = ({ location, onCreateEvent, onClear }) => {
     >
       <Popup closeButton={false} minWidth={200} autoPanPaddingTopLeft={[20, 70]}>
         <div className="text-center">
-          <h3 className="text-title-sm text-ink">Seçilen konum</h3>
+          <h3 className="text-title-sm text-ink">{t('map.selectedLocation')}</h3>
           {location.label && <p className="text-body-sm text-ink mt-1 line-clamp-2">{location.label}</p>}
           <p className="text-caption text-ink-muted mt-1 tabular-nums">
             {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
@@ -186,14 +189,14 @@ const SelectionMarker = ({ location, onCreateEvent, onClear }) => {
             onClick={onCreateEvent}
             className="btn btn-primary btn-sm mt-3 w-full"
           >
-            Burada etkinlik oluştur
+            {t('map.createHere')}
           </button>
           <button
             type="button"
             onClick={onClear}
             className="btn btn-ghost btn-sm mt-1 w-full"
           >
-            Vazgeç
+            {t('common.cancel')}
           </button>
         </div>
       </Popup>
@@ -209,6 +212,7 @@ const Map = ({
   onCreateEvent = null,
   autoCenter = false,
 }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [mapType, setMapType] = useState('street');
   const [selectedLocation, setSelectedLocation] = useState(null);
@@ -335,7 +339,7 @@ const Map = ({
                           onClick={() => navigate(`/events/${marker.eventId}`)}
                           className="btn btn-primary btn-sm mt-2"
                         >
-                          Detayları gör
+                          {t('map.seeDetails')}
                         </button>
                       )}
                     </div>
@@ -361,10 +365,10 @@ const Map = ({
           type="button"
           onClick={() => setTouchLocked(false)}
           className="absolute inset-0 z-[1000] flex items-end justify-center pb-6 bg-transparent"
-          aria-label="Haritayı kullanmak için dokunun"
+          aria-label={t('map.tapToUse')}
         >
           <span className="bg-surface-inverse/80 text-white text-label px-4 py-2 rounded-full shadow-raised">
-            Haritayı kullanmak için dokunun
+            {t('map.tapToUse')}
           </span>
         </button>
       )}
@@ -374,7 +378,7 @@ const Map = ({
           onClick={() => setTouchLocked(true)}
           className="btn btn-secondary btn-sm absolute bottom-3 left-3 z-[1000] shadow-raised"
         >
-          Haritayı kilitle
+          {t('map.lock')}
         </button>
       )}
 
@@ -385,7 +389,7 @@ const Map = ({
             onClick={handleClearSelection}
             className="btn btn-secondary btn-sm shadow-raised"
           >
-            Seçimi temizle
+            {t('map.clearSelection')}
           </button>
         </div>
       )}

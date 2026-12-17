@@ -1,0 +1,17 @@
+{
+  "notFoundOrLoggedOut": "Kullanıcı bulunamadı veya giriş yapılmadı.",
+  "loadFailed": "Kullanıcı bilgileri yüklenirken bir hata oluştu.",
+  "photoUpdated": "Profil fotoğrafın güncellendi.",
+  "photoFailed": "Profil fotoğrafı yüklenirken bir hata oluştu.",
+  "updated": "Profiliniz başarıyla güncellendi!",
+  "updateFailed": "Profil güncellenirken bir hata oluştu. Lütfen tekrar deneyin.",
+  "userProfile": "{{name}} Profili",
+  "breadcrumb": "Sayfa yolu",
+  "profile": "Profil",
+  "seeAllBadges": "Tüm rozetleri gör",
+  "moreBadges_one": "+{{count}} rozet daha",
+  "moreBadges_other": "+{{count}} rozet daha",
+  "seeBadges": "Rozetleri gör",
+  "edit": "Profili düzenle",
+  "changePhoto": "Profil fotoğrafını değiştir"
+}

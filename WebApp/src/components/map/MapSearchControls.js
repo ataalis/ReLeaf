@@ -3,6 +3,7 @@ import { CircleMarker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { toast } from 'react-hot-toast';
 import { FiCrosshair, FiSearch, FiX } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
 
 // OpenStreetMap'in ücretsiz adres arama servisi (saniyede en fazla 1 istek)
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
@@ -25,6 +26,7 @@ const useIsolatedControl = () => {
 
 // Adres arama kutusu: seçilen sonuca gider ve onPick ile konumu bildirir
 export const AddressSearch = ({ onPick }) => {
+  const { t, i18n } = useTranslation();
   const map = useMap();
   const ref = useIsolatedControl();
   const [query, setQuery] = useState('');
@@ -37,14 +39,14 @@ export const AddressSearch = ({ onPick }) => {
     if (q.length < 3) return;
     try {
       setSearching(true);
-      const params = new URLSearchParams({ format: 'json', q, limit: '5', 'accept-language': 'tr' });
+      const params = new URLSearchParams({ format: 'json', q, limit: '5', 'accept-language': i18n.resolvedLanguage || 'en' });
       const res = await fetch(`${NOMINATIM_URL}?${params}`);
       if (!res.ok) throw new Error();
       const data = await res.json();
       setResults(data);
-      if (data.length === 0) toast('Bu adres bulunamadı. Daha genel bir adres deneyin.', { icon: <FiSearch size={18} aria-hidden="true" /> });
+      if (data.length === 0) toast(t('map.addressNotFound'), { icon: <FiSearch size={18} aria-hidden="true" /> });
     } catch {
-      toast.error('Adres araması şu anda yapılamıyor.');
+      toast.error(t('map.searchUnavailable'));
     } finally {
       setSearching(false);
     }
@@ -75,14 +77,14 @@ export const AddressSearch = ({ onPick }) => {
               setQuery(e.target.value);
               if (!e.target.value) setResults([]);
             }}
-            placeholder="Adres veya yer ara…"
-            aria-label="Adres ara"
+            placeholder={t('map.searchPlaceholder')}
+            aria-label={t('map.searchAddress')}
             className="flex-1 min-w-0 h-11 px-3 text-body text-ink placeholder-ink-subtle focus:outline-none"
           />
           <button
             type="submit"
             disabled={searching}
-            aria-label="Ara"
+            aria-label={t('map.search')}
             className="w-11 flex items-center justify-center text-ink-muted hover:text-primary disabled:text-ink-subtle"
           >
             <FiSearch size={18} aria-hidden="true" />
@@ -103,7 +105,7 @@ export const AddressSearch = ({ onPick }) => {
             ))}
             <li className="flex justify-end border-t border-line">
               <button type="button" onClick={() => setResults([])} className="flex items-center gap-1 px-3 py-2 text-caption text-ink-muted hover:text-ink">
-                <FiX aria-hidden="true" /> Kapat
+                <FiX aria-hidden="true" /> {t('common.close')}
               </button>
             </li>
           </ul>
@@ -115,6 +117,7 @@ export const AddressSearch = ({ onPick }) => {
 
 // "Konumum" butonu: tarayıcıdan izin alıp haritayı kullanıcının konumuna götürür
 export const LocateButton = () => {
+  const { t } = useTranslation();
   const map = useMap();
   const ref = useIsolatedControl();
   const [position, setPosition] = useState(null);
@@ -122,7 +125,7 @@ export const LocateButton = () => {
 
   const locate = () => {
     if (!navigator.geolocation) {
-      toast.error('Tarayıcınız konum bulmayı desteklemiyor.');
+      toast.error(t('map.geoUnsupported'));
       return;
     }
     setLocating(true);
@@ -135,7 +138,7 @@ export const LocateButton = () => {
       },
       (err) => {
         setLocating(false);
-        toast.error(err.code === 1 ? 'Konum izni verilmedi.' : 'Konumunuz bulunamadı.');
+        toast.error(err.code === 1 ? t('map.geoDenied') : t('map.geoFailed'));
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -148,8 +151,8 @@ export const LocateButton = () => {
           <button
             type="button"
             onClick={locate}
-            title="Konumum"
-            aria-label="Konumuma git"
+            title={t('map.myLocation')}
+            aria-label={t('map.goToMyLocation')}
             className={`w-[34px] h-[34px] flex items-center justify-center bg-surface text-ink hover:text-primary ${
               locating ? 'animate-pulse' : ''
             }`}

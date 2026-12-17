@@ -1,0 +1,8 @@
+{
+  "pending": "Awaiting analysis",
+  "completed": "Analysis complete",
+  "failed": "Analysis failed",
+  "empty": "You haven't sent any observations yet.",
+  "howTo": "Take photos of pollution with the mobile app to add them to the map.",
+  "alt": "Pollution observation"
+}

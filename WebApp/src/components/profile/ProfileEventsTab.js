@@ -4,24 +4,26 @@ import { FiCalendar } from 'react-icons/fi';
 import StatusBadge from '../ui/StatusBadge';
 import { formatEventDate, ORGANIZER_STATUS } from '../../utils/status';
 import Sprout from '../ui/Sprout';
+import { useTranslation } from 'react-i18next';
 
 const FILTERS = [
-  { key: 'hepsi', label: 'Hepsi' },
-  { key: 'katildiklarim', label: 'Katıldıklarım' },
-  { key: 'duzenlediklerim', label: 'Düzenlediklerim' },
+  { key: 'hepsi', labelKey: 'profileEvents.all' },
+  { key: 'katildiklarim', labelKey: 'profileEvents.joined' },
+  { key: 'duzenlediklerim', labelKey: 'profileEvents.organized' },
 ];
 
 const isOrganizedBy = (event, userId) => event.isOrganizer || Number(event.createdBy) === Number(userId);
 
 // Kullanıcının katıldığı ve düzenlediği etkinlikler
 const ProfileEventsTab = ({ events, userId }) => {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState('hepsi');
 
   if (!events || events.length === 0) {
     return (
       <div className="text-center py-8">
         <Sprout className="w-20 h-20 mx-auto mb-2" />
-        <p className="text-body text-ink-muted">Henüz katılınan etkinlik yok.</p>
+        <p className="text-body text-ink-muted">{t('profileEvents.empty')}</p>
       </div>
     );
   }
@@ -34,8 +36,8 @@ const ProfileEventsTab = ({ events, userId }) => {
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Etkinlik filtresi">
-        {FILTERS.map(({ key, label }) => (
+      <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label={t('profileEvents.filter')}>
+        {FILTERS.map(({ key, labelKey }) => (
           <button
             key={key}
             type="button"
@@ -43,13 +45,13 @@ const ProfileEventsTab = ({ events, userId }) => {
             aria-pressed={filter === key}
             className={`btn btn-sm ${filter === key ? 'btn-primary' : 'btn-secondary'}`}
           >
-            {label}
+            {t(labelKey)}
           </button>
         ))}
       </div>
 
       {shown.length === 0 ? (
-        <p className="text-body text-ink-muted text-center py-8">Bu filtrede etkinlik yok.</p>
+        <p className="text-body text-ink-muted text-center py-8">{t('profileEvents.emptyFilter')}</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {shown.map((event) => (

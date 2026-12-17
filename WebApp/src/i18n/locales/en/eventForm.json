@@ -1,0 +1,12 @@
+{
+  "pickLocation": "Please choose the event location on the map.",
+  "saveFailed": "Something went wrong while saving the event.",
+  "title": "Event title",
+  "type": "Event type",
+  "address": "Address",
+  "addressPlaceholder": "e.g. Central Park, 5th Avenue",
+  "date": "Event date",
+  "time": "Event time",
+  "location": "Location",
+  "description": "Event description"
+}

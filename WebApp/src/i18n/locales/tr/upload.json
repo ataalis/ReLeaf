@@ -1,0 +1,13 @@
+{
+  "tooLarge": "Dosya 5MB'dan küçük olmalıdır.",
+  "invalidType": "Geçersiz dosya türü. Lütfen resim yükleyin.",
+  "userRequired": "Kullanıcı kimliği gereklidir",
+  "failed": "Yükleme başarısız oldu",
+  "network": "Sunucu bağlantı hatası, lütfen internet bağlantınızı kontrol edin",
+  "dropFile": "Dosyayı buraya bırakın",
+  "clickOrDrag": "Fotoğraf yüklemek için tıklayın veya sürükleyin",
+  "preview": "Önizleme",
+  "done": "Yüklendi",
+  "uploading": "Yükleniyor…",
+  "formats": "PNG, JPG, GIF (maksimum 5MB)"
+}

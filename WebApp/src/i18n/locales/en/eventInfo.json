@@ -1,0 +1,21 @@
+{
+  "date": "Date",
+  "notSpecified": "Not specified",
+  "participation": "Participation",
+  "participantsWord_one": "participant",
+  "participantsWord_other": "participants",
+  "maxParticipants_one": "/ up to {{count}} person",
+  "maxParticipants_other": "/ up to {{count}} people",
+  "points": "Participation points",
+  "pointsValue_one": "{{count}} point",
+  "pointsValue_other": "{{count}} points",
+  "completedNotice": "This event is completed. Participants have received their points.",
+  "loginToJoin": "Log in to join",
+  "noAccount": "Don't have an account?",
+  "joining": "Joining…",
+  "join": "Join event",
+  "leaving": "Leaving…",
+  "leave": "Leave event",
+  "completing": "Completing…",
+  "complete": "Complete event and award points"
+}

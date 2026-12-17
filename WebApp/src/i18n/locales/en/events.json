@@ -1,0 +1,15 @@
+{
+  "title": "Events",
+  "subtitle": "Browse volunteer events like tree planting and park and coast cleanups, and join the one that suits you.",
+  "tabs": {
+    "upcoming": "Upcoming",
+    "past": "Completed and past"
+  },
+  "statusTabs": "Event status",
+  "search": "Search events",
+  "searchPlaceholder": "Search by name or location",
+  "filterByType": "Filter by type",
+  "emptyFiltered": "No events match these filters.",
+  "emptyPast": "No completed events yet.",
+  "clearFilters": "Clear filters"
+}

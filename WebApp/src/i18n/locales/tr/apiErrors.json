@@ -1,0 +1,23 @@
+{
+  "generic": "Bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+  "sessionExpired": "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın.",
+  "invalidCredentials": "Geçersiz e-posta veya şifre.",
+  "credentialsRequired": "E-posta ve şifre gereklidir.",
+  "emailInUse": "Bu e-posta adresi zaten kullanılıyor.",
+  "passwordTooShort": "Şifre en az 8 karakter uzunluğunda olmalıdır.",
+  "allFieldsRequired": "Tüm alanların doldurulması zorunludur.",
+  "wrongCurrentPassword": "Mevcut şifre yanlış.",
+  "eventNotFound": "Etkinlik bulunamadı.",
+  "eventDateInPast": "Etkinlik tarihi geçmişte olamaz.",
+  "alreadyJoined": "Bu etkinliğe zaten katıldınız.",
+  "notJoined": "Bu etkinliğe katılmadınız.",
+  "eventCompleted": "Tamamlanmış bir etkinliğe katılamazsınız.",
+  "eventNotStarted": "Etkinlik henüz başlamadığı için tamamlanamaz.",
+  "concurrency": "Etkinlik başka bir kullanıcı tarafından değiştirilmiş olabilir. Lütfen sayfayı yenileyip tekrar deneyin.",
+  "fileTooLarge": "Dosya boyutu 5 MB'ı aşamaz.",
+  "notAnImage": "Dosya geçerli bir resim değil.",
+  "uploadFailed": "Dosya yüklenemedi.",
+  "invalidEventType": "Geçersiz etkinlik türü.",
+  "invalidCoordinates": "Konum koordinatları geçersiz.",
+  "userNotFound": "Kullanıcı bulunamadı."
+}

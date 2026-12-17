@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { FiMapPin, FiUsers, FiCheckCircle, FiPlus, FiArrowRight } from 'react-icons/fi';
 import api from '../services/api';
 import Map from '../components/Map';
@@ -39,6 +40,7 @@ const StatCard = ({ icon: Icon, value, loading, label }) => {
 };
 
 const Hero = ({ stats, loading, onExplore, onCreate }) => {
+  const { t } = useTranslation();
   const sceneRef = useRef(null);
   useHeroMotion(sceneRef);
 
@@ -54,11 +56,10 @@ const Hero = ({ stats, loading, onExplore, onCreate }) => {
     <div className="relative max-w-content mx-auto px-4 lg:px-6 py-14 md:py-20">
       <div className="max-w-2xl">
         <h1 className="text-[34px] md:text-[44px] font-bold leading-[1.1] tracking-[-0.02em] text-white">
-          Doğa için bir araya gel, birlikte yeşert.
+          {t('home.hero.title')}
         </h1>
         <p className="mt-4 text-[17px] leading-relaxed text-forest-100 max-w-xl">
-          Ağaç dikme, kıyı ve park temizliği gibi etkinlikleri haritada keşfet. Katıldıkça puan ve rozet
-          kazan, çevreye katkını görünür kıl.
+          {t('home.hero.subtitle')}
         </p>
         <div className="mt-8 flex flex-col sm:flex-row gap-3">
           <button
@@ -66,7 +67,7 @@ const Hero = ({ stats, loading, onExplore, onCreate }) => {
             onClick={onExplore}
             className="btn bg-white text-primary hover:bg-forest-50"
           >
-            Etkinliklere katıl
+            {t('home.hero.join')}
           </button>
           <button
             type="button"
@@ -74,15 +75,15 @@ const Hero = ({ stats, loading, onExplore, onCreate }) => {
             className="btn text-white ring-1 ring-inset ring-white/40 hover:bg-white/10"
           >
             <FiPlus size={20} aria-hidden="true" />
-            Etkinlik oluştur
+            {t('common.createEvent')}
           </button>
         </div>
       </div>
 
       <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl xl:max-w-lg">
-        <StatCard icon={FiMapPin} value={stats.activeEvents} loading={loading} label="Aktif etkinlik" />
-        <StatCard icon={FiUsers} value={stats.volunteers} loading={loading} label="Gönüllü katılımı" />
-        <StatCard icon={FiCheckCircle} value={stats.completedEvents} loading={loading} label="Tamamlanan etkinlik" />
+        <StatCard icon={FiMapPin} value={stats.activeEvents} loading={loading} label={t('home.stats.active')} />
+        <StatCard icon={FiUsers} value={stats.volunteers} loading={loading} label={t('home.stats.volunteers')} />
+        <StatCard icon={FiCheckCircle} value={stats.completedEvents} loading={loading} label={t('home.stats.completed')} />
       </div>
     </div>
     <HeroCurve className="absolute bottom-0 left-0 w-full h-6 md:h-10 text-canvas pointer-events-none" />
@@ -91,6 +92,7 @@ const Hero = ({ stats, loading, onExplore, onCreate }) => {
 };
 
 const Home = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const mapSectionRef = useRef(null);
@@ -117,17 +119,17 @@ const Home = () => {
               .filter((event) => !event.isCompleted && event.latitude && event.longitude)
               .map((event) => ({
                 position: [parseFloat(event.latitude), parseFloat(event.longitude)],
-                popupContent: event.title || 'İsimsiz Etkinlik',
+                popupContent: event.title || t('common.untitledEvent'),
                 eventId: event.eventId,
                 event,
               }))
           );
         } else {
-          setError('Etkinlik verisi beklenmeyen bir formatta. Lütfen daha sonra tekrar deneyin.');
+          setError('errors.unexpectedFormat');
         }
       } catch (err) {
         if (!isMounted) return;
-        setError('Etkinlikler yüklenirken bir hata oluştu. Lütfen daha sonra tekrar deneyin.');
+        setError('errors.eventsLoad');
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -137,6 +139,7 @@ const Home = () => {
     return () => {
       isMounted = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Ana sayfada yalnızca en yakın tarihli 3 yaklaşan etkinlik gösterilir; harita ve sayaçlar tüm veriyi kullanır
@@ -165,7 +168,7 @@ const Home = () => {
       return;
     }
     scrollToMap();
-    toast('Etkinliğin yapılacağı yeri haritada seçin.', {
+    toast(t('home.pickLocationToast'), {
       icon: <FiMapPin size={18} className="text-warning-accent" aria-hidden="true" />,
     });
   };
@@ -187,10 +190,9 @@ const Home = () => {
         <section id="etkinlik-haritasi" ref={mapSectionRef} className="mb-12 scroll-mt-20">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-4">
             <div>
-              <h2 className="text-title-md text-ink">Etkinlik haritası</h2>
+              <h2 className="text-title-md text-ink">{t('home.map.title')}</h2>
               <p className="text-ink-muted text-body-sm mt-1">
-                Bir etkinliğe tıklayarak ayrıntıları görün ya da boş bir noktaya tıklayarak yeni etkinlik
-                oluşturun.
+                {t('home.map.hint')}
               </p>
             </div>
           </div>
@@ -208,7 +210,7 @@ const Home = () => {
             </div>
             {mapMarkers.length === 0 && !loading && (
               <div className="px-4 py-3 bg-notice border-t border-line text-ink text-body-sm">
-                Haritada şu an aktif etkinlik yok. Yeni bir etkinlik oluşturmak için haritada bir noktaya tıkla.
+                {t('home.map.empty')}
               </div>
             )}
           </div>
@@ -216,10 +218,10 @@ const Home = () => {
 
         <section>
           <div className="flex items-end justify-between gap-3 mb-4">
-            <h2 className="text-title-md text-ink">Yaklaşan etkinlikler</h2>
+            <h2 className="text-title-md text-ink">{t('home.upcoming.title')}</h2>
             {!loading && !error && events.length > 0 && (
               <Link to="/etkinlikler" className="btn btn-ghost btn-sm -mr-3 hidden sm:inline-flex">
-                Tümünü gör <span className="tabular-nums text-ink-muted">({events.length})</span>
+                {t('common.seeAll')} <span className="tabular-nums text-ink-muted">({events.length})</span>
                 <FiArrowRight size={16} aria-hidden="true" />
               </Link>
             )}
@@ -228,16 +230,16 @@ const Home = () => {
           {loading ? (
             <EventCardGridSkeleton count={3} />
           ) : error ? (
-            <div className="alert alert-danger">{error}</div>
+            <div className="alert alert-danger">{t(error)}</div>
           ) : upcomingPreview.length === 0 ? (
             <div className="card p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="flex items-center gap-4">
                 <Sprout className="w-16 h-16 shrink-0" />
-                <p className="text-body text-ink">Yakında etkinlik yok. İlk etkinliği sen oluştur.</p>
+                <p className="text-body text-ink">{t('home.upcoming.empty')}</p>
               </div>
               <button type="button" onClick={handleCreateFromHero} className="btn btn-secondary">
                 <FiPlus size={20} aria-hidden="true" />
-                Etkinlik oluştur
+                {t('common.createEvent')}
               </button>
             </div>
           ) : (
@@ -259,7 +261,7 @@ const Home = () => {
           {/* Telefonda başlık dar; bağlantı listenin altında tam genişlik buton olarak durur */}
           {!loading && !error && events.length > 0 && (
             <Link to="/etkinlikler" className="btn btn-secondary w-full mt-4 sm:hidden">
-              Tüm etkinlikleri gör <span className="tabular-nums">({events.length})</span>
+              {t('home.upcoming.seeAllEvents')} <span className="tabular-nums">({events.length})</span>
               <FiArrowRight size={18} aria-hidden="true" />
             </Link>
           )}
@@ -268,10 +270,10 @@ const Home = () => {
         <section className="mt-12" aria-labelledby="haberler-baslik">
           <div className="flex items-end justify-between gap-3 mb-4">
             <h2 id="haberler-baslik" className="text-title-md text-ink">
-              Haberler ve yazılar
+              {t('home.news.title')}
             </h2>
             <Link to="/blog" className="btn btn-ghost btn-sm -mr-3">
-              Tümünü gör
+              {t('common.seeAll')}
               <FiArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>

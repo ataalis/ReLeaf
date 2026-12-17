@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MAP_TILES, MAP_DEFAULT_CENTER } from '../../utils/constants';
@@ -17,6 +18,7 @@ const ClickHandler = ({ onChange }) => {
 
 // Formun içindeki küçük harita: tıklanan nokta etkinlik konumu olur
 const LocationPicker = ({ value, onChange }) => {
+  const { t } = useTranslation();
   const hasValue = value && value.latitude != null && value.longitude != null;
   const center = hasValue ? [value.latitude, value.longitude] : MAP_DEFAULT_CENTER;
 
@@ -31,8 +33,8 @@ const LocationPicker = ({ value, onChange }) => {
       </div>
       <p className="mt-2 text-body-sm text-ink-muted">
         {hasValue
-          ? `Seçilen konum: ${Number(value.latitude).toFixed(5)}, ${Number(value.longitude).toFixed(5)} — değiştirmek için haritada başka bir yere tıklayın.`
-          : 'Etkinliğin yapılacağı yeri haritaya tıklayarak seçin.'}
+          ? t('locationPicker.selected', { coords: `${Number(value.latitude).toFixed(5)}, ${Number(value.longitude).toFixed(5)}` })
+          : t('locationPicker.hint')}
       </p>
     </div>
   );

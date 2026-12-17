@@ -1,0 +1,17 @@
+{
+  "categories": {
+    "haber": "Haber",
+    "rehber": "Rehber",
+    "etkinlik-raporu": "Etkinlik Raporu"
+  },
+  "subtitle": "reLeaf'ten haberler, atık ve geri dönüşüm üzerine rehberler, gönüllü etkinliklerinden raporlar.",
+  "filterByCategory": "Kategoriye göre filtrele",
+  "emptyCategory": "Bu kategoride henüz yazı yok.",
+  "showAll": "Tüm yazıları göster",
+  "relatedEvents": "İlgili etkinlikler",
+  "notFound": "Yazı bulunamadı. Bağlantı hatalı olabilir ya da yazı kaldırılmış olabilir.",
+  "allPosts": "Tüm yazılar",
+  "readingTime_one": "{{count}} dk okuma",
+  "readingTime_other": "{{count}} dk okuma",
+  "otherPosts": "Diğer yazılar"
+}

@@ -1,0 +1,14 @@
+{
+  "names": {
+    "seed": "Seed",
+    "sprout": "Sprout",
+    "sapling": "Sapling",
+    "tree": "Tree",
+    "forest": "Forest",
+    "guardian": "Forest guardian"
+  },
+  "progress": "Progress to the next level",
+  "next_one": "<strong>{{name}}</strong> in {{count}} point",
+  "next_other": "<strong>{{name}}</strong> in {{count}} points",
+  "max": "You've reached the highest level."
+}

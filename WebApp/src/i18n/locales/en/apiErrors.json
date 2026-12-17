@@ -1,0 +1,23 @@
+{
+  "generic": "Something went wrong. Please try again later.",
+  "sessionExpired": "We couldn't verify your account. Please log in again.",
+  "invalidCredentials": "Invalid email or password.",
+  "credentialsRequired": "Email and password are required.",
+  "emailInUse": "This email address is already in use.",
+  "passwordTooShort": "Password must be at least 8 characters long.",
+  "allFieldsRequired": "All fields are required.",
+  "wrongCurrentPassword": "Your current password is incorrect.",
+  "eventNotFound": "Event not found.",
+  "eventDateInPast": "The event date can't be in the past.",
+  "alreadyJoined": "You've already joined this event.",
+  "notJoined": "You haven't joined this event.",
+  "eventCompleted": "You can't join an event that's already completed.",
+  "eventNotStarted": "The event can't be completed before it starts.",
+  "concurrency": "Someone else may have changed this event. Please refresh the page and try again.",
+  "fileTooLarge": "File size can't exceed 5 MB.",
+  "notAnImage": "The file isn't a valid image.",
+  "uploadFailed": "The file couldn't be uploaded.",
+  "invalidEventType": "Invalid event type.",
+  "invalidCoordinates": "The location coordinates are invalid.",
+  "userNotFound": "User not found."
+}

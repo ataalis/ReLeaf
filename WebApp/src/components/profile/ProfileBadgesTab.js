@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatShortDate } from '../../utils/status';
 import { FiAward } from 'react-icons/fi';
 import leafBurst from '../../utils/leafBurst';
 import Sprout from '../ui/Sprout';
@@ -18,6 +20,7 @@ const badgeKey = (badge, index) => badge.badgeId ?? badge.id ?? badge.badgeName 
 // Kullanıcının kazandığı rozetler. Kartlar sırayla dönerek açılır.
 // Kendi profilinde daha önce görmediğin rozetler parlar ve yaprak saçar.
 const ProfileBadgesTab = ({ badges = [], ownerId, isCurrentUser = false }) => {
+  const { t } = useTranslation();
   const gridRef = useRef(null);
 
   // Yeni rozetler bu açılışta hesaplanır, sonra "görüldü" olarak kaydedilir
@@ -46,8 +49,8 @@ const ProfileBadgesTab = ({ badges = [], ownerId, isCurrentUser = false }) => {
         <div className="w-20 h-20 rounded-full bg-primary-soft flex items-center justify-center mx-auto mb-4">
           <FiAward className="text-primary w-8 h-8" aria-hidden="true" />
         </div>
-        <h3 className="text-title-md text-ink">Rozet vitrini</h3>
-        <p className="text-body text-ink-muted mt-2">Kullanıcının kazandığı tüm rozetler</p>
+        <h3 className="text-title-md text-ink">{t('badges.title')}</h3>
+        <p className="text-body text-ink-muted mt-2">{t('badges.subtitle')}</p>
       </div>
 
       {badges.length > 0 ? (
@@ -64,7 +67,7 @@ const ProfileBadgesTab = ({ badges = [], ownerId, isCurrentUser = false }) => {
                 style={{ animationDelay: `${Math.min(index, 8) * 90}ms` }}
               >
                 {isNew && (
-                  <span className="badge absolute top-2 right-2 bg-warning-bg text-warning">Yeni</span>
+                  <span className="badge absolute top-2 right-2 bg-warning-bg text-warning">{t('badges.new')}</span>
                 )}
                 <div className="badge-medal w-16 h-16 rounded-full bg-forest-50 text-forest-700 mb-3 flex items-center justify-center">
                   <FiAward size={28} aria-hidden="true" />
@@ -73,7 +76,7 @@ const ProfileBadgesTab = ({ badges = [], ownerId, isCurrentUser = false }) => {
                 {description && <p className="text-body-sm text-ink-muted text-center mt-2">{description}</p>}
                 {badge.earnedAt && (
                   <span className="badge mt-3 bg-success-bg text-success">
-                    {new Date(badge.earnedAt).toLocaleDateString('tr-TR')} tarihinde kazanıldı
+                    {t('badges.earnedOn', { date: formatShortDate(badge.earnedAt) })}
                   </span>
                 )}
               </div>
@@ -83,8 +86,8 @@ const ProfileBadgesTab = ({ badges = [], ownerId, isCurrentUser = false }) => {
       ) : (
         <div className="text-center py-10 bg-forest-50 rounded-2xl">
           <Sprout className="w-20 h-20 mx-auto mb-2" />
-          <p className="text-body text-ink mb-2">Henüz rozet kazanılmamış.</p>
-          <p className="text-body-sm text-ink-muted">Etkinliklere katılarak veya etkinlik düzenleyerek rozet kazanılır.</p>
+          <p className="text-body text-ink mb-2">{t('badges.empty')}</p>
+          <p className="text-body-sm text-ink-muted">{t('badges.howTo')}</p>
         </div>
       )}
     </div>

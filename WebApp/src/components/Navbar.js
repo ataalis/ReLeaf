@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FiMenu, FiX, FiLogOut } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from './ui/LanguageSwitcher';
 import api from '../services/api';
 import Logo from './ui/Logo';
 import { resolveMediaUrl } from '../utils/media';
 
 const Navbar = () => {
+  const { t } = useTranslation();
   const location = useLocation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
@@ -69,11 +72,11 @@ const Navbar = () => {
   };
 
   const navItems = [
-    { to: '/', label: 'Ana Sayfa' },
-    { to: '/etkinlikler', label: 'Etkinlikler' },
-    { to: '/blog', label: 'Haberler' },
-    { to: '/hakkimizda', label: 'Hakkımızda' },
-    ...(isAuthenticated ? [{ to: '/dashboard', label: 'Etkinliklerim' }] : []),
+    { to: '/', label: t('nav.home') },
+    { to: '/etkinlikler', label: t('nav.events') },
+    { to: '/blog', label: t('nav.news') },
+    { to: '/hakkimizda', label: t('nav.about') },
+    ...(isAuthenticated ? [{ to: '/dashboard', label: t('nav.myEvents') }] : []),
   ];
 
   const isActive = (to) => (to === '/' ? location.pathname === '/' : location.pathname.startsWith(to));
@@ -87,7 +90,7 @@ const Navbar = () => {
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [location.pathname, isAuthenticated]);
+  }, [location.pathname, isAuthenticated, t]);
 
   // Girişte profileImageUrl, profil sayfasında profileImage gelir; varsayılan görselde baş harfler gösterilir
   const photoPath = user?.profilePicture || user?.profileImage || user?.profileImageUrl;
@@ -144,7 +147,8 @@ const Navbar = () => {
             </div>
           </div>
 
-          <div className="hidden sm:flex sm:items-center">
+          <div className="hidden sm:flex sm:items-center sm:gap-2">
+            <LanguageSwitcher />
             {isAuthenticated ? (
               <div className="flex items-center gap-2">
                 <Link
@@ -152,31 +156,32 @@ const Navbar = () => {
                   className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-label text-ink hover:bg-forest-50 hover:text-primary"
                 >
                   <Avatar size="w-8 h-8" />
-                  <span>{user?.name || 'Kullanıcı'}</span>
+                  <span>{user?.name || t('common.user')}</span>
                 </Link>
                 <button onClick={handleLogout} className="btn btn-ghost btn-sm text-ink-muted">
                   <FiLogOut size={16} aria-hidden="true" />
-                  Çıkış
+                  {t('nav.logoutShort')}
                 </button>
               </div>
             ) : (
               <div className="flex items-center gap-2">
                 <Link to="/login" className="btn btn-ghost btn-sm">
-                  Giriş Yap
+                  {t('nav.login')}
                 </Link>
                 <Link to="/register" className="btn btn-primary btn-sm">
-                  Kayıt Ol
+                  {t('nav.register')}
                 </Link>
               </div>
             )}
           </div>
 
-          <div className="flex items-center sm:hidden">
+          <div className="flex items-center gap-1 sm:hidden">
+            <LanguageSwitcher />
             <button
               onClick={toggleMobileMenu}
               className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-ink hover:text-primary hover:bg-forest-50"
               aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Menüyü kapat' : 'Ana menüyü aç'}
+              aria-label={mobileMenuOpen ? t('nav.closeMenu') : t('nav.openMenu')}
             >
               {mobileMenuOpen ? <FiX size={24} aria-hidden="true" /> : <FiMenu size={24} aria-hidden="true" />}
             </button>
@@ -219,21 +224,21 @@ const Navbar = () => {
               </div>
               <div className="space-y-1">
                 <Link to={`/profile/${user?.userId}`} onClick={closeMobileMenu} className="nav-link block text-body">
-                  Profilim
+                  {t('nav.myProfile')}
                 </Link>
                 <button onClick={handleLogout} className="btn btn-danger-ghost w-full justify-start px-3">
                   <FiLogOut size={18} aria-hidden="true" />
-                  Çıkış Yap
+                  {t('nav.logout')}
                 </button>
               </div>
             </div>
           ) : (
             <div className="px-4 space-y-2">
               <Link to="/login" onClick={closeMobileMenu} className="btn btn-secondary w-full">
-                Giriş Yap
+                {t('nav.login')}
               </Link>
               <Link to="/register" onClick={closeMobileMenu} className="btn btn-primary w-full">
-                Kayıt Ol
+                {t('nav.register')}
               </Link>
             </div>
           )}

@@ -1,11 +1,13 @@
 import React from 'react';
 import { FiCalendar, FiMapPin, FiUsers } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
 import EventTypeTag from '../ui/EventTypeTag';
 import { formatEventDate } from '../../utils/status';
 import { resolveMediaUrl } from '../../utils/media';
 
 // Haritada bir etkinliğe tıklanınca açılan kart
 const EventPopupCard = ({ event, onDetails }) => {
+  const { t } = useTranslation();
   const cover = resolveMediaUrl(event.mediaList?.[0]?.filePath);
   const participantCount = event.participants?.length ?? event.participantCount ?? 0;
 
@@ -23,7 +25,7 @@ const EventPopupCard = ({ event, onDetails }) => {
       )}
       <div className="p-1 pt-3">
         <EventTypeTag type={event.eventType} />
-        <h3 className="mt-1.5 text-title-sm text-ink">{event.title || 'İsimsiz etkinlik'}</h3>
+        <h3 className="mt-1.5 text-title-sm text-ink">{event.title || t('common.untitledEvent')}</h3>
         <ul className="mt-2 space-y-1 text-caption text-ink-muted">
           <li className="flex items-center gap-1.5">
             <FiCalendar size={14} className="shrink-0" aria-hidden="true" />
@@ -37,7 +39,7 @@ const EventPopupCard = ({ event, onDetails }) => {
           )}
           <li className="flex items-center gap-1.5">
             <FiUsers size={14} className="shrink-0" aria-hidden="true" />
-            <span className="tabular-nums">{participantCount}</span> katılımcı
+            {t('common.participantCount', { count: participantCount })}
           </li>
         </ul>
         {event.description && <p className="mt-2 text-body-sm text-ink line-clamp-2">{event.description}</p>}
@@ -46,7 +48,7 @@ const EventPopupCard = ({ event, onDetails }) => {
           onClick={onDetails}
           className="btn btn-primary btn-sm mt-3 w-full"
         >
-          Detayları gör
+          {t('map.seeDetails')}
         </button>
       </div>
     </div>

@@ -6,6 +6,7 @@ import StatusBadge from './StatusBadge';
 import { formatEventDate } from '../../utils/status';
 import { getEventType } from '../../utils/constants';
 import Illustration from '../illustrations/Illustration';
+import { useTranslation } from 'react-i18next';
 
 // Fotoğrafı olmayan etkinlikler için türe özel illüstrasyon kapakları.
 // Henüz yalnızca ağaçlandırma çizimi var; diğer türler ikonla devam eder.
@@ -21,7 +22,8 @@ const MetaRow = ({ icon: Icon, children }) => (
 // event-card (DESIGN.md): kapak, tür etiketi, başlık, meta satırları, varsa durum.
 // Kartın tamamı etkinlik detayına giden bir bağlantıdır.
 const EventCard = ({ event, participantCount = 0, status }) => {
-  const title = event.eventName || event.title || 'İsimsiz etkinlik';
+  const { t } = useTranslation();
+  const title = event.eventName || event.title || t('common.untitledEvent');
   const TypeIcon = getEventTypeIcon(event.eventType);
   const location = event.locationAddress || event.location;
 
@@ -60,7 +62,7 @@ const EventCard = ({ event, participantCount = 0, status }) => {
           <MetaRow icon={FiCalendar}>{formatEventDate(event.eventDate)}</MetaRow>
           {location && <MetaRow icon={FiMapPin}>{location}</MetaRow>}
           <MetaRow icon={FiUsers}>
-            <span className="tabular-nums">{participantCount}</span> katılımcı
+            {t('common.participantCount', { count: participantCount })}
           </MetaRow>
         </div>
         {status && (

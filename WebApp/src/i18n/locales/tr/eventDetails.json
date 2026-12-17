@@ -1,0 +1,11 @@
+{
+  "loadFailed": "Etkinlik detayları yüklenirken bir hata oluştu.",
+  "joined": "Etkinliğe başarıyla katıldınız! Profil sayfanızda görüntülenecektir.",
+  "joinFailed": "Etkinliğe katılırken bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+  "left": "Etkinlikten ayrıldınız. Etkinlik artık profil sayfanızda görüntülenmeyecektir.",
+  "leaveFailed": "Etkinlikten ayrılırken bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+  "completed": "Etkinlik tamamlandı.",
+  "completeFailed": "Etkinlik tamamlanırken bir hata oluştu.",
+  "notFound": "Etkinlik bulunamadı. Bağlantı hatalı olabilir ya da etkinlik silinmiş olabilir.",
+  "noDescription": "Açıklama eklenmemiş."
+}

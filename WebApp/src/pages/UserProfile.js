@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
+import { apiErrorMessage } from '../utils/apiError';
 import { userService, mediaService, authService, eventService, badgeService, observationService } from '../services/api';
 import { DEFAULT_USER_IMAGE } from '../utils/constants';
 import { ProfileSkeleton } from '../components/ui/Skeleton';
@@ -17,6 +19,7 @@ import LevelProgress from '../components/profile/LevelProgress';
 import { FiArrowLeft, FiAward, FiEdit2, FiMapPin } from 'react-icons/fi';
 
 const UserProfile = () => {
+  const { t } = useTranslation();
   const { userId: urlUserId } = useParams();
   const currentAuthUser = authService.getCurrentUser();
 
@@ -39,7 +42,7 @@ const UserProfile = () => {
 
   useEffect(() => {
     if (!userId) {
-      setError('Kullanıcı bulunamadı veya giriş yapılmadı.');
+      setError('profile.notFoundOrLoggedOut');
       setLoading(false);
       return;
     }
@@ -62,8 +65,8 @@ const UserProfile = () => {
             city: userData.city || '',
           });
         } catch {
-          setError('Kullanıcı bilgileri yüklenirken bir hata oluştu.');
-          setUser({ name: 'Kullanıcı', surname: 'Bulunamadı', profileImage: DEFAULT_USER_IMAGE });
+          setError('profile.loadFailed');
+          setUser({ name: '', surname: '', profileImage: DEFAULT_USER_IMAGE });
         }
 
         try {
@@ -115,7 +118,7 @@ const UserProfile = () => {
           setUserPoints(0);
         }
       } catch {
-        setError('Kullanıcı bilgileri yüklenirken bir hata oluştu.');
+        setError('profile.loadFailed');
       } finally {
         setLoading(false);
       }
@@ -131,7 +134,7 @@ const UserProfile = () => {
 
   const handlePhotoSelected = async (file) => {
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Dosya boyutu 5MB'ı aşamaz.");
+      toast.error(t('apiErrors.fileTooLarge'));
       return;
     }
     setUploadingPhoto(true);
@@ -140,9 +143,9 @@ const UserProfile = () => {
       const profileImage = response.data.filePath;
       setUser((prev) => ({ ...prev, profileImage }));
       authService.updateCurrentUser({ profileImage });
-      toast.success('Profil fotoğrafın güncellendi.');
+      toast.success(t('profile.photoUpdated'));
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Profil fotoğrafı yüklenirken bir hata oluştu.');
+      toast.error(apiErrorMessage(err, 'profile.photoFailed'));
     } finally {
       setUploadingPhoto(false);
     }
@@ -155,10 +158,9 @@ const UserProfile = () => {
       setUser((prev) => ({ ...prev, ...formData }));
       authService.updateCurrentUser(formData);
       setIsEditing(false);
-      toast.success('Profiliniz başarıyla güncellendi!');
+      toast.success(t('profile.updated'));
     } catch (err) {
-      const message = typeof err.response?.data === 'string' ? err.response.data : err.response?.data?.message;
-      toast.error(message || 'Profil güncellenirken bir hata oluştu. Lütfen tekrar deneyin.');
+      toast.error(apiErrorMessage(err, 'profile.updateFailed'));
     }
   };
 
@@ -171,7 +173,7 @@ const UserProfile = () => {
   if (error) {
     return (
       <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
-        <div className="alert alert-danger" role="alert">{error}</div>
+        <div className="alert alert-danger" role="alert">{t(error)}</div>
       </div>
     );
   }
@@ -179,7 +181,7 @@ const UserProfile = () => {
   if (!user) {
     return (
       <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
-        <div className="alert alert-notice">Kullanıcı bulunamadı.</div>
+        <div className="alert alert-notice">{t('apiErrors.userNotFound')}</div>
       </div>
     );
   }
@@ -191,21 +193,21 @@ const UserProfile = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-title-lg text-ink">
-              {isCurrentUser ? 'Profilim' : `${user?.name || 'Kullanıcı'} Profili`}
+              {isCurrentUser ? t('nav.myProfile') : t('profile.userProfile', { name: user?.name || t('common.user') })}
             </h1>
-            <nav className="text-body-sm text-ink-muted mt-1" aria-label="Sayfa yolu">
-              <Link to="/" className="hover:text-primary hover:underline underline-offset-2">Ana sayfa</Link>
+            <nav className="text-body-sm text-ink-muted mt-1" aria-label={t('profile.breadcrumb')}>
+              <Link to="/" className="hover:text-primary hover:underline underline-offset-2">{t('nav.home')}</Link>
               <span className="mx-2">/</span>
-              <span>Profil</span>
+              <span>{t('profile.profile')}</span>
               {!isCurrentUser && <span className="mx-2">/</span>}
-              {!isCurrentUser && <span>{user?.name || 'Kullanıcı'}</span>}
+              {!isCurrentUser && <span>{user?.name || t('common.user')}</span>}
             </nav>
           </div>
 
           {!isCurrentUser && (
             <button onClick={() => window.history.back()} className="btn btn-ghost btn-sm">
               <FiArrowLeft size={16} aria-hidden="true" />
-              Geri dön
+              {t('common.back')}
             </button>
           )}
         </div>
@@ -255,7 +257,7 @@ const UserProfile = () => {
                   type="button"
                   onClick={() => setActiveTab('rozetler')}
                   className="mt-4 flex items-center gap-2 text-body-sm text-ink-muted hover:text-primary"
-                  title="Tüm rozetleri gör"
+                  title={t('profile.seeAllBadges')}
                 >
                   <span className="flex -space-x-2">
                     {userBadges.slice(-3).map((badge) => (
@@ -268,7 +270,7 @@ const UserProfile = () => {
                       </span>
                     ))}
                   </span>
-                  {userBadges.length > 3 ? `+${userBadges.length - 3} rozet daha` : 'Rozetleri gör'}
+                  {userBadges.length > 3 ? t('profile.moreBadges', { count: userBadges.length - 3 }) : t('profile.seeBadges')}
                 </button>
               )}
 
@@ -279,7 +281,7 @@ const UserProfile = () => {
                     className="btn btn-secondary"
                   >
                     <FiEdit2 size={18} aria-hidden="true" />
-                    Profili düzenle
+                    {t('profile.edit')}
                   </button>
                 </div>
               )}

@@ -1,0 +1,10 @@
+{
+  "photosFailed_one": "{{count}} fotoğraf yüklenemedi. Etkinlik sayfasından tekrar yükleyebilirsiniz.",
+  "photosFailed_other": "{{count}} fotoğraf yüklenemedi. Etkinlik sayfasından tekrar yükleyebilirsiniz.",
+  "created": "Etkinlik başarıyla oluşturuldu!",
+  "subtitle": "Ağaç dikme, temizlik, park bakımı… Doğa için bir adım at.",
+  "submit": "Etkinliği oluştur",
+  "submitting": "Oluşturuluyor…",
+  "cancelTitle": "Etkinliği oluşturmaktan vazgeçmek istiyor musunuz?",
+  "cancelMessage": "Girdiğiniz bilgiler kaydedilmeyecek."
+}

@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { FiEye, FiEyeOff, FiArrowLeft, FiAlertCircle, FiCheckCircle } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
 import api from '../services/api';
+import { apiErrorMessage } from '../utils/apiError';
 
 const Login = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [formData, setFormData] = useState({
@@ -19,11 +22,12 @@ const Login = () => {
 
   // Eğer location.state içinde mesaj varsa (kayıt başarılı mesajı gibi)
   useEffect(() => {
-    if (location.state?.message) {
-      setSuccessMessage(location.state.message);
+    if (location.state?.messageKey || location.state?.message) {
+      setSuccessMessage(location.state.messageKey ? t(location.state.messageKey) : location.state.message);
       // URL'den state'i temizle
       window.history.replaceState({}, document.title);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state]);
 
   const handleChange = (e) => {
@@ -52,10 +56,7 @@ const Login = () => {
         navigate('/', { replace: true });
       }
     } catch (err) {
-      setError(
-        err.response?.data?.message || 
-        'Giriş yapılamadı. Lütfen e-posta ve şifrenizi kontrol edin.'
-      );
+      setError(apiErrorMessage(err, 'auth.login.failed'));
     } finally {
       setLoading(false);
     }
@@ -71,12 +72,12 @@ const Login = () => {
       <div className="flex-1 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
         <div className="sm:mx-auto sm:w-full sm:max-w-md">
           <h2 className="mt-6 text-center text-title-lg text-ink">
-            reLeaf'e giriş yap
+            {t('auth.login.title')}
           </h2>
           <p className="mt-2 text-center text-body text-ink-muted">
-            Hesabınız yok mu?{' '}
+            {t('auth.login.noAccount')}{' '}
             <Link to="/register" state={{ from: location.state?.from }} className="link">
-              Ücretsiz kayıt ol
+              {t('auth.login.registerFree')}
             </Link>
           </p>
         </div>
@@ -100,7 +101,7 @@ const Login = () => {
             <form className="space-y-5" onSubmit={handleSubmit}>
               <div>
                 <label htmlFor="email" className="field-label">
-                  E-posta adresiniz
+                  {t('auth.email')}
                 </label>
                 <div>
                   <input
@@ -118,7 +119,7 @@ const Login = () => {
 
               <div>
                 <label htmlFor="password" className="field-label">
-                  Şifre
+                  {t('auth.password')}
                 </label>
                 <div className="relative">
                   <input
@@ -135,7 +136,7 @@ const Login = () => {
                     type="button"
                     className="absolute inset-y-0 right-0 w-12 flex items-center justify-center text-ink-muted hover:text-primary"
                     onClick={() => setPasswordVisible(!passwordVisible)}
-                    aria-label={passwordVisible ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                    aria-label={passwordVisible ? t('auth.hidePassword') : t('auth.showPassword')}
                   >
                     {passwordVisible ? <FiEyeOff size={20} aria-hidden="true" /> : <FiEye size={20} aria-hidden="true" />}
                   </button>
@@ -152,7 +153,7 @@ const Login = () => {
                   className="h-5 w-5 rounded border-line-strong accent-primary"
                 />
                 <label htmlFor="remember-me" className="ml-2 block text-body text-ink">
-                  Beni hatırla
+                  {t('auth.login.remember')}
                 </label>
               </div>
 
@@ -162,7 +163,7 @@ const Login = () => {
                   disabled={loading}
                   className="btn btn-primary w-full"
                 >
-                  {loading ? 'Giriş yapılıyor…' : 'Giriş yap'}
+                  {loading ? t('auth.login.submitting') : t('auth.login.submit')}
                 </button>
               </div>
             </form>
@@ -170,7 +171,7 @@ const Login = () => {
             <div className="mt-6 pt-6 border-t border-line text-center">
               <Link to="/" className="btn btn-ghost btn-sm">
                 <FiArrowLeft size={16} aria-hidden="true" />
-                Ana sayfaya dön
+                {t('auth.backHome')}
               </Link>
             </div>
           </div>
@@ -180,7 +181,7 @@ const Login = () => {
         <img
           className="absolute inset-0 h-full w-full object-cover"
           src="/assets/images/login-bg.jpg"
-          alt="Yeşil doğa manzarası"
+          alt={t('auth.bgAlt')}
         />
       </div>
     </div>

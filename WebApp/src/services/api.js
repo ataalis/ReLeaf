@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { API_URL } from '../utils/constants';
 import { resolveMediaUrl } from '../utils/media';
+import i18n from '../i18n';
 
 const apiClient = axios.create({
   baseURL: API_URL,
@@ -19,6 +20,8 @@ const readSession = (key) => localStorage.getItem(key) ?? sessionStorage.getItem
 
 // Her isteğe oturum token'ını ekle
 apiClient.interceptors.request.use((config) => {
+  // Backend ileride hata mesajlarını bu dile göre döndürebilsin
+  config.headers['Accept-Language'] = i18n.resolvedLanguage || 'tr';
   const token = readSession(TOKEN_KEY);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

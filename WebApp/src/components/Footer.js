@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FiInstagram, FiGithub } from 'react-icons/fi';
 import { FaXTwitter } from 'react-icons/fa6';
+import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import { SOCIAL_LINKS } from '../utils/constants';
 import Logo from './ui/Logo';
@@ -75,6 +76,7 @@ const energyIcons = [
 ];
 
 const Footer = () => {
+  const { t } = useTranslation();
   useLocation(); // sayfa değişince giriş durumunu yeniden oku
   const isAuthenticated = api.auth.isAuthenticated();
   const user = api.auth.getCurrentUser();
@@ -91,37 +93,36 @@ const Footer = () => {
               reLeaf
             </Link>
             <p className="mt-3 text-body-sm text-ink-muted max-w-xs">
-              Çevre gönüllülerini bir araya getiren platform. Etkinlik düzenle, katıl, doğaya katkını
-              puan ve rozetlerle görünür kıl.
+              {t('footer.tagline')}
             </p>
           </div>
 
           <div>
-            <h3 className="text-label text-ink">Keşfet</h3>
+            <h3 className="text-label text-ink">{t('footer.explore')}</h3>
             <ul className="mt-3 space-y-2 text-body-sm">
               <li>
-                <Link to="/" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">Ana Sayfa</Link>
+                <Link to="/" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">{t('nav.home')}</Link>
               </li>
               <li>
-                <Link to="/#etkinlik-haritasi" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">Etkinlik Haritası</Link>
+                <Link to="/#etkinlik-haritasi" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">{t('footer.eventMap')}</Link>
               </li>
               <li>
-                <Link to="/etkinlikler" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">Etkinlikler</Link>
+                <Link to="/etkinlikler" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">{t('nav.events')}</Link>
               </li>
               <li>
-                <Link to="/blog" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">Haberler ve Yazılar</Link>
+                <Link to="/blog" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">{t('footer.newsAndArticles')}</Link>
               </li>
               {isAuthenticated ? (
                 <li>
-                  <Link to={`/profile/${user?.userId}`} className="text-ink-muted hover:text-primary hover:underline underline-offset-2">Profilim</Link>
+                  <Link to={`/profile/${user?.userId}`} className="text-ink-muted hover:text-primary hover:underline underline-offset-2">{t('nav.myProfile')}</Link>
                 </li>
               ) : (
                 <>
                   <li>
-                    <Link to="/register" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">Kayıt Ol</Link>
+                    <Link to="/register" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">{t('nav.register')}</Link>
                   </li>
                   <li>
-                    <Link to="/login" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">Giriş Yap</Link>
+                    <Link to="/login" className="text-ink-muted hover:text-primary hover:underline underline-offset-2">{t('nav.login')}</Link>
                   </li>
                 </>
               )}
@@ -129,13 +130,12 @@ const Footer = () => {
           </div>
 
           <div>
-            <h3 className="text-label text-ink">Hakkında</h3>
+            <h3 className="text-label text-ink">{t('footer.aboutTitle')}</h3>
             <p className="mt-3 text-body-sm text-ink-muted">
-              reLeaf; ağaç dikme, kıyı ve park temizliği gibi çevre etkinliklerini haritada buluşturan
-              gönüllü bir topluluk projesidir.
+              {t('footer.aboutText')}
             </p>
             <Link to="/hakkimizda" className="mt-2 inline-block text-body-sm text-link hover:underline underline-offset-2">
-              Hakkımızda daha fazlası
+              {t('footer.aboutMore')}
             </Link>
             {socialItems.length > 0 && (
               <div className="mt-4 flex gap-3">
@@ -163,7 +163,7 @@ const Footer = () => {
         </div>
 
         <div className="pt-6 text-caption text-ink-muted text-center">
-          © {new Date().getFullYear()} reLeaf. Doğa için, birlikte.
+          © {new Date().getFullYear()} reLeaf. {t('footer.motto')}
         </div>
       </div>
     </footer>

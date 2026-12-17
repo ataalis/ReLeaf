@@ -1,0 +1,19 @@
+{
+  "passwordTooShort": "Yeni şifre en az 8 karakter olmalı.",
+  "passwordMismatch": "Yeni şifreler birbiriyle aynı değil.",
+  "passwordChanged": "Şifren değiştirildi.",
+  "passwordFailed": "Şifre değiştirilirken bir hata oluştu.",
+  "deleted": "Hesabın silindi.",
+  "deleteFailed": "Hesap silinirken bir hata oluştu.",
+  "changePasswordTitle": "Şifre değiştir",
+  "currentPassword": "Mevcut şifre",
+  "newPassword": "Yeni şifre",
+  "confirmNewPassword": "Yeni şifre (tekrar)",
+  "changePassword": "Şifreyi değiştir",
+  "deleteTitle": "Hesabı sil",
+  "deleteHint": "Hesabın kalıcı olarak silinir. Bu işlem geri alınamaz.",
+  "deleteButton": "Hesabımı sil",
+  "confirmTitle": "Hesabın silinsin mi?",
+  "confirmMessage": "Hesabın ve profil bilgilerin kalıcı olarak silinir. Bu işlem geri alınamaz.",
+  "confirmYes": "Evet, sil"
+}

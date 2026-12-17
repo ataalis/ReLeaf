@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FiArrowLeft, FiCalendar, FiClock, FiUser, FiAlertCircle } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import PostCategoryTag from '../components/blog/PostCategoryTag';
 import PostCover from '../components/blog/PostCover';
@@ -34,6 +35,7 @@ const Block = ({ block }) => {
 
 // Yazının altında, yazının konusuna uyan yaklaşan etkinlikler
 const RelatedEvents = ({ eventTypes }) => {
+  const { t } = useTranslation();
   const [events, setEvents] = useState(null);
   const [isMatch, setIsMatch] = useState(false);
 
@@ -59,7 +61,7 @@ const RelatedEvents = ({ eventTypes }) => {
 
   return (
     <section className="mt-12">
-      <h2 className="text-title-md text-ink mb-4">{isMatch ? 'İlgili etkinlikler' : 'Yaklaşan etkinlikler'}</h2>
+      <h2 className="text-title-md text-ink mb-4">{isMatch ? t('blog.relatedEvents') : t('home.upcoming.title')}</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {events.map((event) => (
           <EventCard
@@ -74,7 +76,9 @@ const RelatedEvents = ({ eventTypes }) => {
 };
 
 const BlogPost = () => {
+  const { t } = useTranslation();
   const { slug } = useParams();
+  // useTranslation sayesinde dil değişince sayfa yeniden çizilir ve yazı seçili dilde okunur
   const post = getPostBySlug(slug);
 
   useEffect(() => {
@@ -89,11 +93,11 @@ const BlogPost = () => {
       <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
         <div className="alert alert-warning" role="alert">
           <FiAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-          Yazı bulunamadı. Bağlantı hatalı olabilir ya da yazı kaldırılmış olabilir.
+          {t('blog.notFound')}
         </div>
         <Link to="/blog" className="btn btn-ghost mt-4 -ml-3">
           <FiArrowLeft size={18} aria-hidden="true" />
-          Tüm yazılar
+          {t('blog.allPosts')}
         </Link>
       </div>
     );
@@ -107,7 +111,7 @@ const BlogPost = () => {
     <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
       <Link to="/blog" className="btn btn-ghost btn-sm -ml-3 mb-4">
         <FiArrowLeft size={16} aria-hidden="true" />
-        Tüm yazılar
+        {t('blog.allPosts')}
       </Link>
 
       <article className="max-w-[720px]">
@@ -122,7 +126,7 @@ const BlogPost = () => {
             </span>
             <span className="flex items-center gap-1.5">
               <FiClock size={14} aria-hidden="true" />
-              {getReadingMinutes(post)} dk okuma
+              {t('blog.readingTime', { count: getReadingMinutes(post) })}
             </span>
             {post.author && (
               <span className="flex items-center gap-1.5">
@@ -146,7 +150,7 @@ const BlogPost = () => {
 
       {others.length > 0 && (
         <section className="mt-12">
-          <h2 className="text-title-md text-ink mb-4">Diğer yazılar</h2>
+          <h2 className="text-title-md text-ink mb-4">{t('blog.otherPosts')}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {others.map((p) => (
               <PostCard key={p.slug} post={p} />

@@ -1,0 +1,12 @@
+{
+  "pickLocation": "Lütfen haritadan etkinliğin konumunu seçin.",
+  "saveFailed": "Etkinlik kaydedilirken bir hata oluştu.",
+  "title": "Etkinlik başlığı",
+  "type": "Etkinlik türü",
+  "address": "Adres",
+  "addressPlaceholder": "Ör: Atatürk Parkı, Gazi Caddesi",
+  "date": "Etkinlik tarihi",
+  "time": "Etkinlik saati",
+  "location": "Konum",
+  "description": "Etkinlik açıklaması"
+}

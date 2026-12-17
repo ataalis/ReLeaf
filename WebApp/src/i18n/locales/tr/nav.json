@@ -1,0 +1,14 @@
+{
+  "home": "Ana Sayfa",
+  "events": "Etkinlikler",
+  "news": "Haberler",
+  "about": "Hakkımızda",
+  "myEvents": "Etkinliklerim",
+  "logoutShort": "Çıkış",
+  "logout": "Çıkış Yap",
+  "login": "Giriş Yap",
+  "register": "Kayıt Ol",
+  "myProfile": "Profilim",
+  "openMenu": "Ana menüyü aç",
+  "closeMenu": "Menüyü kapat"
+}

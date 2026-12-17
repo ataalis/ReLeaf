@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import api from './services/api';
 
 // Sayfalar
@@ -45,6 +46,15 @@ const PageTransition = ({ children }) => {
 };
 
 function App() {
+  // Dil değişince tüm uygulama yeniden çizilir; böylece yardımcı fonksiyonlardan
+  // gelen etiketler (etkinlik türü, durum rozeti...) da seçili dile geçer.
+  const { t, i18n } = useTranslation();
+
+  React.useEffect(() => {
+    document.title = 'reLeaf';
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t('meta.description'));
+  }, [t, i18n.resolvedLanguage]);
+
   return (
     <Router>
       <div className="flex flex-col min-h-screen">
@@ -64,6 +74,9 @@ function App() {
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/hakkimizda" element={<About />} />
             <Route path="/etkinlikler" element={<Events />} />
+            {/* İngilizce adresler: uluslararası paylaşım için aynı sayfalara çıkar */}
+            <Route path="/events" element={<Events />} />
+            <Route path="/about" element={<About />} />
 
             {/* Korumalı rotalar */}
             <Route

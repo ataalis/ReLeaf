@@ -1,0 +1,20 @@
+{
+  "loadFailed": "Something went wrong while loading your events.",
+  "deleted": "Event deleted.",
+  "deleteFailed": "Something went wrong while deleting the event.",
+  "greeting": "Hi, {{name}}",
+  "welcome": "Welcome to your dashboard. From here you can manage your events and create new ones.",
+  "quickAccess": "Quick access",
+  "createNew": "Create a new event",
+  "stats": "Stats",
+  "organized": "Events I organized",
+  "joined": "Events I joined",
+  "totalPoints": "Total points",
+  "newEvent": "New event",
+  "empty": "You don't have any events yet. Create your first one.",
+  "createFirst": "Create your first event",
+  "view": "View",
+  "deleteTitle": "Delete event",
+  "deleteMessage": "\"{{title}}\" will be permanently deleted along with its participants and photo links. This can't be undone.",
+  "deleting": "Deleting…"
+}

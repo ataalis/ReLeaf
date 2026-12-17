@@ -1,0 +1,15 @@
+{
+  "title": "Etkinlikler",
+  "subtitle": "Ağaç dikme, park ve kıyı temizliği gibi gönüllü etkinliklerine göz at, sana uygun olana katıl.",
+  "tabs": {
+    "upcoming": "Yaklaşan",
+    "past": "Tamamlanan ve geçmiş"
+  },
+  "statusTabs": "Etkinlik durumu",
+  "search": "Etkinlik ara",
+  "searchPlaceholder": "İsim veya konum ara",
+  "filterByType": "Türe göre filtrele",
+  "emptyFiltered": "Bu filtrelere uyan etkinlik yok.",
+  "emptyPast": "Henüz tamamlanmış etkinlik yok.",
+  "clearFilters": "Filtreleri temizle"
+}

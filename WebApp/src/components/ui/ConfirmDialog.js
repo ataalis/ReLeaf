@@ -1,12 +1,13 @@
 import React, { useEffect, useRef } from 'react';
+import i18n from '../../i18n';
 
 // Tarayıcının window.confirm penceresi yerine kullanılan onay penceresi
 const ConfirmDialog = ({
   open,
   title,
   message,
-  confirmLabel = 'Onayla',
-  cancelLabel = 'Vazgeç',
+  confirmLabel = i18n.t('common.confirm'),
+  cancelLabel = i18n.t('common.cancel'),
   danger = false,
   onConfirm,
   onCancel,

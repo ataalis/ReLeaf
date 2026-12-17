@@ -1,16 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { FiTrendingUp } from 'react-icons/fi';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import useCountUp from '../../hooks/useCountUp';
 
 // Puana göre gönüllü seviyesi. Backend'de seviye/rozet eşiği tanımlı olmadığı için
 // eşikler şimdilik burada; her etkinlik 100 puan getirir.
+// Seviye adı seçili dilde okunur (locales/*/level.json > names)
+const level = (key, min) => ({
+  key,
+  min,
+  get name() {
+    return i18n.t(`level.names.${key}`);
+  },
+});
+
 export const LEVELS = [
-  { name: 'Tohum', min: 0 },
-  { name: 'Filiz', min: 100 },
-  { name: 'Fidan', min: 300 },
-  { name: 'Ağaç', min: 600 },
-  { name: 'Orman', min: 1000 },
-  { name: 'Orman koruyucusu', min: 2000 },
+  level('seed', 0),
+  level('sprout', 100),
+  level('sapling', 300),
+  level('tree', 600),
+  level('forest', 1000),
+  level('guardian', 2000),
 ];
 
 export const getLevel = (points) => {
@@ -26,6 +37,7 @@ export const getLevel = (points) => {
 
 // Puan ve bir sonraki seviyeye kalan yol; çubuk ilk çizimde 0'dan dolar
 const LevelProgress = ({ points = 0 }) => {
+  const { t } = useTranslation();
   const { current, next, ratio } = getLevel(points);
   const shownPoints = useCountUp(points);
   const [fill, setFill] = useState(0);
@@ -43,13 +55,13 @@ const LevelProgress = ({ points = 0 }) => {
           {current.name}
         </span>
         <span className="text-caption text-ink-muted tabular-nums">
-          {shownPoints} puan
+          {t('eventInfo.pointsValue', { count: shownPoints })}
         </span>
       </div>
       <div
         className="mt-1.5 h-2.5 rounded-full bg-surface-muted overflow-hidden"
         role="progressbar"
-        aria-label="Bir sonraki seviyeye ilerleme"
+        aria-label={t('level.progress')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(ratio * 100)}
@@ -61,11 +73,14 @@ const LevelProgress = ({ points = 0 }) => {
       </div>
       <p className="mt-1 text-caption text-ink-muted">
         {next ? (
-          <>
-            <span className="tabular-nums">{next.min - points}</span> puan sonra <strong className="text-ink">{next.name}</strong>
-          </>
+          <Trans
+            i18nKey="level.next"
+            count={next.min - points}
+            values={{ name: next.name }}
+            components={{ strong: <strong className="text-ink" /> }}
+          />
         ) : (
-          'En yüksek seviyedesin.'
+          t('level.max')
         )}
       </p>
     </div>

@@ -1,0 +1,20 @@
+{
+  "loadFailed": "Etkinlikleriniz yüklenirken bir hata oluştu.",
+  "deleted": "Etkinlik silindi.",
+  "deleteFailed": "Etkinlik silinirken bir hata oluştu.",
+  "greeting": "Merhaba, {{name}}",
+  "welcome": "Kontrol panelinize hoş geldiniz. Buradan etkinliklerinizi yönetebilir ve yeni etkinlikler oluşturabilirsiniz.",
+  "quickAccess": "Hızlı erişim",
+  "createNew": "Yeni etkinlik oluştur",
+  "stats": "İstatistikler",
+  "organized": "Düzenlediğim etkinlikler",
+  "joined": "Katıldığım etkinlikler",
+  "totalPoints": "Toplam puan",
+  "newEvent": "Yeni etkinlik",
+  "empty": "Henüz bir etkinliğin yok. İlk etkinliği sen oluştur.",
+  "createFirst": "İlk etkinliğini oluştur",
+  "view": "Görüntüle",
+  "deleteTitle": "Etkinliği sil",
+  "deleteMessage": "\"{{title}}\" etkinliği, katılımcıları ve fotoğraf bağlantılarıyla birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+  "deleting": "Siliniyor…"
+}

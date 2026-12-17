@@ -1,0 +1,20 @@
+{
+  "street": "Street",
+  "satellite": "Satellite",
+  "selectedLocation": "Selected location",
+  "createHere": "Create an event here",
+  "seeDetails": "See details",
+  "tapToUse": "Tap to use the map",
+  "lock": "Lock map",
+  "clearSelection": "Clear selection",
+  "addressNotFound": "We couldn't find that address. Try a broader one.",
+  "searchUnavailable": "Address search isn't available right now.",
+  "searchPlaceholder": "Search for an address or place…",
+  "searchAddress": "Search address",
+  "search": "Search",
+  "geoUnsupported": "Your browser doesn't support location lookup.",
+  "geoDenied": "Location permission was denied.",
+  "geoFailed": "We couldn't find your location.",
+  "myLocation": "My location",
+  "goToMyLocation": "Go to my location"
+}

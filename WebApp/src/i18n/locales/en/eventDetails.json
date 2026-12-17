@@ -1,0 +1,11 @@
+{
+  "loadFailed": "Something went wrong while loading the event details.",
+  "joined": "You've joined the event! It will appear on your profile.",
+  "joinFailed": "Something went wrong while joining the event. Please try again later.",
+  "left": "You've left the event. It will no longer appear on your profile.",
+  "leaveFailed": "Something went wrong while leaving the event. Please try again later.",
+  "completed": "Event completed.",
+  "completeFailed": "Something went wrong while completing the event.",
+  "notFound": "Event not found. The link may be wrong or the event may have been deleted.",
+  "noDescription": "No description added."
+}

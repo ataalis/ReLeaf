@@ -1,8 +1,11 @@
 import React from 'react';
 import { FiPlus } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
 
 // Izgarada boş kalan yere konan kesikli çerçeveli "Etkinlik oluştur" kartı
-const CreateEventCard = ({ onClick }) => (
+const CreateEventCard = ({ onClick }) => {
+  const { t } = useTranslation();
+  return (
   <button
     type="button"
     onClick={onClick}
@@ -11,11 +14,12 @@ const CreateEventCard = ({ onClick }) => (
     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary transition-transform duration-200 group-hover:scale-110 group-hover:rotate-90">
       <FiPlus size={24} aria-hidden="true" />
     </span>
-    <span className="text-title-sm text-ink">Etkinlik oluştur</span>
+    <span className="text-title-sm text-ink">{t('common.createEvent')}</span>
     <span className="text-body-sm text-ink-muted max-w-[220px]">
-      Mahallende temizlik ya da ağaç dikimi mi planlıyorsun? Gönüllüleri davet et.
+      {t('createCard.text')}
     </span>
   </button>
-);
+  );
+};
 
 export default CreateEventCard;

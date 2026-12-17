@@ -1,0 +1,20 @@
+{
+  "language": "Language",
+  "user": "User",
+  "createEvent": "Create event",
+  "untitledEvent": "Untitled event",
+  "seeAll": "See all",
+  "all": "All",
+  "participantCount_one": "{{count}} participant",
+  "participantCount_other": "{{count}} participants",
+  "confirm": "Confirm",
+  "cancel": "Cancel",
+  "close": "Close",
+  "edit": "Edit",
+  "delete": "Delete",
+  "yes": "Yes",
+  "no": "No",
+  "saving": "Saving…",
+  "save": "Save",
+  "back": "Go back"
+}

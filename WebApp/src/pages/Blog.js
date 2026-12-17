@@ -1,15 +1,17 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import PostCard from '../components/blog/PostCard';
 import { BLOG_CATEGORIES, getAllPosts } from '../content/blog/posts';
 
 // /blog: tüm yazılar, ?kategori=... ile filtrelenir (paylaşılabilir bağlantı)
 const Blog = () => {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const active = searchParams.get('kategori') || '';
   const posts = getAllPosts().filter((post) => !active || post.category === active);
 
-  const filters = [{ value: '', label: 'Tümü' }, ...BLOG_CATEGORIES];
+  const filters = [{ value: '', label: t('common.all') }, ...BLOG_CATEGORIES];
 
   const select = (value) => {
     if (value) setSearchParams({ kategori: value });
@@ -19,13 +21,13 @@ const Blog = () => {
   return (
     <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
       <header className="mb-6 max-w-2xl">
-        <h1 className="text-title-lg text-ink">Haberler ve yazılar</h1>
+        <h1 className="text-title-lg text-ink">{t('home.news.title')}</h1>
         <p className="mt-2 text-body text-ink-muted">
-          reLeaf'ten haberler, atık ve geri dönüşüm üzerine rehberler, gönüllü etkinliklerinden raporlar.
+          {t('blog.subtitle')}
         </p>
       </header>
 
-      <div className="mb-6 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Kategoriye göre filtrele">
+      <div className="mb-6 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t('blog.filterByCategory')}>
         {filters.map((f) => (
           <button
             key={f.value || 'tumu'}
@@ -45,9 +47,9 @@ const Blog = () => {
 
       {posts.length === 0 ? (
         <div className="card p-6 text-body text-ink">
-          Bu kategoride henüz yazı yok.{' '}
+          {t('blog.emptyCategory')}{' '}
           <button type="button" onClick={() => select('')} className="link">
-            Tüm yazıları göster
+            {t('blog.showAll')}
           </button>
         </div>
       ) : (

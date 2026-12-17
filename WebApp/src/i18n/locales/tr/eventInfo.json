@@ -1,0 +1,21 @@
+{
+  "date": "Tarih",
+  "notSpecified": "Belirtilmemiş",
+  "participation": "Katılım",
+  "participantsWord_one": "katılımcı",
+  "participantsWord_other": "katılımcı",
+  "maxParticipants_one": "/ en fazla {{count}} kişi",
+  "maxParticipants_other": "/ en fazla {{count}} kişi",
+  "points": "Katılım puanı",
+  "pointsValue_one": "{{count}} puan",
+  "pointsValue_other": "{{count}} puan",
+  "completedNotice": "Bu etkinlik tamamlandı. Katılımcılar puanlarını aldı.",
+  "loginToJoin": "Katılmak için giriş yap",
+  "noAccount": "Hesabın yok mu?",
+  "joining": "Katılınıyor…",
+  "join": "Etkinliğe katıl",
+  "leaving": "Ayrılınıyor…",
+  "leave": "Etkinlikten ayrıl",
+  "completing": "Tamamlanıyor…",
+  "complete": "Etkinliği tamamla ve puanları dağıt"
+}

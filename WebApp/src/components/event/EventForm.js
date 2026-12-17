@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EVENT_TYPES } from '../../utils/constants';
+import { apiErrorMessage } from '../../utils/apiError';
 import LocationPicker from './LocationPicker';
 
 const inputClass =
@@ -7,19 +9,13 @@ const inputClass =
 
 const TITLE_MAX = 50; // Backend'deki sınır
 
-// Backend'in döndürdüğü hata yanıtını okunabilir metne çevirir
-export const getApiErrorMessage = (error, fallback) => {
-  const data = error?.response?.data;
-  if (data?.errors?.length) {
-    const details = data.errors.flatMap((e) => e.errors || []).join(' ');
-    return `${data.message || fallback} ${details}`.trim();
-  }
-  if (typeof data === 'string' && data) return data;
-  return data?.message || error?.message || fallback;
-};
+// Backend'in döndürdüğü hata yanıtını seçili dilde okunabilir metne çevirir.
+// İkinci parametre, mesaj çevrilemezse gösterilecek metnin çeviri anahtarıdır.
+export const getApiErrorMessage = apiErrorMessage;
 
 // Etkinlik oluşturma ve düzenleme sayfalarının ortak formu
 const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCancel, children }) => {
+  const { t } = useTranslation();
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -44,7 +40,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
     setError('');
 
     if (form.latitude == null || form.longitude == null) {
-      setError('Lütfen haritadan etkinliğin konumunu seçin.');
+      setError(t('eventForm.pickLocation'));
       return;
     }
 
@@ -60,7 +56,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
         longitude: form.longitude,
       });
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Etkinlik kaydedilirken bir hata oluştu.'));
+      setError(getApiErrorMessage(err, 'eventForm.saveFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -76,7 +72,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
 
       <div>
         <label htmlFor="title" className="field-label">
-          Etkinlik başlığı*
+          {t('eventForm.title')}*
         </label>
         <input
           type="text"
@@ -96,7 +92,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <label htmlFor="eventType" className="field-label">
-            Etkinlik Türü*
+            {t('eventForm.type')}*
           </label>
           <select id="eventType" name="eventType" value={form.eventType} onChange={handleChange} className={inputClass} required>
             {EVENT_TYPES.map((type) => (
@@ -109,7 +105,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
 
         <div>
           <label htmlFor="location" className="field-label">
-            Adres*
+            {t('eventForm.address')}*
           </label>
           <input
             type="text"
@@ -117,7 +113,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
             name="location"
             value={form.location}
             onChange={handleChange}
-            placeholder="Ör: Atatürk Parkı, Gazi Caddesi"
+            placeholder={t('eventForm.addressPlaceholder')}
             className={inputClass}
             required
           />
@@ -125,21 +121,21 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
 
         <div>
           <label htmlFor="eventDate" className="field-label">
-            Etkinlik Tarihi*
+            {t('eventForm.date')}*
           </label>
           <input type="date" id="eventDate" name="eventDate" value={form.eventDate} onChange={handleChange} className={inputClass} required />
         </div>
 
         <div>
           <label htmlFor="eventTime" className="field-label">
-            Etkinlik Saati
+            {t('eventForm.time')}
           </label>
           <input type="time" id="eventTime" name="eventTime" value={form.eventTime} onChange={handleChange} className={inputClass} />
         </div>
       </div>
 
       <div>
-        <span className="field-label">Konum*</span>
+        <span className="field-label">{t('eventForm.location')}*</span>
         <LocationPicker
           value={{ latitude: form.latitude, longitude: form.longitude }}
           onChange={(loc) => setForm((prev) => ({ ...prev, ...loc }))}
@@ -148,7 +144,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
 
       <div>
         <label htmlFor="description" className="field-label">
-          Etkinlik Açıklaması*
+          {t('eventForm.description')}*
         </label>
         <textarea
           id="description"
@@ -170,7 +166,7 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
           onClick={onCancel}
           className="btn btn-secondary"
         >
-          Vazgeç
+          {t('common.cancel')}
         </button>
         <button
           type="submit"

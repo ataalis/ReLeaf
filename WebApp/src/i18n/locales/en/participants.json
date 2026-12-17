@@ -1,0 +1,9 @@
+{
+  "unnamed": "Unnamed user",
+  "joinedOn": "Joined on {{date}}",
+  "loading": "Loading participants",
+  "empty": "No participants yet. Be the first to join.",
+  "total_one": "{{count}} participant in total",
+  "total_other": "{{count}} participants in total",
+  "title": "Participants"
+}

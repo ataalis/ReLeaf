@@ -1,0 +1,13 @@
+{
+  "tooLarge": "The file must be smaller than 5MB.",
+  "invalidType": "Invalid file type. Please upload an image.",
+  "userRequired": "A user ID is required",
+  "failed": "Upload failed",
+  "network": "Couldn't reach the server. Please check your internet connection",
+  "dropFile": "Drop the file here",
+  "clickOrDrag": "Click or drag to upload a photo",
+  "preview": "Preview",
+  "done": "Uploaded",
+  "uploading": "Uploading…",
+  "formats": "PNG, JPG, GIF (max 5MB)"
+}

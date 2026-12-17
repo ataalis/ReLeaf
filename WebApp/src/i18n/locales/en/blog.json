@@ -1,0 +1,17 @@
+{
+  "categories": {
+    "haber": "News",
+    "rehber": "Guide",
+    "etkinlik-raporu": "Event Report"
+  },
+  "subtitle": "News from reLeaf, guides on waste and recycling, and reports from volunteer events.",
+  "filterByCategory": "Filter by category",
+  "emptyCategory": "No posts in this category yet.",
+  "showAll": "Show all posts",
+  "relatedEvents": "Related events",
+  "notFound": "Post not found. The link may be wrong or the post may have been removed.",
+  "allPosts": "All posts",
+  "readingTime_one": "{{count}} min read",
+  "readingTime_other": "{{count}} min read",
+  "otherPosts": "Other posts"
+}

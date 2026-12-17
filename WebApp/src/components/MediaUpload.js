@@ -4,8 +4,11 @@ import { FiUpload, FiCheck, FiX } from 'react-icons/fi';
 import api from '../services/api';
 import { resolveMediaUrl } from '../utils/media';
 import ProgressRing from './ui/ProgressRing';
+import { useTranslation } from 'react-i18next';
+import { apiErrorMessage } from '../utils/apiError';
 
 const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsProfileImage = false }) => {
+  const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [filePreview, setFilePreview] = useState(null);
@@ -28,9 +31,9 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
     onDropRejected: fileRejections => {
       const rejection = fileRejections[0];
       if (rejection.errors[0].code === 'file-too-large') {
-        onUploadError && onUploadError(new Error('Dosya 5MB\'dan küçük olmalıdır.'));
+        onUploadError && onUploadError(new Error(t('upload.tooLarge')));
       } else {
-        onUploadError && onUploadError(new Error('Geçersiz dosya türü. Lütfen resim yükleyin.'));
+        onUploadError && onUploadError(new Error(t('upload.invalidType')));
       }
     }
   });
@@ -64,7 +67,7 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
         }
       } else {
         // userId zorunlu olduğundan, bu durumu kontrol etmek gerekir
-        throw new Error('Kullanıcı kimliği gereklidir');
+        throw new Error(t('upload.userRequired'));
       }
       
       clearInterval(progressInterval);
@@ -90,9 +93,9 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
       setProgress(0);
       
       if (onUploadError) {
-        const errorMessage = error.response && error.response.data
-          ? error.response.data.message || 'Yükleme başarısız oldu'
-          : 'Sunucu bağlantı hatası, lütfen internet bağlantınızı kontrol edin';
+        const errorMessage = error.response
+          ? apiErrorMessage(error, 'upload.failed')
+          : t('upload.network');
         
         onUploadError(new Error(errorMessage));
       }
@@ -115,10 +118,10 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
           <input {...getInputProps()} />
           <FiUpload className="dz-icon mx-auto h-10 w-10 text-forest-700" aria-hidden="true" />
           <p className="mt-2 text-label text-ink">
-            {isDragActive ? 'Dosyayı buraya bırakın' : 'Fotoğraf yüklemek için tıklayın veya sürükleyin'}
+            {isDragActive ? t('upload.dropFile') : t('upload.clickOrDrag')}
           </p>
           <p className="mt-1 text-caption text-ink-muted">
-            PNG, JPG, GIF (maksimum 5MB)
+            {t('upload.formats')}
           </p>
         </div>
       ) : (
@@ -127,7 +130,7 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
             <div className="relative">
               <img 
                 src={filePreview} 
-                alt="Önizleme" 
+                alt={t('upload.preview')}
                 className="pop-in w-full h-48 object-cover rounded-lg"
               />
               {uploading ? (
@@ -142,7 +145,7 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
                         <span className="text-label tabular-nums text-white">%{Math.round(progress)}</span>
                       )}
                     </ProgressRing>
-                    <p className="mt-2 text-label">{progress >= 100 ? 'Yüklendi' : 'Yükleniyor…'}</p>
+                    <p className="mt-2 text-label">{progress >= 100 ? t('upload.done') : t('upload.uploading')}</p>
                   </div>
                 </div>
               ) : (
@@ -153,7 +156,7 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
                     type="button"
                   >
                     <FiX size={16} aria-hidden="true" />
-                    <span>Vazgeç</span>
+                    <span>{t('common.cancel')}</span>
                   </button>
                   <button
                     onClick={() => handleUpload(selectedFile)}
@@ -161,7 +164,7 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
                     type="button"
                   >
                     <FiCheck size={16} aria-hidden="true" />
-                    <span>Kaydet</span>
+                    <span>{t('common.save')}</span>
                   </button>
                 </div>
               )}

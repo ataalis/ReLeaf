@@ -1,0 +1,14 @@
+{
+  "names": {
+    "seed": "Tohum",
+    "sprout": "Filiz",
+    "sapling": "Fidan",
+    "tree": "Ağaç",
+    "forest": "Orman",
+    "guardian": "Orman koruyucusu"
+  },
+  "progress": "Bir sonraki seviyeye ilerleme",
+  "next_one": "{{count}} puan sonra <strong>{{name}}</strong>",
+  "next_other": "{{count}} puan sonra <strong>{{name}}</strong>",
+  "max": "En yüksek seviyedesin."
+}

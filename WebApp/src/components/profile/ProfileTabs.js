@@ -1,18 +1,21 @@
 import React from 'react';
 import { FiAward, FiCalendar, FiCamera, FiImage, FiSettings } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
 
 export const PROFILE_TABS = [
-  { key: 'etkinlikler', label: 'Etkinlikler', Icon: FiCalendar },
-  { key: 'medya', label: 'Medya', Icon: FiImage },
-  { key: 'rozetler', label: 'Rozetler', Icon: FiAward },
-  { key: 'gozlemler', label: 'Gözlemlerim', Icon: FiCamera, ownerOnly: true },
-  { key: 'ayarlar', label: 'Hesap ayarları', Icon: FiSettings, ownerOnly: true },
+  { key: 'etkinlikler', labelKey: 'profileTabs.etkinlikler', Icon: FiCalendar },
+  { key: 'medya', labelKey: 'profileTabs.medya', Icon: FiImage },
+  { key: 'rozetler', labelKey: 'profileTabs.rozetler', Icon: FiAward },
+  { key: 'gozlemler', labelKey: 'profileTabs.gozlemler', Icon: FiCamera, ownerOnly: true },
+  { key: 'ayarlar', labelKey: 'profileTabs.ayarlar', Icon: FiSettings, ownerOnly: true },
 ];
 
 // ownerOnly sekmeler yalnızca kişinin kendi profilinde görünür
-const ProfileTabs = ({ activeTab, onChange, isCurrentUser = false }) => (
+const ProfileTabs = ({ activeTab, onChange, isCurrentUser = false }) => {
+  const { t } = useTranslation();
+  return (
   <div className="flex border-b border-line overflow-x-auto" role="tablist">
-    {PROFILE_TABS.filter((tab) => isCurrentUser || !tab.ownerOnly).map(({ key, label, Icon }) => (
+    {PROFILE_TABS.filter((tab) => isCurrentUser || !tab.ownerOnly).map(({ key, labelKey, Icon }) => (
       <button
         key={key}
         onClick={() => onChange(key)}
@@ -23,10 +26,11 @@ const ProfileTabs = ({ activeTab, onChange, isCurrentUser = false }) => (
         }`}
       >
         <Icon size={18} aria-hidden="true" />
-        {label}
+        {t(labelKey)}
       </button>
     ))}
   </div>
-);
+  );
+};
 
 export default ProfileTabs;

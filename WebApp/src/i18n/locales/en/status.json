@@ -1,0 +1,12 @@
+{
+  "unknown": "Unknown",
+  "analysisPending": "Awaiting analysis",
+  "analysisCompleted": "Analyzed",
+  "analysisFailed": "Analysis failed",
+  "completed": "Completed",
+  "awaitingCompletion": "Awaiting completion",
+  "upcoming": "Upcoming",
+  "participating": "You're going",
+  "organizer": "Organizer",
+  "noDate": "No date set"
+}

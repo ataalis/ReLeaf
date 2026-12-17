@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import EventForm from '../components/event/EventForm';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -17,6 +18,7 @@ const splitDate = (value) => {
 };
 
 const EditEvent = () => {
+  const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const currentUser = api.auth.getCurrentUser();
@@ -27,7 +29,7 @@ const EditEvent = () => {
     api.event
       .getEventById(id)
       .then((res) => setEvent(res.data))
-      .catch(() => setError('Etkinlik yüklenirken bir hata oluştu.'));
+      .catch(() => setError('eventDetails.loadFailed'));
   }, [id]);
 
   const handleSubmit = async (values) => {
@@ -38,21 +40,21 @@ const EditEvent = () => {
       isCompleted: event.isCompleted,
       ...values,
     });
-    toast.success('Etkinlik güncellendi.');
+    toast.success(t('editEvent.updated'));
     navigate(`/events/${id}`);
   };
 
   if (error) {
     return (
       <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
-        <div className="bg-danger-bg border border-danger/30 text-danger px-4 py-3 rounded">{error}</div>
+        <div className="bg-danger-bg border border-danger/30 text-danger px-4 py-3 rounded">{t(error)}</div>
       </div>
     );
   }
 
   if (!event) {
     return (
-      <div className="max-w-content mx-auto px-4 lg:px-6 py-8" role="status" aria-label="Etkinlik yükleniyor">
+      <div className="max-w-content mx-auto px-4 lg:px-6 py-8" role="status" aria-label={t('loading.event')}>
         <div className="max-w-3xl mx-auto card p-6 space-y-4">
           <Skeleton className="h-8 w-1/2" />
           <Skeleton className="h-10 w-full" />
@@ -67,10 +69,10 @@ const EditEvent = () => {
     return (
       <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
         <div className="alert alert-warning" role="alert">
-          Bu etkinliği yalnızca düzenleyen kişi değiştirebilir.
+          {t('editEvent.onlyOrganizer')}
         </div>
         <Link to={`/events/${id}`} className="btn btn-ghost mt-4 -ml-3">
-          Etkinliğe dön
+          {t('editEvent.backToEvent')}
         </Link>
       </div>
     );
@@ -79,7 +81,7 @@ const EditEvent = () => {
   return (
     <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
       <div className="max-w-3xl mx-auto">
-        <h1 className="text-title-lg text-ink mb-6">Etkinliği düzenle</h1>
+        <h1 className="text-title-lg text-ink mb-6">{t('editEvent.title')}</h1>
         <div className="card p-5 sm:p-6">
         <EventForm
           initialValues={{
@@ -91,8 +93,8 @@ const EditEvent = () => {
             longitude: Number(event.longitude),
             ...splitDate(event.eventDate),
           }}
-          submitLabel="Değişiklikleri kaydet"
-          submittingLabel="Kaydediliyor…"
+          submitLabel={t('editEvent.submit')}
+          submittingLabel={t('common.saving')}
           onSubmit={handleSubmit}
           onCancel={() => navigate(`/events/${id}`)}
         />

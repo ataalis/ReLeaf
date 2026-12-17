@@ -1,0 +1,20 @@
+{
+  "language": "Dil",
+  "user": "Kullanıcı",
+  "createEvent": "Etkinlik oluştur",
+  "untitledEvent": "İsimsiz etkinlik",
+  "seeAll": "Tümünü gör",
+  "all": "Tümü",
+  "participantCount_one": "{{count}} katılımcı",
+  "participantCount_other": "{{count}} katılımcı",
+  "confirm": "Onayla",
+  "cancel": "Vazgeç",
+  "close": "Kapat",
+  "edit": "Düzenle",
+  "delete": "Sil",
+  "yes": "Evet",
+  "no": "Hayır",
+  "saving": "Kaydediliyor…",
+  "save": "Kaydet",
+  "back": "Geri dön"
+}

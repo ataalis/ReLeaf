@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import EventForm from '../components/event/EventForm';
 import EventPhotoPicker from '../components/event/EventPhotoPicker';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 const CreateEvent = () => {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -33,11 +35,11 @@ const CreateEvent = () => {
       );
       const failed = results.filter((r) => r.status === 'rejected').length;
       if (failed > 0) {
-        toast.error(`${failed} fotoğraf yüklenemedi. Etkinlik sayfasından tekrar yükleyebilirsiniz.`);
+        toast.error(t('createEvent.photosFailed', { count: failed }));
       }
     }
 
-    toast.success('Etkinlik başarıyla oluşturuldu!');
+    toast.success(t('createEvent.created'));
     navigate(eventId ? `/events/${eventId}` : '/');
   };
 
@@ -49,9 +51,9 @@ const CreateEvent = () => {
             <LeafShape className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-title-lg text-ink">Yeni etkinlik oluştur</h1>
+            <h1 className="text-title-lg text-ink">{t('dashboard.createNew')}</h1>
             <p className="text-body text-ink-muted mt-1">
-              Ağaç dikme, temizlik, park bakımı… Doğa için bir adım at.
+              {t('createEvent.subtitle')}
             </p>
           </div>
         </div>
@@ -62,8 +64,8 @@ const CreateEvent = () => {
               longitude: presetLocation?.longitude ?? null,
               location: presetLocation?.address || '',
             }}
-            submitLabel="Etkinliği oluştur"
-            submittingLabel="Oluşturuluyor…"
+            submitLabel={t('createEvent.submit')}
+            submittingLabel={t('createEvent.submitting')}
             onSubmit={handleSubmit}
             onCancel={() => setConfirmCancelOpen(true)}
           >
@@ -73,10 +75,10 @@ const CreateEvent = () => {
       </div>
       <ConfirmDialog
         open={confirmCancelOpen}
-        title="Etkinliği oluşturmaktan vazgeçmek istiyor musunuz?"
-        message="Girdiğiniz bilgiler kaydedilmeyecek."
-        confirmLabel="Evet"
-        cancelLabel="Hayır"
+        title={t('createEvent.cancelTitle')}
+        message={t('createEvent.cancelMessage')}
+        confirmLabel={t('common.yes')}
+        cancelLabel={t('common.no')}
         danger
         onConfirm={() => navigate('/', { replace: true })}
         onCancel={() => setConfirmCancelOpen(false)}

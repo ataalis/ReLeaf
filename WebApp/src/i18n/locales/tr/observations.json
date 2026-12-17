@@ -1,0 +1,8 @@
+{
+  "pending": "Analiz bekleniyor",
+  "completed": "Analiz tamamlandı",
+  "failed": "Analiz yapılamadı",
+  "empty": "Henüz gözlem göndermedin.",
+  "howTo": "Mobil uygulamadan kirlilik fotoğrafı çekerek haritaya katkı verebilirsin.",
+  "alt": "Kirlilik gözlemi"
+}

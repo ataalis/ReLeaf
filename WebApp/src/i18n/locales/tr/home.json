@@ -1,0 +1,26 @@
+{
+  "hero": {
+    "title": "Doğa için bir araya gel, birlikte yeşert.",
+    "subtitle": "Ağaç dikme, kıyı ve park temizliği gibi etkinlikleri haritada keşfet. Katıldıkça puan ve rozet kazan, çevreye katkını görünür kıl.",
+    "join": "Etkinliklere katıl"
+  },
+  "stats": {
+    "active": "Aktif etkinlik",
+    "volunteers": "Gönüllü katılımı",
+    "completed": "Tamamlanan etkinlik"
+  },
+  "pickLocationToast": "Etkinliğin yapılacağı yeri haritada seçin.",
+  "map": {
+    "title": "Etkinlik haritası",
+    "hint": "Bir etkinliğe tıklayarak ayrıntıları görün ya da boş bir noktaya tıklayarak yeni etkinlik oluşturun.",
+    "empty": "Haritada şu an aktif etkinlik yok. Yeni bir etkinlik oluşturmak için haritada bir noktaya tıkla."
+  },
+  "upcoming": {
+    "title": "Yaklaşan etkinlikler",
+    "empty": "Yakında etkinlik yok. İlk etkinliği sen oluştur.",
+    "seeAllEvents": "Tüm etkinlikleri gör"
+  },
+  "news": {
+    "title": "Haberler ve yazılar"
+  }
+}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { FiArrowLeft, FiAlertCircle } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import leafBurst from '../utils/leafBurst';
 import api from '../services/api';
 import { MAP_DEFAULT_CENTER } from '../utils/constants';
@@ -19,7 +20,9 @@ import EventTypeTag from '../components/ui/EventTypeTag';
 import StatusBadge from '../components/ui/StatusBadge';
 import { getEventStatus } from '../utils/status';
 
-const NoticeWithHomeLink = ({ tone = 'danger', children }) => (
+const NoticeWithHomeLink = ({ tone = 'danger', children }) => {
+  const { t } = useTranslation();
+  return (
   <div className="max-w-content mx-auto px-4 lg:px-6 py-8">
     <div className={`alert alert-${tone}`}>
       <FiAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -28,13 +31,15 @@ const NoticeWithHomeLink = ({ tone = 'danger', children }) => (
     <div className="mt-4">
       <Link to="/" className="btn btn-ghost -ml-3">
         <FiArrowLeft size={18} aria-hidden="true" />
-        Ana sayfaya dön
+        {t('auth.backHome')}
       </Link>
     </div>
   </div>
-);
+  );
+};
 
 const EventDetails = () => {
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -93,7 +98,7 @@ const EventDetails = () => {
 
         fetchParticipants();
       } catch {
-        setError('Etkinlik detayları yüklenirken bir hata oluştu.');
+        setError('eventDetails.loadFailed');
       } finally {
         setLoading(false);
       }
@@ -133,9 +138,9 @@ const EventDetails = () => {
       });
 
       leafBurst(burstOrigin);
-      toast.success('Etkinliğe başarıyla katıldınız! Profil sayfanızda görüntülenecektir.');
-    } catch {
-      toast.error('Etkinliğe katılırken bir hata oluştu. Lütfen daha sonra tekrar deneyin.');
+      toast.success(t('eventDetails.joined'));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'eventDetails.joinFailed'));
     } finally {
       setJoining(false);
     }
@@ -157,9 +162,9 @@ const EventDetails = () => {
 
       api.localStorage.removeUserEvent(currentUser.userId, parseInt(id, 10));
 
-      toast.success('Etkinlikten ayrıldınız. Etkinlik artık profil sayfanızda görüntülenmeyecektir.');
-    } catch {
-      toast.error('Etkinlikten ayrılırken bir hata oluştu. Lütfen daha sonra tekrar deneyin.');
+      toast.success(t('eventDetails.left'));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'eventDetails.leaveFailed'));
     } finally {
       setJoining(false);
     }
@@ -171,9 +176,11 @@ const EventDetails = () => {
       const result = await api.event.completeEvent(id);
       const response = await api.event.getEventById(id);
       setEvent(response.data);
-      toast.success(result.data?.message || 'Etkinlik tamamlandı.');
+      // Backend mesajı (ör. puan dağıtılmadıysa nedeni) şimdilik yalnızca Türkçe
+      const serverMessage = i18n.resolvedLanguage === 'tr' ? result.data?.message : null;
+      toast.success(serverMessage || t('eventDetails.completed'));
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Etkinlik tamamlanırken bir hata oluştu.'));
+      toast.error(getApiErrorMessage(err, 'eventDetails.completeFailed'));
     } finally {
       setCompleting(false);
     }
@@ -189,13 +196,13 @@ const EventDetails = () => {
   }
 
   if (error) {
-    return <NoticeWithHomeLink>{error}</NoticeWithHomeLink>;
+    return <NoticeWithHomeLink>{t(error)}</NoticeWithHomeLink>;
   }
 
   if (!event) {
     return (
       <NoticeWithHomeLink tone="warning">
-        Etkinlik bulunamadı. Bağlantı hatalı olabilir ya da etkinlik silinmiş olabilir.
+        {t('eventDetails.notFound')}
       </NoticeWithHomeLink>
     );
   }
@@ -227,9 +234,9 @@ const EventDetails = () => {
           </div>
 
           <section className="card p-5">
-            <h2 className="text-title-md text-ink mb-3">Etkinlik açıklaması</h2>
+            <h2 className="text-title-md text-ink mb-3">{t('eventForm.description')}</h2>
             <p className="text-body text-ink whitespace-pre-line max-w-prose">
-              {event.eventDescription || event.description || 'Açıklama eklenmemiş.'}
+              {event.eventDescription || event.description || t('eventDetails.noDescription')}
             </p>
           </section>
         </div>

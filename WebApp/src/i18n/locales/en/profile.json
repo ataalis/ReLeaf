@@ -1,0 +1,17 @@
+{
+  "notFoundOrLoggedOut": "User not found or not logged in.",
+  "loadFailed": "Something went wrong while loading the user's details.",
+  "photoUpdated": "Your profile photo was updated.",
+  "photoFailed": "Something went wrong while uploading the profile photo.",
+  "updated": "Your profile was updated!",
+  "updateFailed": "Something went wrong while updating your profile. Please try again.",
+  "userProfile": "{{name}}'s profile",
+  "breadcrumb": "Breadcrumb",
+  "profile": "Profile",
+  "seeAllBadges": "See all badges",
+  "moreBadges_one": "+{{count}} more badge",
+  "moreBadges_other": "+{{count}} more badges",
+  "seeBadges": "See badges",
+  "edit": "Edit profile",
+  "changePhoto": "Change profile photo"
+}

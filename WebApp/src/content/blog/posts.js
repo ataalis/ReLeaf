@@ -7,10 +7,26 @@
 //   eventTypes:  isteğe bağlı; yazının altında bu türdeki yaklaşan etkinlikler önerilir
 //   body:        bloklar: { type: 'p' | 'h2', text } veya { type: 'ul' | 'ol', items: [...] }
 
+//
+// Çeviriler: İngilizce metinler posts.en.js içinde, aynı slug ile durur. Seçili dilde
+// çevirisi olmayan yazı Türkçe gösterilir.
+import i18n, { currentLocale } from '../../i18n';
+import POSTS_EN from './posts.en';
+
+const TRANSLATIONS = { en: POSTS_EN };
+
+const category = (value, tagClass) => ({
+  value,
+  tagClass,
+  get label() {
+    return i18n.t(`blog.categories.${value}`);
+  },
+});
+
 export const BLOG_CATEGORIES = [
-  { value: 'haber', label: 'Haber', tagClass: 'bg-info-bg text-info' },
-  { value: 'rehber', label: 'Rehber', tagClass: 'bg-success-bg text-success' },
-  { value: 'etkinlik-raporu', label: 'Etkinlik Raporu', tagClass: 'bg-warning-bg text-warning' },
+  category('haber', 'bg-info-bg text-info'),
+  category('rehber', 'bg-success-bg text-success'),
+  category('etkinlik-raporu', 'bg-warning-bg text-warning'),
 ];
 
 export const getBlogCategory = (value) =>
@@ -144,9 +160,18 @@ const POSTS = [
 
 const byNewest = (a, b) => new Date(b.publishedAt) - new Date(a.publishedAt);
 
-export const getAllPosts = () => [...POSTS].sort(byNewest);
+// Yazıyı seçili dile çevirir (çeviri yoksa olduğu gibi döner)
+const localize = (post) => {
+  const translated = TRANSLATIONS[i18n.resolvedLanguage]?.[post.slug];
+  return translated ? { ...post, ...translated } : post;
+};
 
-export const getPostBySlug = (slug) => POSTS.find((post) => post.slug === slug) || null;
+export const getAllPosts = () => [...POSTS].sort(byNewest).map(localize);
+
+export const getPostBySlug = (slug) => {
+  const post = POSTS.find((p) => p.slug === slug);
+  return post ? localize(post) : null;
+};
 
 export const getLatestPosts = (count = 3) => getAllPosts().slice(0, count);
 
@@ -160,4 +185,4 @@ export const getReadingMinutes = (post) => {
 };
 
 export const formatPostDate = (value) =>
-  new Date(`${value}T00:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  new Date(`${value}T00:00:00`).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
