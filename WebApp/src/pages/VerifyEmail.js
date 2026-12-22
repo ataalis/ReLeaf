@@ -7,8 +7,9 @@ import AuthCard from '../components/AuthCard';
 import { apiErrorMessage } from '../utils/apiError';
 
 // /verify-email?token=...: yeni hesabın adresini ya da değiştirilen adresi onaylar.
+// /verify-organization?token=... (forOrganization): kuruluşun kurumsal adresini onaylar.
 // Bağlantının ait olduğu hesapla giriş yapılmış olmalı; değilse önce girişe yönlendirir.
-const VerifyEmail = () => {
+const VerifyEmail = ({ forOrganization = false }) => {
   const { t } = useTranslation();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -20,18 +21,18 @@ const VerifyEmail = () => {
   useEffect(() => {
     if (!signedIn) return undefined;
     let active = true;
-    api.auth
-      .verifyEmail(token)
+    const request = forOrganization ? api.organization.verifyOfficialEmail(token) : api.auth.verifyEmail(token);
+    request
       .then((res) => {
         if (!active) return;
-        api.auth.updateCurrentUser({ email: res.data.email, emailVerified: true });
+        if (!forOrganization) api.auth.updateCurrentUser({ email: res.data.email, emailVerified: true });
         setEmail(res.data.email);
       })
       .catch((err) => active && setError(apiErrorMessage(err, 'verifyEmail.failed')));
     return () => {
       active = false;
     };
-  }, [token, signedIn]);
+  }, [token, signedIn, forOrganization]);
 
   if (!signedIn) {
     return (

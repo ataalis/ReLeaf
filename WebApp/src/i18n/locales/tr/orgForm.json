@@ -23,5 +23,14 @@
   "editTitle": "Kuruluşu düzenle",
   "onlyManagers": "Bu kuruluşu yalnızca yöneticileri düzenleyebilir.",
   "backToOrg": "Kuruluş sayfasına dön",
-  "renameUnverifies": "Not: Kuruluşun adını değiştirirseniz kuruluş yeniden onaya düşer ve onaylanana kadar herkese açık sayfalarda görünmez."
+  "proofTitle": "Doğrulama bilgileri",
+  "proofHint": "Bu bölümü yalnızca reLeaf ekibi ve kuruluşun yöneticileri görür.",
+  "officialEmail": "Kurumsal e-posta",
+  "officialEmailHint": "İsteğe bağlı, onayı kolaylaştırır. Kuruluşun kendi alan adındaki bir adrese doğrulama bağlantısı göndeririz.",
+  "note": "Kuruluştaki göreviniz ve bunu nasıl doğrulayabileceğimiz",
+  "notePlaceholder": "Örneğin göreviniz, kuruluşun sizi gösteren sayfası ya da resmî bir belgenin bağlantısı",
+  "rejectedTitle": "Başvuru onaylanmadı. Gerekçe:",
+  "resubmit": "Yeniden onaya gönder",
+  "resubmitted": "Başvurun yeniden onaya gönderildi.",
+  "changeUnverifies": "Not: Kuruluşun adını, türünü ya da web sitesini değiştirirseniz kuruluş yeniden onaya düşer ve onaylanana kadar herkese açık sayfalarda görünmez."
 }

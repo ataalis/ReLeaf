@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ORG_TYPES, getCountryOptions } from '../../utils/organizations';
 import { apiErrorMessage } from '../../utils/apiError';
 
-// Kuruluş oluşturma ve düzenleme formu
-const OrganizationForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCancel }) => {
+// Kuruluş oluşturma ve düzenleme formu. noteRequired: onay bekleyen başvuruda kanıt notu zorunludur
+const OrganizationForm = ({ initialValues, submitLabel, submittingLabel, noteRequired = false, onSubmit, onCancel }) => {
   const { t, i18n } = useTranslation();
   const [form, setForm] = useState({
     name: '',
@@ -13,6 +13,8 @@ const OrganizationForm = ({ initialValues, submitLabel, submittingLabel, onSubmi
     website: '',
     countryCode: '',
     city: '',
+    applicationNote: '',
+    officialEmail: '',
     ...initialValues,
   });
   const [submitting, setSubmitting] = useState(false);
@@ -39,6 +41,8 @@ const OrganizationForm = ({ initialValues, submitLabel, submittingLabel, onSubmi
         website: website || null,
         countryCode: form.countryCode || null,
         city: form.city.trim() || null,
+        applicationNote: form.applicationNote.trim() || null,
+        officialEmail: form.officialEmail.trim() || null,
       });
     } catch (err) {
       setError(apiErrorMessage(err, 'orgForm.saveFailed'));
@@ -142,6 +146,50 @@ const OrganizationForm = ({ initialValues, submitLabel, submittingLabel, onSubmi
           className="input h-auto py-2"
         />
       </div>
+
+      <section className="rounded-xl border border-line p-4 space-y-4" aria-labelledby="org-proof-title">
+        <div>
+          <h2 id="org-proof-title" className="text-label text-ink">
+            {t('orgForm.proofTitle')}
+          </h2>
+          <p className="mt-1 text-caption text-ink-muted">{t('orgForm.proofHint')}</p>
+        </div>
+        <div>
+          <label htmlFor="org-official-email" className="field-label">
+            {t('orgForm.officialEmail')}
+          </label>
+          <input
+            id="org-official-email"
+            name="officialEmail"
+            type="email"
+            value={form.officialEmail}
+            onChange={handleChange}
+            maxLength={100}
+            aria-describedby="org-official-email-hint"
+            className="input"
+          />
+          <p id="org-official-email-hint" className="mt-1 text-caption text-ink-muted">
+            {t('orgForm.officialEmailHint')}
+          </p>
+        </div>
+        <div>
+          <label htmlFor="org-note" className="field-label">
+            {t('orgForm.note')}
+            {noteRequired && '*'}
+          </label>
+          <textarea
+            id="org-note"
+            name="applicationNote"
+            rows={4}
+            maxLength={1000}
+            required={noteRequired}
+            value={form.applicationNote}
+            onChange={handleChange}
+            placeholder={t('orgForm.notePlaceholder')}
+            className="input h-auto py-2"
+          />
+        </div>
+      </section>
 
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
         <button type="button" onClick={onCancel} className="btn btn-secondary">

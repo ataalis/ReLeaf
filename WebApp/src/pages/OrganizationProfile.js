@@ -112,7 +112,7 @@ const OrganizationProfile = () => {
               {org.isVerified ? (
                 <VerifiedBadge withLabel />
               ) : (
-                <span className="badge bg-warning-bg text-warning">{t('org.pending')}</span>
+                <span className="badge bg-warning-bg text-warning">{t(org.isRejected ? 'org.rejected' : 'org.pending')}</span>
               )}
             </div>
             <h1 className="mt-2 text-title-lg text-ink break-words">{org.name}</h1>
@@ -163,7 +163,13 @@ const OrganizationProfile = () => {
         {!org.isVerified && (
           <div className="alert alert-notice mt-6">
             <FiAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-            {t('org.pendingNote')}
+            {org.isRejected ? (
+              <span className="min-w-0 whitespace-pre-line break-words">
+                {t('org.rejectedNote', { reason: org.rejectionReason })}
+              </span>
+            ) : (
+              t('org.pendingNote')
+            )}
           </div>
         )}
       </section>

@@ -161,6 +161,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();         // Kimlik doğr
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<EmailSender>();                    // E-posta gönderimi (SMTP)
 builder.Services.AddScoped<AccountService>();                    // E-posta doğrulama ve şifre sıfırlama
+builder.Services.AddScoped<OrganizationReviewService>();         // Kuruluş onay süreci
 builder.Services.AddScoped<IObservationService, ObservationService>();
 builder.Services.AddScoped<IWasteAnalysisClient, PendingWasteAnalysisClient>();
 // builder.Services.AddScoped<IBadgeService, BadgeService>();    // Badge servisi - henüz uygulanmadı

@@ -31,6 +31,7 @@ const CreateOrganization = () => {
           <OrganizationForm
             submitLabel={t('orgForm.create')}
             submittingLabel={t('createEvent.submitting')}
+            noteRequired
             onSubmit={handleSubmit}
             onCancel={() => navigate('/organizations')}
           />

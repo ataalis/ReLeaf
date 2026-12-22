@@ -39,5 +39,6 @@
   "completedNotEditable": "Tamamlanmış bir etkinlik düzenlenemez.",
   "completedNotDeletable": "Tamamlanmış bir etkinlik silinemez, katılımcıların puanları da silinirdi.",
   "joinClosed": "Etkinliğin başlama saati geçtiği için katılım kapandı.",
-  "leaveClosed": "Etkinliğin başlama saati geçtiği için ayrılamazsınız."
+  "leaveClosed": "Etkinliğin başlama saati geçtiği için ayrılamazsınız.",
+  "ORG_NOTE_REQUIRED": "Kuruluştaki görevinizi ve bunu nasıl doğrulayabileceğimizi yazın."
 }

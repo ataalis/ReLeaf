@@ -154,7 +154,7 @@ const EditOrganization = () => {
   const handleSubmit = async (values) => {
     await api.organization.update(slug, values);
     clearMyOrganizationsCache();
-    toast.success(t('orgForm.updated'));
+    toast.success(t(org.isRejected ? 'orgForm.resubmitted' : 'orgForm.updated'));
     navigate(`/org/${slug}`);
   };
 
@@ -200,6 +200,14 @@ const EditOrganization = () => {
           {t('orgForm.backToOrg')}
         </Link>
         <h1 className="text-title-lg text-ink mb-6">{t('orgForm.editTitle')}</h1>
+        {org.isRejected && (
+          <div className="alert alert-warning mb-6">
+            <div>
+              <p className="text-label">{t('orgForm.rejectedTitle')}</p>
+              <p className="mt-1 whitespace-pre-line break-words">{org.rejectionReason}</p>
+            </div>
+          </div>
+        )}
         <div className="card p-5 sm:p-6">
           <OrganizationForm
             initialValues={{
@@ -209,13 +217,16 @@ const EditOrganization = () => {
               website: org.website || '',
               countryCode: org.countryCode || '',
               city: org.city || '',
+              applicationNote: org.applicationNote || '',
+              officialEmail: org.officialEmail || '',
             }}
-            submitLabel={t('editEvent.submit')}
+            noteRequired={!org.isVerified}
+            submitLabel={t(org.isRejected ? 'orgForm.resubmit' : 'editEvent.submit')}
             submittingLabel={t('common.saving')}
             onSubmit={handleSubmit}
             onCancel={() => navigate(`/org/${slug}`)}
           />
-          {org.isVerified && <p className="mt-4 text-caption text-ink-muted">{t('orgForm.renameUnverifies')}</p>}
+          {org.isVerified && <p className="mt-4 text-caption text-ink-muted">{t('orgForm.changeUnverifies')}</p>}
         </div>
         <MembersSection org={org} currentUserId={currentUser?.userId} onChanged={load} />
       </div>

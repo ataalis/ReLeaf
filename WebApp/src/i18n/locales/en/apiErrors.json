@@ -39,5 +39,6 @@
   "completedNotEditable": "A completed event can't be edited.",
   "completedNotDeletable": "A completed event can't be deleted, because participants' points would be deleted too.",
   "joinClosed": "Registration closed because the event has already started.",
-  "leaveClosed": "You can't leave because the event has already started."
+  "leaveClosed": "You can't leave because the event has already started.",
+  "ORG_NOTE_REQUIRED": "Tell us your role in the organization and how we can verify it."
 }

@@ -229,15 +229,7 @@ namespace reLeaf.Controllers
         private IActionResult AccountError(string code) => BadRequest(new
         {
             code,
-            message = code switch
-            {
-                AccountService.LinkOtherAccount => "Bu bağlantı başka bir hesaba ait. Bağlantının geldiği hesapla giriş yapın.",
-                AccountService.AlreadyVerified => "E-posta adresiniz zaten doğrulanmış.",
-                AccountService.RecentlySent => "Az önce bir e-posta gönderdik. Yenisini istemeden önce bir dakika bekleyin.",
-                AccountService.EmailInUse => "Bu e-posta adresi zaten kullanılıyor.",
-                AccountService.WrongPassword => "Mevcut şifre yanlış.",
-                _ => "Bağlantı geçersiz ya da süresi dolmuş.",
-            },
+            message = AccountService.ErrorMessage(code),
         });
     }
 

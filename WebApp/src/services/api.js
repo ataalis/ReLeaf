@@ -155,10 +155,14 @@ export const userService = {
 export const organizationService = {
   list: (params = {}) => apiClient.get('/organizations', { params }),
   mine: () => apiClient.get('/organizations/mine'),
-  // Onay bekleyenler: { canApprove, items }. Platform yöneticisi hepsini, diğerleri kendininkileri görür
+  // { canApprove, items }: platform yöneticisi tüm bekleyenleri, herkes kendi bekleyen ve reddedilenlerini görür
   pending: () => apiClient.get('/organizations/pending'),
   approve: (slug) =>
     apiClient.patch(`/organizations/${encodeURIComponent(slug)}/verification`, { isVerified: true }),
+  reject: (slug, reason) =>
+    apiClient.patch(`/organizations/${encodeURIComponent(slug)}/verification`, { isVerified: false, reason }),
+  sendOfficialEmail: (slug) => apiClient.post(`/organizations/${encodeURIComponent(slug)}/official-email`),
+  verifyOfficialEmail: (token) => apiClient.post('/organizations/verify-official-email', { token }),
   get: (slug) => apiClient.get(`/organizations/${encodeURIComponent(slug)}`),
   getEvents: (slug) => apiClient.get(`/organizations/${encodeURIComponent(slug)}/events`),
   create: (data) => apiClient.post('/organizations', data),

@@ -57,6 +57,40 @@ namespace reLeaf.Models
         [Column("verified_at")]
         public DateTime? VerifiedAt { get; set; }
 
+        // Onay sürecinin bilgileri. Kuruluş, etkinliklerle birlikte herkese açık yanıtlarda da yer
+        // aldığı için bu alanlar entity olarak serileştirilmez; yetkili kişiye DTO ile verilir.
+
+        // Başvuranın kuruluşla ilişkisini ve kanıtını anlattığı not
+        [Column("application_note")]
+        [StringLength(1000)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? ApplicationNote { get; set; }
+
+        // Kuruluşun kurumsal adresi (isteğe bağlı); başvuran bağlantıyı açınca doğrulanır
+        [Column("official_email")]
+        [StringLength(100)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? OfficialEmail { get; set; }
+
+        [Column("official_email_verified_at")]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public DateTime? OfficialEmailVerifiedAt { get; set; }
+
+        // Reddedildiyse dolu; başvuran bilgileri düzeltip kaydedince temizlenir ve yeniden onay bekler
+        [Column("rejected_at")]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public DateTime? RejectedAt { get; set; }
+
+        [Column("rejection_reason")]
+        [StringLength(500)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? RejectionReason { get; set; }
+
         // Kuruluşu ilk oluşturan kullanıcı (yalnızca kayıt amaçlı; hesap silinse de kuruluş kalır)
         [Required]
         [Column("created_by")]

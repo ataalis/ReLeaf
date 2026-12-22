@@ -9,11 +9,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using reLeaf.Data;
 using reLeaf.DTOs.Organization;
 using reLeaf.Models;
+using reLeaf.Services;
 
 namespace reLeaf.Controllers
 {
@@ -30,13 +30,16 @@ namespace reLeaf.Controllers
         private const int MaxOrganizationsPerUser = 5;
 
         private readonly ApplicationDbContext _context;
-        private readonly IConfiguration _configuration;
+        private readonly OrganizationReviewService _review;
+        private readonly AccountService _accountService;
         private readonly ILogger<OrganizationsController> _logger;
 
-        public OrganizationsController(ApplicationDbContext context, IConfiguration configuration, ILogger<OrganizationsController> logger)
+        public OrganizationsController(ApplicationDbContext context, OrganizationReviewService review,
+            AccountService accountService, ILogger<OrganizationsController> logger)
         {
             _context = context;
-            _configuration = configuration;
+            _review = review;
+            _accountService = accountService;
             _logger = logger;
         }
 
@@ -55,21 +58,12 @@ namespace reLeaf.Controllers
                 .FirstOrDefaultAsync();
         }
 
-        private async Task<bool> IsPlatformAdminAsync(int userId)
-        {
-            var adminEmails = _configuration.GetSection("Platform:AdminEmails").Get<string[]>() ?? Array.Empty<string>();
-            if (adminEmails.Length == 0) return false;
-            // Doğrulanmamış adres yetki vermez: admin adresiyle başkası hesap açmış olabilir
-            var email = await _context.Users.Where(u => u.UserId == userId && u.EmailVerifiedAt != null).Select(u => u.Email).FirstOrDefaultAsync();
-            return email != null && adminEmails.Any(a => string.Equals(a, email, StringComparison.OrdinalIgnoreCase));
-        }
-
         // Onay bekleyen kuruluşu yalnızca kendi yöneticileri ve platform yöneticileri görür
         private async Task<bool> CanViewAsync(Organization org, int? callerId)
         {
             if (org.IsVerified) return true;
             if (callerId == null) return false;
-            return await GetRoleAsync(org.OrganizationId, callerId) != null || await IsPlatformAdminAsync(callerId.Value);
+            return await GetRoleAsync(org.OrganizationId, callerId) != null || await _review.IsPlatformAdminAsync(callerId.Value);
         }
 
         /// <summary>Kuruluş adından adres parçası üretir: "Ocean Cleanup Türkiye" → "ocean-cleanup-turkiye"</summary>
@@ -113,7 +107,24 @@ namespace reLeaf.Controllers
             target.Website = string.IsNullOrWhiteSpace(request.Website) ? null : request.Website.Trim();
             target.CountryCode = string.IsNullOrWhiteSpace(request.CountryCode) ? null : request.CountryCode.Trim().ToUpperInvariant();
             target.City = string.IsNullOrWhiteSpace(request.City) ? null : request.City.Trim();
+            if (!string.IsNullOrWhiteSpace(request.ApplicationNote)) target.ApplicationNote = request.ApplicationNote.Trim();
+
+            var officialEmail = string.IsNullOrWhiteSpace(request.OfficialEmail) ? null : request.OfficialEmail.Trim();
+            if (!string.Equals(target.OfficialEmail, officialEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                target.OfficialEmail = officialEmail;
+                target.OfficialEmailVerifiedAt = null;
+            }
         }
+
+        private IActionResult NoteRequired() => BadRequest(new
+        {
+            code = "ORG_NOTE_REQUIRED",
+            message = "Kuruluşla ilişkinizi ve bunu nasıl doğrulayabileceğimizi yazın.",
+        });
+
+        // Web, seçili dili Accept-Language ile gönderir; diğer durumlarda e-postalar Türkçedir
+        private bool IsEnglish => Request.Headers.AcceptLanguage.ToString().StartsWith("en", StringComparison.OrdinalIgnoreCase);
 
         // Kuruluşları etkinlik sayılarıyla birlikte listeler
         private IQueryable<OrganizationSummaryDto> SummaryQuery(IQueryable<Organization> source)
@@ -174,6 +185,7 @@ namespace reLeaf.Controllers
                     Slug = m.Organization.Slug,
                     Type = m.Organization.Type,
                     IsVerified = m.Organization.IsVerified,
+                    IsRejected = m.Organization.RejectedAt != null,
                     Role = m.Role,
                 })
                 .ToListAsync();
@@ -181,8 +193,8 @@ namespace reLeaf.Controllers
         }
 
         /// <summary>
-        /// Onay bekleyen kuruluşlar: platform yöneticisi hepsini, diğer kullanıcılar yalnızca
-        /// yöneticisi oldukları kuruluşları görür.
+        /// Onaylanmamış kuruluşlar: platform yöneticisi onay bekleyenlerin hepsini, herkes kendi
+        /// yöneticisi olduğu bekleyen ve reddedilen kuruluşları görür.
         /// </summary>
         [HttpGet("pending")]
         [Authorize]
@@ -191,14 +203,12 @@ namespace reLeaf.Controllers
             var userId = GetCallerId();
             if (userId == null) return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
 
-            var canApprove = await IsPlatformAdminAsync(userId.Value);
-            var query = _context.Organizations.AsNoTracking().Where(o => !o.IsVerified);
-            if (!canApprove)
-            {
-                query = query.Where(o => _context.OrganizationMembers.Any(m => m.OrganizationId == o.OrganizationId && m.UserId == userId));
-            }
-
-            var items = await query
+            var canApprove = await _review.IsPlatformAdminAsync(userId.Value);
+            var items = await _context.Organizations
+                .AsNoTracking()
+                .Where(o => !o.IsVerified)
+                .Where(o => (canApprove && o.RejectedAt == null)
+                    || _context.OrganizationMembers.Any(m => m.OrganizationId == o.OrganizationId && m.UserId == userId))
                 .OrderBy(o => o.CreatedAt)
                 .Select(o => new PendingOrganizationDto
                 {
@@ -210,6 +220,13 @@ namespace reLeaf.Controllers
                     City = o.City,
                     CreatedAt = o.CreatedAt,
                     CreatedByName = _context.Users.Where(u => u.UserId == o.CreatedBy).Select(u => u.Name + " " + u.Surname).FirstOrDefault(),
+                    Website = o.Website,
+                    ApplicationNote = o.ApplicationNote,
+                    OfficialEmail = o.OfficialEmail,
+                    OfficialEmailVerified = o.OfficialEmailVerifiedAt != null,
+                    IsRejected = o.RejectedAt != null,
+                    RejectionReason = o.RejectionReason,
+                    IsMine = _context.OrganizationMembers.Any(m => m.OrganizationId == o.OrganizationId && m.UserId == userId),
                 })
                 .ToListAsync();
             return Ok(new PendingOrganizationsDto { CanApprove = canApprove, Items = items });
@@ -248,7 +265,8 @@ namespace reLeaf.Controllers
                 .ToListAsync();
 
             var callerId = GetCallerId();
-            return Ok(new OrganizationDetailDto
+            var myRole = members.FirstOrDefault(m => m.UserId == callerId)?.Role;
+            var detail = new OrganizationDetailDto
             {
                 OrganizationId = org.OrganizationId,
                 Name = org.Name,
@@ -265,8 +283,18 @@ namespace reLeaf.Controllers
                 UpcomingEventCount = stats.UpcomingEventCount,
                 Stats = stats,
                 Members = members,
-                MyRole = members.FirstOrDefault(m => m.UserId == callerId)?.Role,
-            });
+                MyRole = myRole,
+            };
+
+            if (myRole != null || (callerId != null && await _review.IsPlatformAdminAsync(callerId.Value)))
+            {
+                detail.ApplicationNote = org.ApplicationNote;
+                detail.OfficialEmail = org.OfficialEmail;
+                detail.OfficialEmailVerified = org.OfficialEmailVerifiedAt != null;
+                detail.IsRejected = org.RejectedAt != null;
+                detail.RejectionReason = org.RejectionReason;
+            }
+            return Ok(detail);
         }
 
         /// <summary>Kuruluşun etkinlikleri (yaklaşan ve geçmiş)</summary>
@@ -289,7 +317,7 @@ namespace reLeaf.Controllers
         /// <summary>Yeni kuruluş başvurusu; açan kişi kuruluşun sahibi olur. Onaylanana kadar herkese açık değildir.</summary>
         [HttpPost]
         [Authorize]
-        public async Task<ActionResult<OrganizationDetailDto>> Create([FromBody] OrganizationWriteRequest request)
+        public async Task<IActionResult> Create([FromBody] OrganizationWriteRequest request)
         {
             var userId = GetCallerId();
             if (userId == null) return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
@@ -299,6 +327,8 @@ namespace reLeaf.Controllers
                 return StatusCode(StatusCodes.Status403Forbidden,
                     new { code = "EMAIL_NOT_VERIFIED", message = "Kuruluş açmak için önce e-posta adresinizi doğrulayın." });
             }
+
+            if (string.IsNullOrWhiteSpace(request.ApplicationNote)) return NoteRequired();
 
             var ownedCount = await _context.OrganizationMembers
                 .CountAsync(m => m.UserId == userId && m.Role == OrganizationMember.RoleOwner);
@@ -324,28 +354,72 @@ namespace reLeaf.Controllers
             await transaction.CommitAsync();
 
             _logger.LogInformation("Kuruluş oluşturuldu {Slug} UserId: {UserId}", org.Slug, userId);
+            await _review.NotifyAdminsAsync(org);
+            if (org.OfficialEmail != null) await _accountService.SendOrganizationEmailAsync(userId.Value, org, IsEnglish);
             return CreatedAtAction(nameof(Get), new { slug = org.Slug }, new { org.OrganizationId, org.Slug });
         }
 
-        /// <summary>Kuruluş bilgilerini günceller (sahip ve yöneticiler). Adres (slug) değişmez.</summary>
+        /// <summary>
+        /// Kuruluş bilgilerini günceller (sahip ve yöneticiler). Adres (slug) değişmez. Reddedilmiş
+        /// başvuru kaydedilince yeniden onaya gönderilmiş olur.
+        /// </summary>
         [HttpPut("{slug}")]
         [Authorize]
         public async Task<IActionResult> Update(string slug, [FromBody] OrganizationWriteRequest request)
         {
             var org = await _context.Organizations.FirstOrDefaultAsync(o => o.Slug == slug);
             if (org == null) return NotFound(new { message = "Kuruluş bulunamadı." });
-            if (await GetRoleAsync(org.OrganizationId, GetCallerId()) == null) return Forbid();
+            var callerId = GetCallerId();
+            if (await GetRoleAsync(org.OrganizationId, callerId) == null) return Forbid();
+            if (!org.IsVerified && string.IsNullOrWhiteSpace(request.ApplicationNote) && org.ApplicationNote == null) return NoteRequired();
 
-            // Onaylanmış kuruluşun adı değişirse kuruluş yeniden onaya düşer
-            if (org.IsVerified && !string.Equals(org.Name, request.Name.Trim(), StringComparison.Ordinal))
+            var (oldName, oldType, oldWebsite, oldOfficialEmail) = (org.Name, org.Type, org.Website, org.OfficialEmail);
+            ApplyRequest(org, request);
+
+            // Onay kuruluşun kimliğine verilir: adı, türü ya da web sitesi değişirse yeniden onaya düşer
+            var identityChanged = org.Name != oldName || org.Type != oldType || org.Website != oldWebsite;
+            var needsReview = org.RejectedAt != null || (org.IsVerified && identityChanged);
+            if (needsReview)
             {
                 org.IsVerified = false;
                 org.VerifiedAt = null;
+                org.RejectedAt = null;
+                org.RejectionReason = null;
             }
-
-            ApplyRequest(org, request);
             await _context.SaveChangesAsync();
+
+            if (needsReview) await _review.NotifyAdminsAsync(org);
+            if (org.OfficialEmail != null && org.OfficialEmailVerifiedAt == null && org.OfficialEmail != oldOfficialEmail)
+            {
+                await _accountService.SendOrganizationEmailAsync(callerId!.Value, org, IsEnglish);
+            }
             return NoContent();
+        }
+
+        /// <summary>Kurumsal adresi doğrulama bağlantısını yeniden gönderir (sahip ve yöneticiler)</summary>
+        [HttpPost("{slug}/official-email")]
+        [Authorize]
+        public async Task<IActionResult> SendOfficialEmail(string slug)
+        {
+            var org = await _context.Organizations.AsNoTracking().FirstOrDefaultAsync(o => o.Slug == slug);
+            if (org == null) return NotFound(new { message = "Kuruluş bulunamadı." });
+            var callerId = GetCallerId();
+            if (await GetRoleAsync(org.OrganizationId, callerId) == null) return Forbid();
+
+            var error = await _accountService.SendOrganizationEmailAsync(callerId!.Value, org, IsEnglish);
+            return error == null ? NoContent() : BadRequest(new { code = error, message = AccountService.ErrorMessage(error) });
+        }
+
+        /// <summary>Kurumsal adrese gelen bağlantıyı onaylar</summary>
+        [HttpPost("verify-official-email")]
+        [Authorize]
+        public async Task<IActionResult> VerifyOfficialEmail([FromBody] VerifyEmailModel model)
+        {
+            var callerId = GetCallerId();
+            if (callerId == null) return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
+
+            var (error, email) = await _accountService.ConfirmOrganizationEmailAsync(callerId.Value, model.Token);
+            return error == null ? Ok(new { email }) : BadRequest(new { code = error, message = AccountService.ErrorMessage(error) });
         }
 
         /// <summary>Kayıtlı bir kullanıcıyı e-postasıyla kuruluşa yönetici olarak ekler (yalnızca sahipler)</summary>
@@ -419,20 +493,26 @@ namespace reLeaf.Controllers
             return NoContent();
         }
 
-        /// <summary>Kuruluşu onaylar ya da onayını kaldırır (yalnızca platform yöneticileri)</summary>
+        /// <summary>Kuruluşu onaylar, gerekçesiyle reddeder ya da onayını kaldırır (yalnızca platform yöneticileri)</summary>
         [HttpPatch("{slug}/verification")]
         [Authorize]
         public async Task<IActionResult> SetVerification(string slug, [FromBody] OrganizationVerificationRequest request)
         {
             var callerId = GetCallerId();
-            if (callerId == null || !await IsPlatformAdminAsync(callerId.Value)) return Forbid();
+            if (callerId == null || !await _review.IsPlatformAdminAsync(callerId.Value)) return Forbid();
 
             var org = await _context.Organizations.FirstOrDefaultAsync(o => o.Slug == slug);
             if (org == null) return NotFound(new { message = "Kuruluş bulunamadı." });
 
+            var reason = request.IsVerified || string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
+            var newlyApproved = request.IsVerified && !org.IsVerified;
+
             org.IsVerified = request.IsVerified;
             org.VerifiedAt = request.IsVerified ? DateTime.UtcNow : null;
+            org.RejectedAt = reason != null ? DateTime.UtcNow : null;
+            org.RejectionReason = reason;
             await _context.SaveChangesAsync();
+            if (newlyApproved || reason != null) await _review.NotifyOwnersAsync(org);
             _logger.LogInformation("Kuruluş doğrulaması {Slug}: {IsVerified} (UserId: {UserId})", slug, request.IsVerified, callerId);
             return NoContent();
         }

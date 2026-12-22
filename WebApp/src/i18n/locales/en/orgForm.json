@@ -23,5 +23,14 @@
   "editTitle": "Edit organization",
   "onlyManagers": "Only this organization's managers can edit it.",
   "backToOrg": "Back to organization page",
-  "renameUnverifies": "Note: if you rename the organization, it needs approval again and is hidden from public pages until then."
+  "proofTitle": "Verification details",
+  "proofHint": "Only the reLeaf team and this organization's managers can see this section.",
+  "officialEmail": "Official email",
+  "officialEmailHint": "Optional, but it makes approval easier. We'll send a verification link to an address on the organization's own domain.",
+  "note": "Your role and how we can verify it",
+  "notePlaceholder": "For example your role, a page on the organization's site that lists you, or a link to an official document",
+  "rejectedTitle": "The application wasn't approved. Reason:",
+  "resubmit": "Resubmit for approval",
+  "resubmitted": "Your application was submitted for approval again.",
+  "changeUnverifies": "Note: if you change the organization's name, type or website, it needs approval again and is hidden from public pages until then."
 }
