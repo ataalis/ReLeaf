@@ -35,6 +35,20 @@ namespace reLeaf.Models
         [System.Text.Json.Serialization.JsonIgnore]
         public string Email { get; set; } = string.Empty;
 
+        // Kişi, adresine gelen bağlantıyla e-postasını doğruladığında dolar. Doğrulanmamış hesap
+        // kuruluş açamaz ve platform yöneticisi sayılmaz.
+        [Column("email_verified_at")]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public DateTime? EmailVerifiedAt { get; set; }
+
+        // Oturum token'ına yazılır. Şifre değişince artar, eski sürümü taşıyan oturumlar kapanır.
+        [Required]
+        [Column("session_version")]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public int SessionVersion { get; set; }
+
         [Required]
         [Column("password")]
         [StringLength(200)]

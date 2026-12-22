@@ -1,0 +1,11 @@
+{
+  "banner": "Verify {{email}}. You can't create an organization until you do.",
+  "resend": "Resend the link",
+  "sent": "We sent a verification link to {{email}}.",
+  "sendFailed": "Something went wrong while sending the email.",
+  "title": "Email verification",
+  "loginFirst": "Log in to your account to verify your address. We'll bring you back here afterwards.",
+  "checking": "Checking the link…",
+  "done": "{{email}} is verified.",
+  "failed": "Something went wrong while verifying your email."
+}

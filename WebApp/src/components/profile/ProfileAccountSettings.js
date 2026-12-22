@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { FiLock, FiTrash2 } from 'react-icons/fi';
+import { FiLock, FiMail, FiTrash2 } from 'react-icons/fi';
 import { authService, userService } from '../../services/api';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { apiErrorMessage as errorMessage } from '../../utils/apiError';
 
-// Şifre değiştirme ve hesabı silme. Yalnızca kişinin kendi profilinde görünür.
+// Şifre ve e-posta değiştirme, hesabı silme. Yalnızca kişinin kendi profilinde görünür.
 const ProfileAccountSettings = ({ userId }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [emailForm, setEmailForm] = useState({ newEmail: '', password: '' });
+  const [sendingEmail, setSendingEmail] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -32,13 +34,33 @@ const ProfileAccountSettings = ({ userId }) => {
     }
     setSaving(true);
     try {
-      await userService.changePassword(userId, passwords);
+      const res = await userService.changePassword(userId, passwords);
+      authService.updateToken(res.data.token);
       setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
       toast.success(t('account.passwordChanged'));
     } catch (err) {
       toast.error(errorMessage(err, 'account.passwordFailed'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleEmailChange = (e) => {
+    const { name, value } = e.target;
+    setEmailForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleEmailSubmit = async (e) => {
+    e.preventDefault();
+    setSendingEmail(true);
+    try {
+      await authService.changeEmail(emailForm.newEmail.trim(), emailForm.password);
+      setEmailForm({ newEmail: '', password: '' });
+      toast.success(t('account.emailLinkSent'));
+    } catch (err) {
+      toast.error(errorMessage(err, 'account.emailFailed'));
+    } finally {
+      setSendingEmail(false);
     }
   };
 
@@ -82,6 +104,45 @@ const ProfileAccountSettings = ({ userId }) => {
           ))}
           <button type="submit" className="btn btn-primary" disabled={saving}>
             {saving ? t('common.saving') : t('account.changePassword')}
+          </button>
+        </form>
+      </section>
+
+      <section className="border-t border-line pt-6">
+        <h3 className="text-title-sm text-ink flex items-center gap-2 mb-2">
+          <FiMail size={18} aria-hidden="true" /> {t('account.changeEmailTitle')}
+        </h3>
+        <p className="text-body-sm text-ink-muted mb-3">{t('account.changeEmailHint')}</p>
+        <form onSubmit={handleEmailSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="newEmail" className="field-label">{t('account.newEmail')}</label>
+            <input
+              type="email"
+              id="newEmail"
+              name="newEmail"
+              value={emailForm.newEmail}
+              onChange={handleEmailChange}
+              autoComplete="email"
+              maxLength={50}
+              className="input"
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="emailPassword" className="field-label">{t('account.currentPassword')}</label>
+            <input
+              type="password"
+              id="emailPassword"
+              name="password"
+              value={emailForm.password}
+              onChange={handleEmailChange}
+              autoComplete="current-password"
+              className="input"
+              required
+            />
+          </div>
+          <button type="submit" className="btn btn-primary" disabled={sendingEmail}>
+            {sendingEmail ? t('common.saving') : t('account.sendEmailLink')}
           </button>
         </form>
       </section>

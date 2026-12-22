@@ -1,7 +1,6 @@
 {
   "name": "First name",
   "surname": "Last name",
-  "email": "Email",
   "city": "City",
   "bio": "About me",
   "bioPlaceholder": "Introduce yourself in a few sentences"

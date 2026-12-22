@@ -1,5 +1,6 @@
 {
   "verified": "Verified organization",
+  "pending": "Awaiting approval",
   "eventCount_one": "{{count}} event",
   "eventCount_other": "{{count}} events",
   "upcomingCount_one": "{{count}} upcoming",
@@ -16,7 +17,7 @@
     "completed": "Completed",
     "participation": "Volunteer sign-ups"
   },
-  "unverifiedNote": "This organization isn't verified yet. If you're an official body, contact the reLeaf team to get the verified badge.",
+  "pendingNote": "This organization is awaiting approval. Until the reLeaf team approves it, only its managers can see this page and no events can be created in its name.",
   "noUpcoming": "This organization has no upcoming events.",
   "team": "Managers",
   "roles": {

@@ -1,7 +1,6 @@
 {
   "name": "Ad",
   "surname": "Soyad",
-  "email": "E-posta",
   "city": "Şehir",
   "bio": "Hakkımda",
   "bioPlaceholder": "Kendini birkaç cümleyle tanıt"

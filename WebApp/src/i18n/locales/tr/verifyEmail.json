@@ -1,0 +1,11 @@
+{
+  "banner": "{{email}} adresini doğrula. Doğrulamadan kuruluş açamazsın.",
+  "resend": "Bağlantıyı yeniden gönder",
+  "sent": "Doğrulama bağlantısını {{email}} adresine gönderdik.",
+  "sendFailed": "E-posta gönderilirken bir hata oluştu.",
+  "title": "E-posta doğrulama",
+  "loginFirst": "Adresini doğrulamak için önce hesabına giriş yap. Sonra otomatik olarak buraya döneceksin.",
+  "checking": "Bağlantı kontrol ediliyor…",
+  "done": "{{email}} doğrulandı.",
+  "failed": "E-posta doğrulanırken bir hata oluştu."
+}

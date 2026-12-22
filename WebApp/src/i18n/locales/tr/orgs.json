@@ -1,7 +1,18 @@
 {
   "title": "Kuruluşlar",
-  "subtitle": "Belediyeler, sivil toplum kuruluşları ve şirketler reLeaf'te etkinlik düzenliyor. Doğrulanmış kuruluşlar mavi rozetle görünür.",
+  "subtitle": "Belediyeler, sivil toplum kuruluşları ve şirketler reLeaf'te etkinlik düzenliyor. Buradaki her kuruluş reLeaf ekibi tarafından onaylanmıştır.",
   "create": "Kuruluş sayfası aç",
+  "pending": {
+    "title": "Onay bekleyen kuruluşların",
+    "text": "reLeaf ekibi onayladığında aşağıdaki kuruluşların yanında herkese görünecek.",
+    "adminTitle": "Onay bekleyen kuruluşlar",
+    "adminText": "Onayladığın kuruluş hemen herkese açılır. Ayrıntıları görmek için adına tıkla.",
+    "createdBy": "Başvuran: {{name}}",
+    "approve": "Onayla",
+    "approved": "{{name}} onaylandı ve yayına girdi.",
+    "approveFailed": "Kuruluş onaylanırken bir hata oluştu.",
+    "loadFailed": "Onay bekleyen kuruluşlar yüklenemedi."
+  },
   "search": "Kuruluş ara",
   "searchPlaceholder": "Kuruluş adı veya şehir ara",
   "filterByType": "Türe göre filtrele",

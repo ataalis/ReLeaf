@@ -14,14 +14,14 @@
   "description": "Kuruluşunuz hakkında",
   "descriptionPlaceholder": "Kuruluşunuzun çevre çalışmalarını birkaç cümleyle anlatın",
   "saveFailed": "Kuruluş kaydedilirken bir hata oluştu.",
-  "created": "Kuruluş sayfanız açıldı!",
+  "created": "Başvurun alındı. Kuruluşun onay bekliyor.",
   "updated": "Kuruluş bilgileri güncellendi.",
   "createTitle": "Kuruluş sayfası aç",
   "createSubtitle": "Kuruluşunuz adına etkinlik düzenleyin, ekibinizi ekleyin ve etkinizi tek bir sayfada gösterin.",
-  "verificationNote": "Yeni kuruluş sayfaları doğrulanmamış olarak açılır. Resmi kurumların doğrulama rozeti reLeaf ekibi tarafından verilir.",
-  "create": "Kuruluşu oluştur",
+  "verificationNote": "Yeni kuruluşlar reLeaf ekibinin onayından geçer. Onaylanana kadar kuruluşunuzu Kuruluşlar sayfasında yalnızca siz görürsünüz.",
+  "create": "Onaya gönder",
   "editTitle": "Kuruluşu düzenle",
   "onlyManagers": "Bu kuruluşu yalnızca yöneticileri düzenleyebilir.",
   "backToOrg": "Kuruluş sayfasına dön",
-  "renameUnverifies": "Not: Kuruluşun adını değiştirirseniz doğrulama rozeti kaldırılır ve yeniden doğrulama gerekir."
+  "renameUnverifies": "Not: Kuruluşun adını değiştirirseniz kuruluş yeniden onaya düşer ve onaylanana kadar herkese açık sayfalarda görünmez."
 }

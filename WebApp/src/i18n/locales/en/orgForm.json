@@ -14,14 +14,14 @@
   "description": "About your organization",
   "descriptionPlaceholder": "Describe your organization's environmental work in a few sentences",
   "saveFailed": "Something went wrong while saving the organization.",
-  "created": "Your organization page is live!",
+  "created": "Application received. Your organization is awaiting approval.",
   "updated": "Organization details updated.",
   "createTitle": "Create an organization page",
   "createSubtitle": "Run events under your organization's name, add your team and show your impact on one page.",
-  "verificationNote": "New organization pages start unverified. The reLeaf team grants the verified badge to official organizations.",
-  "create": "Create organization",
+  "verificationNote": "New organizations are reviewed by the reLeaf team. Until yours is approved, only you can see it on the Organizations page.",
+  "create": "Submit for approval",
   "editTitle": "Edit organization",
   "onlyManagers": "Only this organization's managers can edit it.",
   "backToOrg": "Back to organization page",
-  "renameUnverifies": "Note: if you rename the organization, its verified badge is removed until it is verified again."
+  "renameUnverifies": "Note: if you rename the organization, it needs approval again and is hidden from public pages until then."
 }
