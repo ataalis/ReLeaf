@@ -155,6 +155,9 @@ const Login = () => {
                 <label htmlFor="remember-me" className="ml-2 block text-body text-ink">
                   {t('auth.login.remember')}
                 </label>
+                <Link to="/forgot-password" className="link ml-auto text-body-sm">
+                  {t('auth.login.forgot')}
+                </Link>
               </div>
 
               <div>

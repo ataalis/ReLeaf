@@ -105,15 +105,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         // JWT token doğrulama hataları için olay işleyici ekle
         options.Events = new JwtBearerEvents
         {
-            // Hesap silindiyse elindeki token süresi dolmamış olsa bile geçersizdir
+            // Hesap silindiyse ya da şifre değiştiyse eldeki token süresi dolmamış olsa bile geçersizdir
             OnTokenValidated = async context =>
             {
                 var db = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                // Şifre değişince sürüm artar. Bu alan eklenmeden önce verilmiş token'larda sürüm 0 sayılır.
+                int.TryParse(context.Principal?.FindFirst("SessionVersion")?.Value, out var sessionVersion);
                 var active = int.TryParse(context.Principal?.FindFirst("UserId")?.Value, out var userId)
-                    && await db.Users.AnyAsync(u => u.UserId == userId && !u.Email.EndsWith(reLeaf.Models.User.DeletedEmailSuffix));
+                    && await db.Users.AnyAsync(u => u.UserId == userId && u.SessionVersion == sessionVersion && !u.Email.EndsWith(reLeaf.Models.User.DeletedEmailSuffix));
                 if (!active)
                 {
-                    context.Fail("Hesap bulunamadı.");
+                    context.Fail("Hesap bulunamadı ya da oturum kapatıldı.");
                 }
             },
             OnAuthenticationFailed = context =>
@@ -156,6 +158,9 @@ builder.Services.AddScoped<IUserService, UserService>();         // Kullanıcı 
 builder.Services.AddScoped<IMediaService, MediaService>();       // Medya servisi
 builder.Services.AddScoped<IEventService, EventService>();       // Etkinlik servisi
 builder.Services.AddScoped<IAuthService, AuthService>();         // Kimlik doğrulama servisi
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<EmailSender>();                    // E-posta gönderimi (SMTP)
+builder.Services.AddScoped<AccountService>();                    // E-posta doğrulama ve şifre sıfırlama
 builder.Services.AddScoped<IObservationService, ObservationService>();
 builder.Services.AddScoped<IWasteAnalysisClient, PendingWasteAnalysisClient>();
 // builder.Services.AddScoped<IBadgeService, BadgeService>();    // Badge servisi - henüz uygulanmadı

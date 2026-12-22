@@ -8,6 +8,9 @@ import api from './services/api';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import VerifyEmail from './pages/VerifyEmail';
 import Dashboard from './pages/Dashboard';
 import EventDetails from './pages/EventDetails';
 import UserProfile from './pages/UserProfile';
@@ -25,6 +28,7 @@ import EditOrganization from './pages/EditOrganization';
 // Bileşenler
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import EmailVerificationBanner from './components/EmailVerificationBanner';
 
 // Giriş gerektiren sayfalar. Kullanıcı giriş yaptıktan sonra
 // gitmek istediği sayfaya (ve taşıdığı verilere) geri döner.
@@ -63,6 +67,7 @@ function App() {
     <Router>
       <div className="flex flex-col min-h-screen">
         <Navbar />
+        <EmailVerificationBanner />
 
         <main className="flex-grow">
           <PageTransition>
@@ -71,6 +76,10 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            {/* E-postadaki bağlantılar bu sayfalara çıkar (?token=...) */}
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
             {/* Etkinlik detayı paylaşılabilir olsun diye girişsiz açılır;
                 katılma gibi eylemler sayfanın içinde giriş ister. */}
             <Route path="/events/:id" element={<EventDetails />} />

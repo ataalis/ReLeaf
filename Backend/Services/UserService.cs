@@ -95,6 +95,8 @@ namespace reLeaf.Services
                         Surname = u.Surname ?? string.Empty,
                         Email = u.Email ?? string.Empty,
                         PasswordHash = u.PasswordHash ?? string.Empty,
+                        EmailVerifiedAt = u.EmailVerifiedAt,
+                        SessionVersion = u.SessionVersion,
                         ProfileMediaId = u.ProfileMediaId,
                         ProfileImage = u.ProfileMedia != null ? u.ProfileMedia.FilePath : null,
                         CreatedAt = u.CreatedAt
@@ -132,7 +134,7 @@ namespace reLeaf.Services
         /// </summary>
         /// <param name="user">Güncellenecek kullanıcı verisi</param>
         /// <exception cref="KeyNotFoundException">Kullanıcı bulunamazsa fırlatılır</exception>
-        /// <exception cref="InvalidOperationException">Yeni e-posta adresi zaten kullanılıyorsa fırlatılır</exception>
+        /// <exception cref="InvalidOperationException">E-posta adresi farklıysa fırlatılır</exception>
         public async Task<User> UpdateUserAsync(User user)
         {
             // Güncellenecek kullanıcıyı bul
@@ -143,18 +145,16 @@ namespace reLeaf.Services
                 throw new KeyNotFoundException($"ID: {user.UserId} ile kullanıcı bulunamadı.");
             }
 
-            // Email değişmişse benzersizlik kontrolü yap
-            if (existingUser.Email != user.Email && 
-                await _context.Users.AnyAsync(u => u.Email == user.Email))
+            // E-posta buradan değişmez: şifre ve yeni adresin onayı gerekir (AccountService)
+            if (!string.Equals(existingUser.Email, user.Email, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException("Bu e-posta adresi zaten kullanılıyor.");
+                throw new InvalidOperationException("E-posta adresi Hesap ayarları bölümünden değiştirilir.");
             }
 
             // Yalnızca profil alanlarını güncelle. Şifre, oluşturulma tarihi ve profil
             // fotoğrafı gibi alanlara bu yoldan dokunulmaz.
             existingUser.Name = user.Name;
             existingUser.Surname = user.Surname;
-            existingUser.Email = user.Email;
             existingUser.Bio = user.Bio;
             existingUser.City = user.City;
             await _context.SaveChangesAsync();

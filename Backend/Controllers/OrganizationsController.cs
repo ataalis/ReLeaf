@@ -59,7 +59,8 @@ namespace reLeaf.Controllers
         {
             var adminEmails = _configuration.GetSection("Platform:AdminEmails").Get<string[]>() ?? Array.Empty<string>();
             if (adminEmails.Length == 0) return false;
-            var email = await _context.Users.Where(u => u.UserId == userId).Select(u => u.Email).FirstOrDefaultAsync();
+            // Doğrulanmamış adres yetki vermez: admin adresiyle başkası hesap açmış olabilir
+            var email = await _context.Users.Where(u => u.UserId == userId && u.EmailVerifiedAt != null).Select(u => u.Email).FirstOrDefaultAsync();
             return email != null && adminEmails.Any(a => string.Equals(a, email, StringComparison.OrdinalIgnoreCase));
         }
 
@@ -293,6 +294,12 @@ namespace reLeaf.Controllers
             var userId = GetCallerId();
             if (userId == null) return Unauthorized(new { message = "Kullanıcı kimliği bulunamadı. Lütfen tekrar giriş yapın." });
 
+            if (!await _context.Users.AnyAsync(u => u.UserId == userId && u.EmailVerifiedAt != null))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden,
+                    new { code = "EMAIL_NOT_VERIFIED", message = "Kuruluş açmak için önce e-posta adresinizi doğrulayın." });
+            }
+
             var ownedCount = await _context.OrganizationMembers
                 .CountAsync(m => m.UserId == userId && m.Role == OrganizationMember.RoleOwner);
             if (ownedCount >= MaxOrganizationsPerUser)
@@ -355,6 +362,11 @@ namespace reLeaf.Controllers
             if (user == null || user.Email.EndsWith(reLeaf.Models.User.DeletedEmailSuffix, StringComparison.OrdinalIgnoreCase))
             {
                 return NotFound(new { code = "ORG_MEMBER_NOT_FOUND", message = "Bu e-posta ile kayıtlı bir kullanıcı bulunamadı." });
+            }
+
+            if (user.EmailVerifiedAt == null)
+            {
+                return BadRequest(new { code = "ORG_MEMBER_NOT_VERIFIED", message = "Bu kişi e-posta adresini henüz doğrulamamış." });
             }
 
             var existing = await _context.OrganizationMembers

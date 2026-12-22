@@ -7,11 +7,10 @@ const inputClass =
 const FIELDS = [
   { name: 'name', labelKey: 'profileForm.name', type: 'text', required: true, maxLength: 50 },
   { name: 'surname', labelKey: 'profileForm.surname', type: 'text', required: true, maxLength: 50 },
-  { name: 'email', labelKey: 'profileForm.email', type: 'email', required: true, maxLength: 50 },
   { name: 'city', labelKey: 'profileForm.city', type: 'text', required: false, maxLength: 50 },
 ];
 
-// Ad, soyad, e-posta, şehir ve kısa tanıtım düzenleme formu
+// Ad, soyad, şehir ve kısa tanıtım düzenleme formu
 const ProfileEditForm = ({ formData, onChange, onSubmit, onCancel }) => {
   const { t } = useTranslation();
   return (

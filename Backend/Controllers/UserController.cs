@@ -62,6 +62,7 @@ namespace reLeaf.Controllers
                     user.Name,
                     user.Surname,
                     user.Email,
+                    EmailVerified = user.EmailVerifiedAt != null,
                     user.CreatedAt,
                     user.Bio,
                     user.City,
@@ -225,7 +226,7 @@ namespace reLeaf.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                // E-posta çakışması gibi durumlar için 409 Conflict döndür
+                // E-posta bu yoldan değiştirilmek istenirse 409 Conflict döndür
                 return Conflict(ex.Message);
             }
             catch (Exception ex)
@@ -262,7 +263,9 @@ namespace reLeaf.Controllers
                     return BadRequest(new { message = "Mevcut şifre yanlış." });
                 }
 
-                return NoContent();
+                // Diğer cihazlardaki oturumlar kapandı; bu cihaz yeni token ile devam eder
+                var user = await _userService.GetUserByIdAsync(id);
+                return Ok(new { token = _authService.GenerateJwtToken(user!) });
             }
             catch (Exception ex)
             {

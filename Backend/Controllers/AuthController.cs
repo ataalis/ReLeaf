@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -19,16 +20,19 @@ namespace reLeaf.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly AccountService _accountService;
         private readonly ILogger<AuthController> _logger;
 
         /// <summary>
         /// AuthController sınıfı constructor'ı
         /// </summary>
         /// <param name="authService">Kimlik doğrulama servis bağımlılığı</param>
+        /// <param name="accountService">E-posta doğrulama ve şifre sıfırlama servisi</param>
         /// <param name="logger">Logger bağımlılığı</param>
-        public AuthController(IAuthService authService, ILogger<AuthController> logger)
+        public AuthController(IAuthService authService, AccountService accountService, ILogger<AuthController> logger)
         {
             _authService = authService ?? throw new ArgumentNullException(nameof(authService));
+            _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
@@ -149,6 +153,7 @@ namespace reLeaf.Controllers
                 }
                 
                 _logger.LogInformation("Kullanıcı başarıyla kaydedildi: {UserId} - {Email}", newUser.UserId, newUser.Email);
+                await _accountService.SendVerificationAsync(newUser.UserId, IsEnglish);
 
                 // Başarılı kayıt için 201 Created yanıtı ve kullanıcı bilgilerini döndür
                 return CreatedAtAction(nameof(Register), new
@@ -172,6 +177,106 @@ namespace reLeaf.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Kayıt işlemi sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
+
+        /// <summary>Doğrulama e-postasını yeniden gönderir</summary>
+        [HttpPost("resend-verification")]
+        [Authorize]
+        public async Task<IActionResult> ResendVerification()
+        {
+            var error = await _accountService.SendVerificationAsync(CallerId, IsEnglish);
+            return error == null ? NoContent() : AccountError(error);
+        }
+
+        /// <summary>E-postadaki doğrulama ya da adres değiştirme bağlantısını onaylar</summary>
+        [HttpPost("verify-email")]
+        [Authorize]
+        public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailModel model)
+        {
+            var (error, email) = await _accountService.ConfirmEmailAsync(CallerId, model.Token);
+            return error == null ? Ok(new { email }) : AccountError(error);
+        }
+
+        /// <summary>Şifreyi doğrulayıp yeni adrese onay bağlantısı gönderir</summary>
+        [HttpPost("change-email")]
+        [Authorize]
+        public async Task<IActionResult> ChangeEmail([FromBody] ChangeEmailModel model)
+        {
+            var error = await _accountService.RequestEmailChangeAsync(CallerId, model.NewEmail.Trim(), model.Password, IsEnglish);
+            return error == null ? NoContent() : AccountError(error);
+        }
+
+        /// <summary>Şifre sıfırlama bağlantısı ister. Adres kayıtlı olmasa da aynı yanıt döner.</summary>
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordModel model)
+        {
+            await _accountService.SendPasswordResetAsync(model.Email.Trim(), IsEnglish);
+            return NoContent();
+        }
+
+        /// <summary>E-postadaki bağlantıyla yeni şifre belirler</summary>
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordModel model)
+        {
+            var error = await _accountService.ResetPasswordAsync(model.Token, model.NewPassword);
+            return error == null ? NoContent() : AccountError(error);
+        }
+
+        private int CallerId => int.Parse(User.FindFirst("UserId")!.Value);
+
+        // Web, seçili dili Accept-Language ile gönderir; diğer durumlarda e-postalar Türkçedir
+        private bool IsEnglish => Request.Headers.AcceptLanguage.ToString().StartsWith("en", StringComparison.OrdinalIgnoreCase);
+
+        private IActionResult AccountError(string code) => BadRequest(new
+        {
+            code,
+            message = code switch
+            {
+                AccountService.LinkOtherAccount => "Bu bağlantı başka bir hesaba ait. Bağlantının geldiği hesapla giriş yapın.",
+                AccountService.AlreadyVerified => "E-posta adresiniz zaten doğrulanmış.",
+                AccountService.RecentlySent => "Az önce bir e-posta gönderdik. Yenisini istemeden önce bir dakika bekleyin.",
+                AccountService.EmailInUse => "Bu e-posta adresi zaten kullanılıyor.",
+                AccountService.WrongPassword => "Mevcut şifre yanlış.",
+                _ => "Bağlantı geçersiz ya da süresi dolmuş.",
+            },
+        });
+    }
+
+    /// <summary>E-posta doğrulama isteği</summary>
+    public class VerifyEmailModel
+    {
+        [Required]
+        public string Token { get; set; } = string.Empty;
+    }
+
+    /// <summary>E-posta değiştirme isteği</summary>
+    public class ChangeEmailModel
+    {
+        [Required]
+        [EmailAddress]
+        [StringLength(50)]
+        public string NewEmail { get; set; } = string.Empty;
+
+        [Required]
+        public string Password { get; set; } = string.Empty;
+    }
+
+    /// <summary>Şifre sıfırlama bağlantısı isteği</summary>
+    public class ForgotPasswordModel
+    {
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+    }
+
+    /// <summary>Bağlantıyla yeni şifre belirleme isteği</summary>
+    public class ResetPasswordModel
+    {
+        [Required]
+        public string Token { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "Şifre en az 8 karakter uzunluğunda olmalıdır.")]
+        public string NewPassword { get; set; } = string.Empty;
     }
 
     /// <summary>

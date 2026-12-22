@@ -194,7 +194,7 @@ namespace reLeaf.Services
         }
 
         /// <summary>
-        /// Mevcut şifreyi doğrulayıp yeni şifreyi hashleyerek kaydeder
+        /// Mevcut şifreyi doğrulayıp yeni şifreyi hashleyerek kaydeder ve açık oturumları kapatır
         /// </summary>
         public async Task<bool?> ChangePasswordAsync(int userId, string currentPassword, string newPassword)
         {
@@ -210,6 +210,7 @@ namespace reLeaf.Services
             }
 
             user.PasswordHash = HashPassword(newPassword);
+            user.SessionVersion++;
             await _context.SaveChangesAsync();
             return true;
         }
@@ -269,7 +270,8 @@ namespace reLeaf.Services
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new Claim(ClaimTypes.Name, user.Name),
                 new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-                new Claim("UserId", user.UserId.ToString())
+                new Claim("UserId", user.UserId.ToString()),
+                new Claim("SessionVersion", user.SessionVersion.ToString())
             };
 
             // Token için güvenlik anahtarını oluştur

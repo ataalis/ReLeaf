@@ -80,6 +80,18 @@ export const authService = {
   },
 
   isAuthenticated: () => !!readSession(TOKEN_KEY),
+
+  // Şifre değişince diğer cihazların oturumu kapanır; bu cihaz yeni token ile devam eder
+  updateToken: (token) => {
+    const storage = localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage;
+    storage.setItem(TOKEN_KEY, token);
+  },
+
+  resendVerification: () => apiClient.post('/auth/resend-verification'),
+  verifyEmail: (token) => apiClient.post('/auth/verify-email', { token }),
+  changeEmail: (newEmail, password) => apiClient.post('/auth/change-email', { newEmail, password }),
+  forgotPassword: (email) => apiClient.post('/auth/forgot-password', { email }),
+  resetPassword: (token, newPassword) => apiClient.post('/auth/reset-password', { token, newPassword }),
 };
 
 // Etkinlik servisleri
@@ -120,7 +132,7 @@ export const eventService = {
 // Kullanıcı profil servisleri
 export const userService = {
   getUserProfile: (userId) => apiClient.get(`/User/${userId}`),
-  // Ad, soyad, e-posta, kısa tanıtım ve şehir güncellenir
+  // Ad, soyad, kısa tanıtım ve şehir güncellenir. E-posta buradan değişmez (authService.changeEmail)
   updateProfile: (userId, { name, surname, email, bio, city }) =>
     apiClient.put(`/User/${userId}`, { userId: Number(userId), name, surname, email, bio, city }),
   // Fotoğrafı yükleyip doğrudan profil fotoğrafı yapar
