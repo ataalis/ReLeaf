@@ -41,7 +41,7 @@ namespace reLeaf.DTOs.Organization
         public string Role { get; set; } = reLeaf.Models.OrganizationMember.RoleAdmin;
     }
 
-    /// <summary>Doğrulama rozetini açıp kapatma isteği (yalnızca platform yöneticileri)</summary>
+    /// <summary>Onay verme ya da kaldırma isteği (yalnızca platform yöneticileri)</summary>
     public class OrganizationVerificationRequest
     {
         public bool IsVerified { get; set; }
@@ -90,6 +90,26 @@ namespace reLeaf.DTOs.Organization
         public List<OrganizationMemberDto> Members { get; set; } = new();
         // İstek sahibinin bu kuruluştaki rolü (owner, admin) ya da null
         public string? MyRole { get; set; }
+    }
+
+    /// <summary>Onay bekleyen kuruluş</summary>
+    public class PendingOrganizationDto
+    {
+        public int OrganizationId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Slug { get; set; } = string.Empty;
+        public string Type { get; set; } = "other";
+        public string? CountryCode { get; set; }
+        public string? City { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public string? CreatedByName { get; set; }
+    }
+
+    public class PendingOrganizationsDto
+    {
+        // İstek sahibi platform yöneticisiyse true: liste herkesin başvurularını içerir
+        public bool CanApprove { get; set; }
+        public List<PendingOrganizationDto> Items { get; set; } = new();
     }
 
     /// <summary>Kişinin yöneticisi olduğu kuruluşlar (etkinlik formundaki seçim için)</summary>

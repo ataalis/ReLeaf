@@ -100,12 +100,19 @@ namespace reLeaf.Controllers
         }
 
         /// <summary>
-        /// Kuruluş adına etkinlik yalnızca o kuruluşun yöneticileri tarafından açılabilir.
+        /// Kuruluş adına etkinlik yalnızca onaylanmış kuruluşun yöneticileri tarafından açılabilir.
         /// </summary>
         private async Task<bool> CanActForOrganizationAsync(int? organizationId, int userId)
         {
             return organizationId == null
-                || await _context.OrganizationMembers.AnyAsync(m => m.OrganizationId == organizationId && m.UserId == userId);
+                || await _context.OrganizationMembers.AnyAsync(m => m.OrganizationId == organizationId && m.UserId == userId && m.Organization.IsVerified);
+        }
+
+        // Onay bekleyen kuruluşun bilgisi etkinliklerde herkese gösterilmez. Yalnızca yanıtı
+        // etkiler; bu metottan sonra SaveChanges çağrılmamalı.
+        private static void HidePendingOrganization(Events @event)
+        {
+            if (@event.Organization?.IsVerified == false) @event.Organization = null;
         }
 
         /// <summary>
@@ -268,6 +275,7 @@ namespace reLeaf.Controllers
                 
                 // Null durumları için kontrol
                 events = events ?? new List<Events>();
+                events.ForEach(HidePendingOrganization);
                 int eventCount = events.Count();
                 
                 _logger.LogInformation("{Count} etkinlik bulundu", eventCount);
@@ -306,6 +314,7 @@ namespace reLeaf.Controllers
                     return NotFound(new { message = $"ID: {id} olan etkinlik bulunamadı." });
                 }
 
+                HidePendingOrganization(@event);
                 _logger.LogInformation("Etkinlik bulundu ID: {EventId}", id);
                 return @event;
             }
@@ -338,6 +347,7 @@ namespace reLeaf.Controllers
                 
                 // Null durumları için kontrol
                 events = events ?? new List<Events>();
+                events.ForEach(HidePendingOrganization);
                 int eventCount = events.Count();
                 
                 _logger.LogInformation("{Count} yaklaşan etkinlik bulundu", eventCount);
@@ -371,6 +381,7 @@ namespace reLeaf.Controllers
                 
                 // Null durumları için kontrol
                 events = events ?? new List<Events>();
+                events.ForEach(HidePendingOrganization);
                 int eventCount = events.Count();
                 
                 _logger.LogInformation("{Count} tamamlanan etkinlik bulundu", eventCount);
@@ -428,7 +439,7 @@ namespace reLeaf.Controllers
                 if (!await CanActForOrganizationAsync(request.OrganizationId, userIdInt))
                 {
                     return StatusCode(StatusCodes.Status403Forbidden,
-                        new { code = "ORG_NOT_MEMBER", message = "Bu kuruluş adına etkinlik açma yetkiniz yok." });
+                        new { code = "ORG_NOT_MEMBER", message = "Bu kuruluş adına etkinlik açamazsınız: yöneticisi değilsiniz ya da kuruluş henüz onaylanmadı." });
                 }
 
                 var eventData = new Events { CreatedBy = userIdInt, IsCompleted = false };
@@ -508,7 +519,7 @@ namespace reLeaf.Controllers
                     && !await CanActForOrganizationAsync(request.OrganizationId, userId))
                 {
                     return StatusCode(StatusCodes.Status403Forbidden,
-                        new { code = "ORG_NOT_MEMBER", message = "Bu kuruluş adına etkinlik açma yetkiniz yok." });
+                        new { code = "ORG_NOT_MEMBER", message = "Bu kuruluş adına etkinlik açamazsınız: yöneticisi değilsiniz ya da kuruluş henüz onaylanmadı." });
                 }
 
                 if (existingEvent.IsCompleted)

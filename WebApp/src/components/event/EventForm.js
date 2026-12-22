@@ -52,13 +52,17 @@ const EventForm = ({ initialValues, submitLabel, submittingLabel, onSubmit, onCa
   // Kişinin yöneticisi olduğu kuruluşlar: varsa etkinlik kuruluş adına açılabilir
   const [myOrgs, setMyOrgs] = useState([]);
 
+  // Onay bekleyen kuruluş adına etkinlik açılamaz; düzenlenen etkinliğin mevcut kuruluşu listede kalır
+  const initialOrgId = initialValues?.organizationId;
   useEffect(() => {
     let active = true;
-    getMyOrganizations().then((orgs) => active && setMyOrgs(orgs));
+    getMyOrganizations().then(
+      (orgs) => active && setMyOrgs(orgs.filter((o) => o.isVerified || o.organizationId === initialOrgId))
+    );
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialOrgId]);
 
   const selectedOrg = myOrgs.find((o) => String(o.organizationId) === String(form.organizationId));
 

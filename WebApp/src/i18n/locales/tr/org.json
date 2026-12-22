@@ -1,5 +1,6 @@
 {
   "verified": "Doğrulanmış kuruluş",
+  "pending": "Onay bekleniyor",
   "eventCount_one": "{{count}} etkinlik",
   "eventCount_other": "{{count}} etkinlik",
   "upcomingCount_one": "{{count}} yaklaşan",
@@ -16,7 +17,7 @@
     "completed": "Tamamlanan",
     "participation": "Gönüllü katılımı"
   },
-  "unverifiedNote": "Bu kuruluş henüz doğrulanmadı. Resmi bir kurumsanız doğrulama rozeti için reLeaf ekibiyle iletişime geçin.",
+  "pendingNote": "Bu kuruluş onay bekliyor. reLeaf ekibi onaylayana kadar sayfayı yalnızca kuruluşun yöneticileri görebilir ve kuruluş adına etkinlik açılamaz.",
   "noUpcoming": "Bu kuruluşun yaklaşan etkinliği yok.",
   "team": "Yöneticiler",
   "roles": {

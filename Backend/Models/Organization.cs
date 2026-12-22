@@ -49,7 +49,7 @@ namespace reLeaf.Models
         [StringLength(80)]
         public string? City { get; set; }
 
-        // Platform yöneticisi tarafından doğrulanan resmi kuruluşlar rozetle gösterilir
+        // Platform yöneticisinin onayı. Onaylanana kadar kuruluş herkese açık sayfalarda görünmez.
         [Required]
         [Column("is_verified")]
         public bool IsVerified { get; set; }

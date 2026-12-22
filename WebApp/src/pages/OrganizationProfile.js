@@ -23,7 +23,7 @@ const Stat = ({ icon: Icon, value, label }) => (
   </div>
 );
 
-// /org/:slug: kuruluşun herkese açık sayfası
+// /org/:slug: kuruluşun sayfası. Onaylanana kadar yalnızca yöneticileri ve platform yöneticisi açabilir
 const OrganizationProfile = () => {
   const { t } = useTranslation();
   const { slug } = useParams();
@@ -109,7 +109,11 @@ const OrganizationProfile = () => {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <OrgTypeTag type={org.type} />
-              {org.isVerified && <VerifiedBadge withLabel />}
+              {org.isVerified ? (
+                <VerifiedBadge withLabel />
+              ) : (
+                <span className="badge bg-warning-bg text-warning">{t('org.pending')}</span>
+              )}
             </div>
             <h1 className="mt-2 text-title-lg text-ink break-words">{org.name}</h1>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-body-sm text-ink-muted">
@@ -131,14 +135,16 @@ const OrganizationProfile = () => {
           </div>
           {canManage && (
             <div className="flex flex-col gap-2 sm:w-56 shrink-0">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => navigate('/create-event', { state: { organizationId: org.organizationId } })}
-              >
-                <FiPlus size={18} aria-hidden="true" />
-                {t('org.createEvent')}
-              </button>
+              {org.isVerified && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => navigate('/create-event', { state: { organizationId: org.organizationId } })}
+                >
+                  <FiPlus size={18} aria-hidden="true" />
+                  {t('org.createEvent')}
+                </button>
+              )}
               <Link to={`/org/${org.slug}/edit`} className="btn btn-secondary">
                 <FiEdit2 size={16} aria-hidden="true" />
                 {t('org.manage')}
@@ -154,10 +160,10 @@ const OrganizationProfile = () => {
           <Stat icon={FiUsers} value={org.stats?.participationCount || 0} label={t('org.stats.participation')} />
         </div>
 
-        {canManage && !org.isVerified && (
+        {!org.isVerified && (
           <div className="alert alert-notice mt-6">
             <FiAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-            {t('org.unverifiedNote')}
+            {t('org.pendingNote')}
           </div>
         )}
       </section>

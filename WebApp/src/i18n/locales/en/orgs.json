@@ -1,7 +1,18 @@
 {
   "title": "Organizations",
-  "subtitle": "Cities, nonprofits and companies run events on reLeaf. Verified organizations show a blue badge.",
+  "subtitle": "Cities, nonprofits and companies run events on reLeaf. Every organization listed here has been approved by the reLeaf team.",
   "create": "Create an organization page",
+  "pending": {
+    "title": "Your organizations awaiting approval",
+    "text": "Once the reLeaf team approves them, everyone will see them with the organizations below.",
+    "adminTitle": "Organizations awaiting approval",
+    "adminText": "Approved organizations go public right away. Click a name to see the details.",
+    "createdBy": "Submitted by {{name}}",
+    "approve": "Approve",
+    "approved": "{{name}} is approved and now public.",
+    "approveFailed": "Something went wrong while approving the organization.",
+    "loadFailed": "Couldn't load the organizations awaiting approval."
+  },
   "search": "Search organizations",
   "searchPlaceholder": "Search by name or city",
   "filterByType": "Filter by type",

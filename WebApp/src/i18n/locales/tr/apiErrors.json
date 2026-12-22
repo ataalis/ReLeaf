@@ -23,7 +23,7 @@
   "ORG_LIMIT": "En fazla 5 kuruluş açabilirsiniz.",
   "ORG_MEMBER_NOT_FOUND": "Bu e-posta ile kayıtlı bir kullanıcı bulunamadı. Kişinin önce reLeaf'e kayıt olması gerekiyor.",
   "ORG_LAST_OWNER": "Kuruluşun son sahibi çıkarılamaz. Önce başka bir sahip ekleyin.",
-  "ORG_NOT_MEMBER": "Bu kuruluş adına etkinlik açma yetkiniz yok.",
+  "ORG_NOT_MEMBER": "Bu kuruluş adına etkinlik açamazsınız: yöneticisi değilsiniz ya da kuruluş henüz onaylanmadı.",
   "MEDIA_PHASE_INVALID": "Geçersiz fotoğraf türü.",
   "MEDIA_AFTER_TOO_EARLY": "Sonra fotoğrafları etkinlik başladıktan sonra eklenebilir.",
   "SHOWCASE_INVALID": "Karşılaştırma için seçilen fotoğraf uygun değil.",

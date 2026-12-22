@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FiPlus, FiSearch } from 'react-icons/fi';
 import api from '../services/api';
 import OrgCard from '../components/org/OrgCard';
+import PendingOrganizations from '../components/org/PendingOrganizations';
 import Reveal from '../components/ui/Reveal';
 import Sprout from '../components/ui/Sprout';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -19,6 +20,8 @@ const Organizations = () => {
   const [orgs, setOrgs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  // Bir kuruluş onaylanınca dizin yeniden yüklenir
+  const [approvedCount, setApprovedCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -32,7 +35,7 @@ const Organizations = () => {
     return () => {
       active = false;
     };
-  }, [type, query]);
+  }, [type, query, approvedCount]);
 
   const updateParam = (key, value) => {
     const next = new URLSearchParams(searchParams);
@@ -69,6 +72,8 @@ const Organizations = () => {
           {t('orgs.create')}
         </Link>
       </header>
+
+      {api.auth.isAuthenticated() && <PendingOrganizations onApproved={() => setApprovedCount((n) => n + 1)} />}
 
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
         <label className="relative block lg:w-80 shrink-0">

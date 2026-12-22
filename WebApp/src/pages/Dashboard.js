@@ -143,7 +143,10 @@ const Dashboard = () => {
                           <span className="truncate">{org.name}</span>
                           {org.isVerified && <VerifiedBadge size={14} />}
                         </span>
-                        <span className="block text-caption text-ink-muted">{t(`org.roles.${org.role}`)}</span>
+                        <span className="block text-caption text-ink-muted">
+                          {t(`org.roles.${org.role}`)}
+                          {!org.isVerified && ` · ${t('org.pending')}`}
+                        </span>
                       </span>
                     </Link>
                   </li>

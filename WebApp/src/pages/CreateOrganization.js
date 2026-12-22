@@ -12,10 +12,10 @@ const CreateOrganization = () => {
   const navigate = useNavigate();
 
   const handleSubmit = async (values) => {
-    const res = await api.organization.create(values);
+    await api.organization.create(values);
     clearMyOrganizationsCache();
     toast.success(t('orgForm.created'));
-    navigate(`/org/${res.data.slug}`);
+    navigate('/organizations');
   };
 
   return (
