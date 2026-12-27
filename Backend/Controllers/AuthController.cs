@@ -299,14 +299,14 @@ namespace reLeaf.Controllers
         /// Kullanıcı adı
         /// </summary>
         [Required]
-        [StringLength(100)]
+        [StringLength(50, ErrorMessage = "Ad en fazla 50 karakter olabilir.")]
         public string Name { get; set; } = string.Empty;
 
         /// <summary>
         /// Kullanıcı soyadı
         /// </summary>
         [Required]
-        [StringLength(100)]
+        [StringLength(50, ErrorMessage = "Soyad en fazla 50 karakter olabilir.")]
         public string Surname { get; set; } = string.Empty;
 
         /// <summary>
@@ -314,6 +314,7 @@ namespace reLeaf.Controllers
         /// </summary>
         [Required]
         [EmailAddress]
+        [StringLength(50, ErrorMessage = "E-posta en fazla 50 karakter olabilir.")]
         public string Email { get; set; } = string.Empty;
 
         /// <summary>
