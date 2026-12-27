@@ -29,11 +29,11 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Token geçersiz veya süresi dolmuşsa oturumu kapat
+// Token geçersiz veya süresi dolmuşsa oturumu kapat. Girişteki 401 hatalı şifredir, sayfa onu gösterir.
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    if (error.response && error.response.status === 401 && error.config?.url !== '/auth/login') {
       authService.logout();
       window.location.href = '/login';
     }

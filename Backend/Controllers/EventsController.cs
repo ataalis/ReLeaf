@@ -1083,6 +1083,7 @@ namespace reLeaf.Controllers
         /// <param name="userId">Kullanıcı ID'si</param>
         /// <returns>Kullanıcının katıldığı etkinlikler</returns>
         [HttpGet("users/{userId}/events")]
+        [Authorize]
         public async Task<IActionResult> GetUserEvents(int userId)
         {
             try
