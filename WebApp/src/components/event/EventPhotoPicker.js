@@ -12,8 +12,8 @@ const EventPhotoPicker = ({ photos, onChange }) => {
   const remaining = MAX_EVENT_PHOTOS - photos.length;
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    // Backend'in kabul ettiği türler ve boyut sınırı (5MB)
-    accept: { 'image/*': ['.jpeg', '.jpg', '.png', '.gif'] },
+    // Backend'in kabul ettiği türler ve boyut sınırı (5MB). 'image/*' WebP ve HEIC'i de geçirirdi.
+    accept: { 'image/jpeg': ['.jpeg', '.jpg'], 'image/png': ['.png'], 'image/gif': ['.gif'] },
     maxSize: 5 * 1024 * 1024,
     multiple: true,
     disabled: remaining <= 0,

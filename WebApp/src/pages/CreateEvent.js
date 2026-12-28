@@ -6,6 +6,7 @@ import api from '../services/api';
 import EventForm from '../components/event/EventForm';
 import EventPhotoPicker from '../components/event/EventPhotoPicker';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { apiErrorMessage } from '../utils/apiError';
 
 const CreateEvent = () => {
   const { t } = useTranslation();
@@ -33,9 +34,10 @@ const CreateEvent = () => {
       const results = await Promise.allSettled(
         photos.map((photo) => api.event.uploadEventMedia(eventId, photo.file))
       );
-      const failed = results.filter((r) => r.status === 'rejected').length;
-      if (failed > 0) {
-        toast.error(t('createEvent.photosFailed', { count: failed }));
+      const failed = results.filter((r) => r.status === 'rejected');
+      if (failed.length > 0) {
+        toast.error(apiErrorMessage(failed[0].reason, 'media.uploadFailed'));
+        toast.error(t('createEvent.photosFailed', { count: failed.length }));
       }
     }
 
