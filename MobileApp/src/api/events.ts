@@ -98,6 +98,6 @@ export function leaveEvent(id: number): Promise<{ message: string }> {
 }
 
 export async function getUserEvents(userId: number): Promise<ReleafEvent[]> {
-  const items = await apiRequest<RawEvent[]>(`/api/events/users/${userId}/events`, { auth: false });
+  const items = await apiRequest<RawEvent[]>(`/api/events/users/${userId}/events`, { auth: true });
   return items.map(asEvent);
 }

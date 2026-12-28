@@ -22,6 +22,9 @@ global using System.IO;
 global using Microsoft.AspNetCore.Mvc;
 using System.Threading.RateLimiting;
 
+// Form alanlarındaki ondalık sayılar (ör. enlem 41.015) sunucunun dilinden bağımsız okunsun
+System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Serilog dosya loglama için NuGet paketi yüklenmelidir
@@ -161,6 +164,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();         // Kimlik doğr
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<EmailSender>();                    // E-posta gönderimi (SMTP)
 builder.Services.AddScoped<AccountService>();                    // E-posta doğrulama ve şifre sıfırlama
+builder.Services.AddScoped<OrganizationReviewService>();         // Kuruluş onay süreci
 builder.Services.AddScoped<IObservationService, ObservationService>();
 builder.Services.AddScoped<IWasteAnalysisClient, PendingWasteAnalysisClient>();
 // builder.Services.AddScoped<IBadgeService, BadgeService>();    // Badge servisi - henüz uygulanmadı

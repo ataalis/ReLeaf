@@ -23,5 +23,7 @@
   "roles": {
     "owner": "Owner",
     "admin": "Admin"
-  }
+  },
+  "rejected": "Changes needed",
+  "rejectedNote": "This application wasn't approved. Reason: {{reason}}\nEdit the details and save to submit it for approval again."
 }

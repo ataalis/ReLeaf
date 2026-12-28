@@ -80,6 +80,7 @@ function App() {
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/verify-organization" element={<VerifyEmail forOrganization />} />
             {/* Etkinlik detayı paylaşılabilir olsun diye girişsiz açılır;
                 katılma gibi eylemler sayfanın içinde giriş ister. */}
             <Route path="/events/:id" element={<EventDetails />} />

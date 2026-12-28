@@ -116,11 +116,11 @@ namespace reLeaf.Controllers
         }
 
         /// <summary>
-        /// Etkinliğe fotoğraf yalnızca düzenleyen kişi ve katılımcılar ekleyebilir
+        /// Etkinliğe fotoğraf yalnızca etkinliği yönetenler ve katılımcılar ekleyebilir
         /// </summary>
         private async Task<bool> CanAddMediaAsync(Events @event, int userId)
         {
-            return @event.CreatedBy == userId
+            return await CanManageEventAsync(@event, userId)
                 || await _context.EventParticipants.AnyAsync(p => p.EventId == @event.EventId && p.UserId == userId);
         }
 
@@ -1083,6 +1083,7 @@ namespace reLeaf.Controllers
         /// <param name="userId">Kullanıcı ID'si</param>
         /// <returns>Kullanıcının katıldığı etkinlikler</returns>
         [HttpGet("users/{userId}/events")]
+        [Authorize]
         public async Task<IActionResult> GetUserEvents(int userId)
         {
             try

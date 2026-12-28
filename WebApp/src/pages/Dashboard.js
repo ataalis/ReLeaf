@@ -145,7 +145,7 @@ const Dashboard = () => {
                         </span>
                         <span className="block text-caption text-ink-muted">
                           {t(`org.roles.${org.role}`)}
-                          {!org.isVerified && ` · ${t('org.pending')}`}
+                          {!org.isVerified && ` · ${t(org.isRejected ? 'org.rejected' : 'org.pending')}`}
                         </span>
                       </span>
                     </Link>

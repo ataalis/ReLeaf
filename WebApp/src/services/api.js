@@ -29,11 +29,11 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Token geçersiz veya süresi dolmuşsa oturumu kapat
+// Token geçersiz veya süresi dolmuşsa oturumu kapat. Girişteki 401 hatalı şifredir, sayfa onu gösterir.
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    if (error.response && error.response.status === 401 && error.config?.url !== '/auth/login') {
       authService.logout();
       window.location.href = '/login';
     }
@@ -155,14 +155,19 @@ export const userService = {
 export const organizationService = {
   list: (params = {}) => apiClient.get('/organizations', { params }),
   mine: () => apiClient.get('/organizations/mine'),
-  // Onay bekleyenler: { canApprove, items }. Platform yöneticisi hepsini, diğerleri kendininkileri görür
+  // { canApprove, items }: platform yöneticisi tüm bekleyenleri, herkes kendi bekleyen ve reddedilenlerini görür
   pending: () => apiClient.get('/organizations/pending'),
   approve: (slug) =>
     apiClient.patch(`/organizations/${encodeURIComponent(slug)}/verification`, { isVerified: true }),
+  reject: (slug, reason) =>
+    apiClient.patch(`/organizations/${encodeURIComponent(slug)}/verification`, { isVerified: false, reason }),
+  sendOfficialEmail: (slug) => apiClient.post(`/organizations/${encodeURIComponent(slug)}/official-email`),
+  verifyOfficialEmail: (token) => apiClient.post('/organizations/verify-official-email', { token }),
   get: (slug) => apiClient.get(`/organizations/${encodeURIComponent(slug)}`),
   getEvents: (slug) => apiClient.get(`/organizations/${encodeURIComponent(slug)}/events`),
   create: (data) => apiClient.post('/organizations', data),
   update: (slug, data) => apiClient.put(`/organizations/${encodeURIComponent(slug)}`, data),
+  remove: (slug) => apiClient.delete(`/organizations/${encodeURIComponent(slug)}`),
   addMember: (slug, email, role = 'admin') =>
     apiClient.post(`/organizations/${encodeURIComponent(slug)}/members`, { email, role }),
   removeMember: (slug, userId) =>

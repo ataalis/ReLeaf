@@ -13,8 +13,8 @@ using reLeaf.Models;
 namespace reLeaf.Services
 {
     /// <summary>
-    /// E-posta bağlantısıyla yapılan hesap işlemleri: adres doğrulama, adres değiştirme ve
-    /// şifre sıfırlama. Bağlantıdaki imzalı token'ın hedef kitlesi (audience) oturum token'ından
+    /// E-posta bağlantısıyla yapılan işlemler: adres doğrulama, adres değiştirme, şifre sıfırlama
+    /// ve kuruluşun kurumsal adresinin doğrulanması. Bağlantıdaki imzalı token'ın hedef kitlesi (audience) oturum token'ından
     /// farklıdır, biri diğerinin yerine kullanılamaz.
     /// Metotlar başarıda null, hatada istemcinin çevireceği hata kodunu döndürür.
     /// </summary>
@@ -31,6 +31,7 @@ namespace reLeaf.Services
         private const string PurposeVerify = "verify";
         private const string PurposeChange = "change";
         private const string PurposeReset = "reset";
+        private const string PurposeOrganization = "organization";
 
         // Aynı hesaba aynı türden e-posta en fazla dakikada bir gider
         private static readonly TimeSpan ResendInterval = TimeSpan.FromMinutes(1);
@@ -109,7 +110,7 @@ namespace reLeaf.Services
         public async Task<(string? Error, string? Email)> ConfirmEmailAsync(int callerId, string token)
         {
             var link = ReadToken(token);
-            if (link == null || link.Purpose == PurposeReset) return (LinkInvalid, null);
+            if (link == null || link.Purpose is not (PurposeVerify or PurposeChange)) return (LinkInvalid, null);
             if (link.UserId != callerId) return (LinkOtherAccount, null);
 
             var user = await _context.Users.FindAsync(callerId);
@@ -173,7 +174,69 @@ namespace reLeaf.Services
             return null;
         }
 
-        private sealed record EmailLink(string Purpose, int UserId, int SessionVersion, string CurrentEmail, string TargetEmail);
+        /// <summary>
+        /// Kuruluşun kurumsal adresine bağlantı gönderir. Bağlantının açılması, başvuranın o adrese
+        /// gelen e-postaları okuyabildiğini gösterir.
+        /// </summary>
+        public async Task<string?> SendOrganizationEmailAsync(int userId, Organization org, bool english)
+        {
+            if (org.OfficialEmail == null) return LinkInvalid;
+            if (org.OfficialEmailVerifiedAt != null) return AlreadyVerified;
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null) return LinkInvalid;
+            if (!TryStartSend(PurposeOrganization, userId)) return RecentlySent;
+
+            var url = BuildUrl("verify-organization",
+                CreateToken(user, PurposeOrganization, org.OfficialEmail, TimeSpan.FromHours(72), org.OrganizationId));
+            if (english)
+            {
+                _emailSender.Queue(org.OfficialEmail, "Confirm your organization's email address",
+                    $"{user.Name} {user.Surname} applied to open a ReLeaf page for {org.Name} and gave this address as its official email.\nIf that was you, log in to ReLeaf and click the button. The link is valid for 3 days.\nIf you don't know about this application, ignore this email.",
+                    "Confirm this address", url);
+            }
+            else
+            {
+                _emailSender.Queue(org.OfficialEmail, "Kuruluşunun e-posta adresini doğrula",
+                    $"{user.Name} {user.Surname}, {org.Name} için ReLeaf'te sayfa açmak istedi ve kurumsal e-posta olarak bu adresi verdi.\nBaşvuruyu sen yaptıysan ReLeaf'e giriş yapıp düğmeye bas. Bağlantı 3 gün geçerli.\nBaşvurudan haberin yoksa bu e-postayı dikkate alma.",
+                    "Bu adresi doğrula", url);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Kurumsal adres bağlantısını onaylar. Yalnızca kuruluşun yöneticisi onaylayabilir; adresin
+        /// sahibi habersiz olduğu bir başvurunun bağlantısına tıklarsa adres doğrulanmış sayılmaz.
+        /// </summary>
+        public async Task<(string? Error, string? Email)> ConfirmOrganizationEmailAsync(int callerId, string token)
+        {
+            var link = ReadToken(token);
+            if (link == null || link.Purpose != PurposeOrganization) return (LinkInvalid, null);
+            if (!await _context.OrganizationMembers.AnyAsync(m => m.OrganizationId == link.OrganizationId && m.UserId == callerId))
+            {
+                return (LinkOtherAccount, null);
+            }
+
+            var org = await _context.Organizations.FindAsync(link.OrganizationId);
+            // Bağlantı gönderildikten sonra adres değiştiyse bağlantı geçersizdir
+            if (org?.OfficialEmail == null || !SameEmail(org.OfficialEmail, link.TargetEmail)) return (LinkInvalid, null);
+
+            org.OfficialEmailVerifiedAt ??= DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return (null, org.OfficialEmail);
+        }
+
+        /// <summary>Hata kodunun kullanıcıya gösterilecek Türkçe karşılığı</summary>
+        public static string ErrorMessage(string code) => code switch
+        {
+            LinkOtherAccount => "Bu bağlantı başka bir hesaba ait. Bağlantının geldiği hesapla giriş yapın.",
+            AlreadyVerified => "E-posta adresiniz zaten doğrulanmış.",
+            RecentlySent => "Az önce bir e-posta gönderdik. Yenisini istemeden önce bir dakika bekleyin.",
+            EmailInUse => "Bu e-posta adresi zaten kullanılıyor.",
+            WrongPassword => "Mevcut şifre yanlış.",
+            _ => "Bağlantı geçersiz ya da süresi dolmuş.",
+        };
+
+        private sealed record EmailLink(string Purpose, int UserId, int SessionVersion, string CurrentEmail, string TargetEmail, int OrganizationId);
 
         private static bool SameEmail(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
@@ -186,14 +249,14 @@ namespace reLeaf.Services
         }
 
         private string BuildUrl(string page, string token) =>
-            $"{(_configuration["App:WebUrl"] ?? "http://localhost:3000").TrimEnd('/')}/{page}?token={Uri.EscapeDataString(token)}";
+            _emailSender.WebUrl($"{page}?token={Uri.EscapeDataString(token)}");
 
         // Jwt:Secret'in dolu olduğu uygulama açılırken denetlenir (Program.cs)
         private SymmetricSecurityKey SigningKey => new(Encoding.UTF8.GetBytes(_configuration["Jwt:Secret"]!));
 
         private string Issuer => _configuration["Jwt:Issuer"] ?? "reLeafAPI";
 
-        private string CreateToken(User user, string purpose, string targetEmail, TimeSpan lifetime)
+        private string CreateToken(User user, string purpose, string targetEmail, TimeSpan lifetime, int organizationId = 0)
         {
             var token = new JwtSecurityToken(
                 issuer: Issuer,
@@ -205,6 +268,7 @@ namespace reLeaf.Services
                     new Claim("ver", user.SessionVersion.ToString()),
                     new Claim("cur", user.Email),
                     new Claim("target", targetEmail),
+                    new Claim("org", organizationId.ToString()),
                 },
                 expires: DateTime.UtcNow.Add(lifetime),
                 signingCredentials: new SigningCredentials(SigningKey, SecurityAlgorithms.HmacSha256));
@@ -224,7 +288,7 @@ namespace reLeaf.Services
                     ClockSkew = TimeSpan.Zero,
                 }, out _);
                 string Read(string type) => principal.FindFirst(type)!.Value;
-                return new EmailLink(Read("purpose"), int.Parse(Read("uid")), int.Parse(Read("ver")), Read("cur"), Read("target"));
+                return new EmailLink(Read("purpose"), int.Parse(Read("uid")), int.Parse(Read("ver")), Read("cur"), Read("target"), int.Parse(principal.FindFirst("org")?.Value ?? "0"));
             }
             catch (Exception ex) when (ex is SecurityTokenException or ArgumentException)
             {

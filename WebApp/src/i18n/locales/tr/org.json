@@ -23,5 +23,7 @@
   "roles": {
     "owner": "Sahip",
     "admin": "Yönetici"
-  }
+  },
+  "rejected": "Düzeltme gerekiyor",
+  "rejectedNote": "Bu başvuru onaylanmadı. Gerekçe: {{reason}}\nBilgileri düzenleyip kaydettiğinizde başvuru yeniden onaya gönderilir."
 }

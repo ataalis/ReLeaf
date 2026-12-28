@@ -68,12 +68,17 @@ namespace reLeaf.Models
         [ForeignKey("ProfileMediaId")]
         public virtual Media? ProfileMedia { get; set; }
         
+        // Biyografi ve şehir yalnızca kişinin kendi profil yanıtına açıkça eklenir.
         [Column("bio")]
         [StringLength(300)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
         public string? Bio { get; set; }
 
         [Column("city")]
         [StringLength(50)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
         public string? City { get; set; }
 
         // Profil resmi için dosya yolu (veritabanında karşılığı olmayabilir)

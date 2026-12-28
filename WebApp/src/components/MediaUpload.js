@@ -15,9 +15,7 @@ const MediaUpload = ({ userId, eventId, onUploadSuccess, onUploadError, setAsPro
   const [selectedFile, setSelectedFile] = useState(null);
   
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    accept: {
-      'image/*': ['.jpeg', '.jpg', '.png', '.gif']
-    },
+    accept: { 'image/jpeg': ['.jpeg', '.jpg'], 'image/png': ['.png'], 'image/gif': ['.gif'] },
     maxSize: 5242880, // 5MB
     maxFiles: 1,
     onDrop: acceptedFiles => {

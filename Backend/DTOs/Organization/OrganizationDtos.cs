@@ -27,6 +27,14 @@ namespace reLeaf.DTOs.Organization
 
         [StringLength(80)]
         public string? City { get; set; }
+
+        // Onay bekleyen başvuruda zorunlu; boş gönderilirse kayıtlı not korunur
+        [StringLength(1000)]
+        public string? ApplicationNote { get; set; }
+
+        [StringLength(100)]
+        [EmailAddress]
+        public string? OfficialEmail { get; set; }
     }
 
     /// <summary>Kuruluşa yönetici ekleme isteği (kayıtlı bir kullanıcının e-postasıyla)</summary>
@@ -41,10 +49,14 @@ namespace reLeaf.DTOs.Organization
         public string Role { get; set; } = reLeaf.Models.OrganizationMember.RoleAdmin;
     }
 
-    /// <summary>Onay verme ya da kaldırma isteği (yalnızca platform yöneticileri)</summary>
+    /// <summary>Onaylama ya da reddetme isteği (yalnızca platform yöneticileri)</summary>
     public class OrganizationVerificationRequest
     {
         public bool IsVerified { get; set; }
+
+        // IsVerified false iken doluysa başvuru bu gerekçeyle reddedilir, boşsa yalnızca onay kalkar
+        [StringLength(500)]
+        public string? Reason { get; set; }
     }
 
     /// <summary>Listelerde ve etkinlik kartlarında görünen kısa kuruluş bilgisi</summary>
@@ -88,11 +100,17 @@ namespace reLeaf.DTOs.Organization
         public DateTime CreatedAt { get; set; }
         public OrganizationStatsDto Stats { get; set; } = new();
         public List<OrganizationMemberDto> Members { get; set; } = new();
+        // Onay süreci bilgileri yalnızca kuruluşun yöneticilerine ve platform yöneticisine dolu gelir
+        public string? ApplicationNote { get; set; }
+        public string? OfficialEmail { get; set; }
+        public bool OfficialEmailVerified { get; set; }
+        public bool IsRejected { get; set; }
+        public string? RejectionReason { get; set; }
         // İstek sahibinin bu kuruluştaki rolü (owner, admin) ya da null
         public string? MyRole { get; set; }
     }
 
-    /// <summary>Onay bekleyen kuruluş</summary>
+    /// <summary>Onay bekleyen ya da reddedilen kuruluş</summary>
     public class PendingOrganizationDto
     {
         public int OrganizationId { get; set; }
@@ -103,6 +121,14 @@ namespace reLeaf.DTOs.Organization
         public string? City { get; set; }
         public DateTime CreatedAt { get; set; }
         public string? CreatedByName { get; set; }
+        public string? Website { get; set; }
+        public string? ApplicationNote { get; set; }
+        public string? OfficialEmail { get; set; }
+        public bool OfficialEmailVerified { get; set; }
+        public bool IsRejected { get; set; }
+        public string? RejectionReason { get; set; }
+        // İstek sahibi bu kuruluşun yöneticisiyse true
+        public bool IsMine { get; set; }
     }
 
     public class PendingOrganizationsDto
@@ -120,6 +146,7 @@ namespace reLeaf.DTOs.Organization
         public string Slug { get; set; } = string.Empty;
         public string Type { get; set; } = "other";
         public bool IsVerified { get; set; }
+        public bool IsRejected { get; set; }
         public string Role { get; set; } = string.Empty;
     }
 }

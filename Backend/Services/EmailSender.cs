@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace reLeaf.Services
 {
     /// <summary>
-    /// Tek düğmeli hesap e-postalarını standart SMTP ile gönderir. Servis (Gmail, Brevo...)
+    /// Tek düğmeli bilgilendirme e-postalarını standart SMTP ile gönderir. Servis (Gmail, Brevo...)
     /// yalnızca "Email" ayarlarıyla değişir. Email:Password boşsa geliştirme ortamında
     /// e-posta yerine bağlantı konsola yazılır.
     /// </summary>
@@ -29,6 +29,10 @@ namespace reLeaf.Services
             _environment = environment;
             _logger = logger;
         }
+
+        /// <summary>E-postalardaki bağlantılar için web sitesindeki tam adres (App:WebUrl ayarı)</summary>
+        public string WebUrl(string path) =>
+            $"{(_configuration["App:WebUrl"] ?? "http://localhost:3000").TrimEnd('/')}/{path}";
 
         /// <summary>
         /// E-postayı arka planda gönderir. İsteği bekletmez; böylece yanıt süresinden bir

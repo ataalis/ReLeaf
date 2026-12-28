@@ -95,68 +95,6 @@ namespace reLeaf.Controllers
         }
 
         /// <summary>
-        /// Yeni medya dosyası kaydı oluşturur
-        /// </summary>
-        /// <param name="media">Medya dosyası verileri</param>
-        /// <returns>Oluşturulan medya kaydı</returns>
-        [HttpPost]
-        [Authorize]
-        public async Task<ActionResult<Media>> CreateMedia(Media media)
-        {
-            try
-            {
-                var callerId = GetCallerId();
-                if (callerId == null)
-                {
-                    return Unauthorized();
-                }
-
-                // Kayıt her zaman isteği yapan kullanıcı adına oluşturulur
-                media.UserId = callerId.Value;
-                media.MediaId = 0;
-
-                // Dosya yolu yalnızca sunucunun yükleme klasörünü gösterebilir
-                if (string.IsNullOrWhiteSpace(media.FilePath)
-                    || !media.FilePath.StartsWith("/uploads/", StringComparison.Ordinal)
-                    || media.FilePath.Contains("..", StringComparison.Ordinal)
-                    || media.FilePath.Contains('\\'))
-                {
-                    return BadRequest("Geçersiz dosya yolu.");
-                }
-
-                // Başkasına ait bir dosya sahiplenilemez
-                if (await _context.Media.AnyAsync(m => m.FilePath == media.FilePath && m.UserId != callerId.Value)
-                    || await _context.Observations.AnyAsync(o => o.FilePath == media.FilePath && o.UserId != callerId.Value))
-                {
-                    return Forbid();
-                }
-
-                // Etkinliğe bağlanacaksa kullanıcı o etkinliğin katılımcısı olmalı
-                if (media.EventId.HasValue && !await CanAttachToEventAsync(callerId.Value, media.EventId.Value))
-                {
-                    return Forbid();
-                }
-
-                // Yeni medya kaydı oluştur
-                var newMedia = await _mediaService.CreateMediaAsync(media);
-                // 201 Created yanıtı ve medyayı görüntüleme URL'i ile döndür
-                return CreatedAtAction(nameof(GetMedia), new { id = newMedia.MediaId }, newMedia);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                // Kullanıcı veya etkinlik bulunamazsa 404 hatası döndür
-                return NotFound(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                // Hata durumunda 500 hatası döndür
-                _logger.LogError(ex, "İstek işlenirken hata oluştu: {Path}", Request.Path);
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new { message = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
-            }
-        }
-
-        /// <summary>
         /// Medya dosyasını siler
         /// </summary>
         /// <param name="id">Silinecek medya dosyasının ID'si</param>
