@@ -396,6 +396,22 @@ namespace reLeaf.Controllers
             return NoContent();
         }
 
+        /// <summary>Kuruluşu ya da başvurusunu kalıcı olarak kapatır (yalnızca sahipler). Etkinlikleri kişisel etkinlik olarak kalır.</summary>
+        [HttpDelete("{slug}")]
+        [Authorize]
+        public async Task<IActionResult> Delete(string slug)
+        {
+            var org = await _context.Organizations.FirstOrDefaultAsync(o => o.Slug == slug);
+            if (org == null) return NotFound(new { message = "Kuruluş bulunamadı." });
+            var callerId = GetCallerId();
+            if (await GetRoleAsync(org.OrganizationId, callerId) != OrganizationMember.RoleOwner) return Forbid();
+
+            _context.Organizations.Remove(org);
+            await _context.SaveChangesAsync();
+            _logger.LogInformation("Kuruluş kapatıldı {Slug} UserId: {UserId}", slug, callerId);
+            return NoContent();
+        }
+
         /// <summary>Kurumsal adresi doğrulama bağlantısını yeniden gönderir (sahip ve yöneticiler)</summary>
         [HttpPost("{slug}/official-email")]
         [Authorize]

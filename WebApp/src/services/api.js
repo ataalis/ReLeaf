@@ -167,6 +167,7 @@ export const organizationService = {
   getEvents: (slug) => apiClient.get(`/organizations/${encodeURIComponent(slug)}/events`),
   create: (data) => apiClient.post('/organizations', data),
   update: (slug, data) => apiClient.put(`/organizations/${encodeURIComponent(slug)}`, data),
+  remove: (slug) => apiClient.delete(`/organizations/${encodeURIComponent(slug)}`),
   addMember: (slug, email, role = 'admin') =>
     apiClient.post(`/organizations/${encodeURIComponent(slug)}/members`, { email, role }),
   removeMember: (slug, userId) =>

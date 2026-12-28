@@ -32,5 +32,11 @@
   "rejectedTitle": "The application wasn't approved. Reason:",
   "resubmit": "Resubmit for approval",
   "resubmitted": "Your application was submitted for approval again.",
-  "changeUnverifies": "Note: if you change the organization's name, type or website, it needs approval again and is hidden from public pages until then."
+  "changeUnverifies": "Note: if you change the organization's name, type or website, it needs approval again and is hidden from public pages until then.",
+  "close": "Close organization",
+  "closeHint": "The organization's page or approval application is permanently deleted. Events created under its name are kept as events of the person who organized them.",
+  "closeTitle": "Close this organization?",
+  "closeMessage": "{{org}} will be permanently deleted. This can't be undone.",
+  "closed": "Organization closed.",
+  "closeFailed": "Something went wrong while closing the organization."
 }

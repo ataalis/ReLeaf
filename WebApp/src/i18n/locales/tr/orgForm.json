@@ -32,5 +32,11 @@
   "rejectedTitle": "Başvuru onaylanmadı. Gerekçe:",
   "resubmit": "Yeniden onaya gönder",
   "resubmitted": "Başvurun yeniden onaya gönderildi.",
-  "changeUnverifies": "Not: Kuruluşun adını, türünü ya da web sitesini değiştirirseniz kuruluş yeniden onaya düşer ve onaylanana kadar herkese açık sayfalarda görünmez."
+  "changeUnverifies": "Not: Kuruluşun adını, türünü ya da web sitesini değiştirirseniz kuruluş yeniden onaya düşer ve onaylanana kadar herkese açık sayfalarda görünmez.",
+  "close": "Kuruluşu kapat",
+  "closeHint": "Kuruluşun sayfası ya da onay başvurusu kalıcı olarak silinir. Kuruluş adına açılmış etkinlikler silinmez, düzenleyen kişinin etkinliği olarak kalır.",
+  "closeTitle": "Kuruluş kapatılsın mı?",
+  "closeMessage": "{{org}} kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+  "closed": "Kuruluş kapatıldı.",
+  "closeFailed": "Kuruluş kapatılırken bir hata oluştu."
 }

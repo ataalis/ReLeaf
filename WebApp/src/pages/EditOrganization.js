@@ -133,6 +133,48 @@ const MembersSection = ({ org, currentUserId, onChanged }) => {
   );
 };
 
+// Kuruluşu ya da başvurusunu kalıcı olarak kapatma (yalnızca sahipler)
+const CloseSection = ({ org }) => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const [closing, setClosing] = useState(false);
+
+  const handleClose = async () => {
+    setConfirming(false);
+    try {
+      setClosing(true);
+      await api.organization.remove(org.slug);
+      clearMyOrganizationsCache();
+      toast.success(t('orgForm.closed'));
+      navigate('/organizations');
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'orgForm.closeFailed'));
+      setClosing(false);
+    }
+  };
+
+  return (
+    <section className="card p-5 sm:p-6 mt-6">
+      <h2 className="text-title-md text-ink">{t('orgForm.close')}</h2>
+      <p className="mt-1 text-body-sm text-ink-muted">{t('orgForm.closeHint')}</p>
+      <button type="button" disabled={closing} className="btn btn-danger-ghost mt-4 -ml-3" onClick={() => setConfirming(true)}>
+        <FiTrash2 size={16} aria-hidden="true" />
+        {t('orgForm.close')}
+      </button>
+      <ConfirmDialog
+        open={confirming}
+        title={t('orgForm.closeTitle')}
+        message={t('orgForm.closeMessage', { org: org.name })}
+        confirmLabel={t('orgForm.close')}
+        danger
+        onConfirm={handleClose}
+        onCancel={() => setConfirming(false)}
+      />
+    </section>
+  );
+};
+
 // /org/:slug/edit: kuruluş bilgileri ve yöneticiler
 const EditOrganization = () => {
   const { t } = useTranslation();
@@ -229,6 +271,7 @@ const EditOrganization = () => {
           {org.isVerified && <p className="mt-4 text-caption text-ink-muted">{t('orgForm.changeUnverifies')}</p>}
         </div>
         <MembersSection org={org} currentUserId={currentUser?.userId} onChanged={load} />
+        {org.myRole === 'owner' && <CloseSection org={org} />}
       </div>
     </div>
   );
