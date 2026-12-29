@@ -20,7 +20,6 @@ namespace reLeaf.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly IUserService _userService;
-        private readonly IMediaService _mediaService;
         private readonly IConfiguration _configuration;
         private readonly ILogger<AuthService> _logger;
 
@@ -29,20 +28,17 @@ namespace reLeaf.Services
         /// </summary>
         /// <param name="context">Veritabanı context'i</param>
         /// <param name="userService">Kullanıcı servisi</param>
-        /// <param name="mediaService">Medya servisi</param>
         /// <param name="configuration">Uygulama yapılandırması</param>
         /// <param name="logger">Logger servisi</param>
         // Hiçbir şifreyle eşleşmeyen, yalnızca doğrulama süresini eşitleyen hash
         private static readonly string DummyPasswordHash =
             BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString());
 
-        public AuthService(ApplicationDbContext context, IUserService userService, 
-                          IMediaService mediaService, IConfiguration configuration,
+        public AuthService(ApplicationDbContext context, IUserService userService, IConfiguration configuration,
                           ILogger<AuthService> logger)
         {
             _context = context;
             _userService = userService;
-            _mediaService = mediaService;
             _configuration = configuration;
             _logger = logger;
         }
@@ -92,36 +88,6 @@ namespace reLeaf.Services
                         // Profil medya bilgisini ekleyelim
                         user.ProfileMedia = await _context.Media.FindAsync(user.ProfileMediaId.Value);
                     }
-
-                    // Kullanıcının profil resmi yoksa, varsayılan profil resmi ata
-                    if (user.ProfileMediaId == null)
-                    {
-                        _logger.LogInformation("Kullanıcıya varsayılan profil resmi atanıyor: {UserId}", user.UserId);
-                        try
-                        {
-                            var defaultImage = await _mediaService.GetOrCreateDefaultProfileImageAsync();
-                            if (defaultImage != null && defaultImage.MediaId > 0)
-                            {
-                                // Kullanıcıya profil resmi ata
-                                user.ProfileMediaId = defaultImage.MediaId;
-                                user.ProfileMedia = defaultImage;
-                                
-                                // Veritabanını da güncelle
-                                var dbUser = await _context.Users.FindAsync(user.UserId);
-                                if (dbUser != null)
-                                {
-                                    dbUser.ProfileMediaId = defaultImage.MediaId;
-                                    await _context.SaveChangesAsync();
-                                    _logger.LogInformation("Profil resmi başarıyla atandı: {UserId}", user.UserId);
-                                }
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            // Profil resmi atama hatası kritik değil, devam et
-                            _logger.LogError(ex, "Profil resmi atama hatası: {UserId}", user.UserId);
-                        }
-                    }
                 }
                 catch (Exception ex)
                 {
@@ -160,31 +126,7 @@ namespace reLeaf.Services
                 user.PasswordHash = HashPassword(password);
                 
                 // Önce kullanıcıyı veritabanına ekle
-                var createdUser = await _userService.CreateUserAsync(user);
-                
-                if (createdUser != null && createdUser.UserId > 0)
-                {
-                    try
-                    {
-                        // Kullanıcı başarıyla oluşturulduktan sonra varsayılan profil fotoğrafını getir veya oluştur
-                        var defaultProfileImage = await _mediaService.GetOrCreateDefaultProfileImageAsync();
-                        
-                        // Kullanıcıya varsayılan profil fotoğrafını ata
-                        if (defaultProfileImage != null && defaultProfileImage.MediaId > 0)
-                        {
-                            createdUser.ProfileMediaId = defaultProfileImage.MediaId;
-                            await _context.SaveChangesAsync();
-                            _logger.LogInformation("Kullanıcıya varsayılan profil resmi atandı: {MediaId}", defaultProfileImage.MediaId);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        // Profil resmi atama hatası kritik değil, devam et
-                        _logger.LogWarning(ex, "Varsayılan profil resmi atanamadı, kullanıcı kaydı tamamlandı");
-                    }
-                }
-                
-                return createdUser ?? throw new InvalidOperationException("Kullanıcı oluşturulamadı.");
+                return await _userService.CreateUserAsync(user);
             }
             catch (Exception ex)
             {
