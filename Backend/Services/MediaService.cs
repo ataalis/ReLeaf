@@ -199,49 +199,6 @@ namespace reLeaf.Services
             return true;
         }
 
-        /// <summary>
-        /// Varsayılan kullanıcı profil resmi oluşturur veya getirir
-        /// </summary>
-        /// <returns>Varsayılan profil resmi</returns>
-        public async Task<Media> GetOrCreateDefaultProfileImageAsync()
-        {
-            try 
-            {
-                _logger.LogInformation("Varsayılan profil resmi getiriliyor");
-                
-                // Önce varsayılan profil resminin var olup olmadığını kontrol et
-                var defaultImage = await _context.Media
-                    .FirstOrDefaultAsync(m => m.MediaType == "profile" && m.FilePath == "/images/default-profile.png");
-
-                if (defaultImage != null)
-                {
-                    _logger.LogInformation("Mevcut varsayılan profil resmi bulundu: {MediaId}", defaultImage.MediaId);
-                    return defaultImage;
-                }
-
-                _logger.LogInformation("Varsayılan profil resmi bulunamadı, yenisi oluşturuluyor");
-
-                // Varsayılan resim yoksa oluştur
-                var media = new Media
-                {
-                    FilePath = "/images/default-profile.png",
-                    MediaType = "profile",
-                    UploadedAt = DateTime.Now
-                };
-
-                _context.Media.Add(media);
-                await _context.SaveChangesAsync();
-                
-                _logger.LogInformation("Yeni varsayılan profil resmi oluşturuldu: {MediaId}", media.MediaId);
-                return media;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Varsayılan profil resmi oluşturulurken hata oluştu");
-                throw; // Hatayı yukarı fırlat
-            }
-        }
-
         public async Task<string> UploadBadgeImageAsync(IFormFile file)
         {
             return await UploadStorage.SaveImageAsync(file, "badges");

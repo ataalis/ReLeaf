@@ -48,13 +48,6 @@ namespace reLeaf.Services
         /// <param name="mediaId">Bağlantısı kaldırılacak medya ID'si</param>
         Task<bool> RemoveMediaFromEventAsync(int mediaId);
 
-        /// <summary>
-        /// Varsayılan kullanıcı profil resmi oluşturur veya getirir.
-        /// Eğer varsayılan profil resmi zaten varsa onu döndürür, yoksa yeni bir tane oluşturur.
-        /// </summary>
-        /// <returns>Varsayılan profil resmi medya nesnesi</returns>
-        Task<Media> GetOrCreateDefaultProfileImageAsync();
-
         Task<string> UploadBadgeImageAsync(IFormFile file);
     }
 } 
