@@ -14,7 +14,7 @@ import {
 import { useAuth } from "@/auth/AuthContext";
 import { SIGN_IN_REQUIRED } from "@/auth/messages";
 import { AppScreen, Card, Notice, PrimaryButton, formatWhen } from "@/components/ui";
-import { colors } from "@/theme";
+import { type } from "@/theme";
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -93,10 +93,10 @@ export default function EventDetailScreen() {
       {info ? <Notice text={info} /> : null}
       {event ? (
         <Card>
-          <Text style={{ color: colors.text }}>{formatWhen(event.eventDate)}</Text>
-          <Text style={{ color: colors.muted }}>{event.location}</Text>
-          <Text style={{ color: colors.text, lineHeight: 22 }}>{event.description}</Text>
-          <Text style={{ color: colors.muted }}>
+          <Text style={type.body}>{formatWhen(event.eventDate)}</Text>
+          <Text style={type.caption}>{event.location}</Text>
+          <Text style={type.body}>{event.description}</Text>
+          <Text style={type.caption}>
             {event.latitude.toFixed(5)}, {event.longitude.toFixed(5)}
           </Text>
         </Card>
@@ -111,15 +111,15 @@ export default function EventDetailScreen() {
           text={event.isCompleted ? "Bu etkinlik tamamlandı." : "Etkinliğin başlama saati geçti, katılım kapandı."}
         />
       ) : null}
-      <Text style={{ color: colors.green, fontWeight: "700" }}>Katılımcılar</Text>
+      <Text style={type.heading}>Katılımcılar</Text>
       {participants.map((person) => (
         <Card key={person.userId}>
-          <Text style={{ color: colors.text }}>
+          <Text style={type.body}>
             {person.name} {person.surname}
           </Text>
         </Card>
       ))}
-      {participants.length === 0 ? <Text style={{ color: colors.muted }}>Katılımcı yok.</Text> : null}
+      {participants.length === 0 ? <Text style={type.caption}>Katılımcı yok.</Text> : null}
     </AppScreen>
   );
 }

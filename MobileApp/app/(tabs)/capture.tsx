@@ -10,7 +10,7 @@ import { getCurrentLocation, LocationFix } from "@/capture/location";
 import { submitReport } from "@/capture/report";
 import { haptic, PressableScale, ShutterFlash, SuccessBurst } from "@/components/motion";
 import { AppScreen, Card, Icon, IconName, Notice, PrimaryButton } from "@/components/ui";
-import { colors, radius, space, type } from "@/theme";
+import { colors, font, radius, space, type } from "@/theme";
 
 type LocationState =
   | { status: "locating" }
@@ -243,7 +243,7 @@ export default function CaptureScreen() {
       {feedback ? (
         <View style={{ gap: space.sm }}>
           <Notice text={feedback.text} tone={feedback.tone} />
-          {feedback.settings ? <PrimaryButton title="Ayarları aç" variant="secondary" icon="settings-outline" onPress={() => Linking.openSettings()} /> : null}
+          {feedback.settings ? <PrimaryButton title="Ayarları aç" variant="secondary" icon="settings" onPress={() => Linking.openSettings()} /> : null}
         </View>
       ) : null}
 
@@ -265,16 +265,16 @@ export default function CaptureScreen() {
           {!signedIn ? (
             <Card style={{ gap: space.md }}>
               <View style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}>
-                <Icon name="lock-closed-outline" size={18} color={colors.muted} />
+                <Icon name="lock" size={18} color={colors.muted} />
                 <Text style={[type.body, { flex: 1 }]}>Raporu göndermek için giriş yapman gerekiyor. Fotoğrafın korunur.</Text>
               </View>
-              <PrimaryButton title="Giriş yap" icon="log-in-outline" onPress={goToLogin} />
+              <PrimaryButton title="Giriş yap" icon="log-in" onPress={goToLogin} />
             </Card>
           ) : (
             <View style={{ gap: space.sm }}>
               <PrimaryButton
                 title={pending ? "Gönderiliyor" : "Raporu gönder"}
-                icon="cloud-upload-outline"
+                icon="upload-cloud"
                 onPress={submit}
                 disabled={pending || draft.location.status !== "ok"}
               />
@@ -289,7 +289,7 @@ export default function CaptureScreen() {
 
           <PrimaryButton
             title="Yeniden çek"
-            icon="camera-reverse-outline"
+            icon="refresh-cw"
             variant="secondary"
             onPress={takePhoto}
             disabled={pending || cameraBusy}
@@ -305,7 +305,7 @@ function SentCelebration() {
   return (
     <View style={{ alignItems: "center", gap: space.sm, paddingVertical: space.md }}>
       <SuccessBurst size={72}>
-        <Icon name="checkmark" size={40} color={colors.white} />
+        <Icon name="check" size={40} color={colors.white} />
       </SuccessBurst>
       <Text style={type.title}>Teşekkürler!</Text>
     </View>
@@ -377,17 +377,17 @@ function PhotoPreview({ uri, onDelete, disabled }: { uri: string; onDelete: () =
           opacity: disabled ? 0.5 : 1,
         })}
       >
-        <Icon name="trash-outline" size={22} color={colors.danger} />
+        <Icon name="trash-2" size={22} color={colors.danger} />
       </Pressable>
     </View>
   );
 }
 
 const locationView: Record<LocationState["status"], { icon: IconName; color: string; title: string }> = {
-  locating: { icon: "locate-outline", color: colors.muted, title: "Konum alınıyor" },
-  ok: { icon: "checkmark-circle", color: colors.green, title: "Konum alındı" },
-  denied: { icon: "ban-outline", color: colors.danger, title: "Konum izni verilmedi" },
-  unavailable: { icon: "alert-circle-outline", color: colors.noticeText, title: "Konum alınamadı" },
+  locating: { icon: "crosshair", color: colors.muted, title: "Konum alınıyor" },
+  ok: { icon: "check-circle", color: colors.green, title: "Konum alındı" },
+  denied: { icon: "slash", color: colors.danger, title: "Konum izni verilmedi" },
+  unavailable: { icon: "alert-circle", color: colors.warning, title: "Konum alınamadı" },
 };
 
 function LocationStatus({
@@ -410,7 +410,7 @@ function LocationStatus({
         <Icon name={view.icon} size={22} color={view.color} />
       )}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[type.body, { fontWeight: "600" }]}>{view.title}</Text>
+        <Text style={[type.body, { fontFamily: font.semibold }]}>{view.title}</Text>
         {location.status === "ok" ? (
           <Text style={type.caption}>
             {location.fix.latitude.toFixed(5)}, {location.fix.longitude.toFixed(5)}
@@ -431,7 +431,7 @@ function LocationStatus({
           hitSlop={8}
           accessibilityRole="button"
         >
-          <Text style={{ color: colors.green, fontWeight: "600" }}>{permanentlyDenied ? "Ayarlar" : "Tekrar dene"}</Text>
+          <Text style={{ color: colors.greenSoft, fontFamily: font.semibold }}>{permanentlyDenied ? "Ayarlar" : "Tekrar dene"}</Text>
         </Pressable>
       ) : null}
     </Card>
@@ -456,7 +456,7 @@ function EventPicker({
       <Text style={type.heading}>Etkinlik (isteğe bağlı)</Text>
       {error ? <Notice text={error} tone="error" /> : null}
       {events.length === 0 ? (
-        <PrimaryButton title="Yaklaşan etkinlikleri listele" icon="calendar-outline" variant="secondary" onPress={onLoad} />
+        <PrimaryButton title="Yaklaşan etkinlikleri listele" icon="calendar" variant="secondary" onPress={onLoad} />
       ) : null}
       {events.map((item) => {
         const selected = selectedId === item.eventId;
@@ -475,9 +475,9 @@ function EventPicker({
               backgroundColor: selected ? colors.greenTint : colors.card,
             }}
           >
-            <Icon name={selected ? "radio-button-on" : "radio-button-off"} size={18} color={selected ? colors.green : colors.subtle} />
+            <Icon name={selected ? "check-circle" : "circle"} size={18} color={selected ? colors.green : colors.subtle} />
             <View style={{ flex: 1 }}>
-              <Text style={[type.body, { fontWeight: "600" }]}>{item.title}</Text>
+              <Text style={[type.body, { fontFamily: font.semibold }]}>{item.title}</Text>
               <Text style={type.caption}>{selected ? "Bu gözleme bağlanacak" : "Seçmek için dokun"}</Text>
             </View>
           </Pressable>

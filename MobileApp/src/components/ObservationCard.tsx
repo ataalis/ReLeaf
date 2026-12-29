@@ -17,7 +17,7 @@ export function ObservationCard({ observation }: { observation: Observation }) {
           justifyContent: "center",
         }}
       >
-        <Icon name="alert-circle-outline" size={22} color={colors.observation} />
+        <Icon name="alert-circle" size={22} color={colors.observation} />
       </View>
       <View style={{ flex: 1, gap: space.xs }}>
         <Text style={type.heading}>Gözlem #{observation.observationId}</Text>

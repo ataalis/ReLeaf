@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import Feather from "@expo/vector-icons/Feather";
 import { ComponentProps, ReactNode } from "react";
 import { useCallback, useState } from "react";
 import {
@@ -14,13 +14,13 @@ import {
   ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, radius, shadow, space, type } from "@/theme";
+import { colors, font, radius, space, type } from "@/theme";
 import { FadeInUp, haptic, PressableScale, Windmill } from "./motion";
 
-export type IconName = ComponentProps<typeof Ionicons>["name"];
+export type IconName = ComponentProps<typeof Feather>["name"];
 
 export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: string }) {
-  return <Ionicons name={name} size={size} color={color} />;
+  return <Feather name={name} size={size} color={color} />;
 }
 
 export function AppScreen({
@@ -104,7 +104,6 @@ export function Card({
       borderWidth: 1,
       borderColor: colors.line,
     },
-    shadow.card,
     style,
   ];
   if (!onPress) {
@@ -120,9 +119,9 @@ export function Card({
 type NoticeTone = "info" | "error" | "success";
 
 const noticeTones: Record<NoticeTone, { bg: string; fg: string; icon: IconName }> = {
-  info: { bg: colors.notice, fg: colors.noticeText, icon: "information-circle-outline" },
-  error: { bg: colors.dangerTint, fg: colors.danger, icon: "alert-circle-outline" },
-  success: { bg: colors.successTint, fg: colors.green, icon: "checkmark-circle-outline" },
+  info: { bg: colors.notice, fg: colors.text, icon: "info" },
+  error: { bg: colors.dangerTint, fg: colors.danger, icon: "alert-circle" },
+  success: { bg: colors.greenTint, fg: colors.greenSoft, icon: "check-circle" },
 };
 
 export function Notice({ text, tone = "info" }: { text: string; tone?: NoticeTone }) {
@@ -139,7 +138,7 @@ export function Notice({ text, tone = "info" }: { text: string; tone?: NoticeTon
       }}
     >
       <Icon name={palette.icon} size={18} color={palette.fg} />
-      <Text style={{ flex: 1, color: palette.fg, fontSize: 14, lineHeight: 20 }}>{text}</Text>
+      <Text style={{ flex: 1, color: palette.fg, fontFamily: font.regular, fontSize: 14, lineHeight: 20 }}>{text}</Text>
     </View>
   );
 }
@@ -165,9 +164,11 @@ export function PrimaryButton({
       disabled={disabled}
       accessibilityRole="button"
       style={({ pressed }) => ({
-        backgroundColor: disabled ? colors.surface : primary ? (pressed ? colors.greenDark : colors.green) : colors.greenTint,
+        backgroundColor: disabled ? colors.surface : primary ? (pressed ? colors.greenDark : colors.green) : colors.card,
+        borderWidth: 1,
+        borderColor: primary || disabled ? "transparent" : colors.lineStrong,
         borderRadius: radius.md,
-        paddingVertical: 14,
+        paddingVertical: 13,
         paddingHorizontal: space.lg,
         flexDirection: "row",
         alignItems: "center",
@@ -177,7 +178,7 @@ export function PrimaryButton({
       })}
     >
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
-      <Text style={{ color: fg, fontWeight: "600", fontSize: 15 }}>{title}</Text>
+      <Text style={{ color: fg, fontFamily: font.semibold, fontSize: 15 }}>{title}</Text>
     </PressableScale>
   );
 }
@@ -193,6 +194,7 @@ export function Field(props: TextInputProps) {
         borderRadius: radius.md,
         paddingHorizontal: space.md,
         paddingVertical: space.md,
+        fontFamily: font.regular,
         fontSize: 15,
         color: colors.text,
         backgroundColor: colors.card,
@@ -215,7 +217,7 @@ export function SectionHeader({
       <Text style={type.heading}>{title}</Text>
       {actionLabel && onAction ? (
         <Pressable onPress={onAction} hitSlop={8}>
-          <Text style={{ color: colors.green, fontWeight: "600", fontSize: 14 }}>{actionLabel}</Text>
+          <Text style={{ color: colors.greenSoft, fontFamily: font.semibold, fontSize: 14 }}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -248,7 +250,7 @@ export function StatTile({ label, value, icon }: { label: string; value: number 
       >
         <Icon name={icon} size={18} color={colors.green} />
       </View>
-      <Text style={{ fontSize: 22, fontWeight: "700", color: colors.text }}>{value ?? "—"}</Text>
+      <Text style={{ fontSize: 22, fontFamily: font.bold, color: colors.text }}>{value ?? "—"}</Text>
       <Text style={type.caption} numberOfLines={1}>
         {label}
       </Text>
@@ -329,7 +331,7 @@ export function Chip({ title, active, onPress }: { title: string; active: boolea
         borderColor: active ? colors.green : colors.line,
       }}
     >
-      <Text style={{ color: active ? colors.white : colors.text, fontWeight: "600", fontSize: 14 }}>{title}</Text>
+      <Text style={{ color: active ? colors.white : colors.text, fontFamily: font.semibold, fontSize: 14 }}>{title}</Text>
     </PressableScale>
   );
 }
@@ -345,7 +347,7 @@ export function Badge({ text, tone = "neutral" }: { text: string; tone?: "neutra
         backgroundColor: tone === "green" ? colors.greenTint : colors.surface,
       }}
     >
-      <Text style={{ fontSize: 12, fontWeight: "600", color: tone === "green" ? colors.green : colors.muted }}>
+      <Text style={{ fontSize: 12, fontFamily: font.semibold, color: tone === "green" ? colors.greenSoft : colors.muted }}>
         {text}
       </Text>
     </View>

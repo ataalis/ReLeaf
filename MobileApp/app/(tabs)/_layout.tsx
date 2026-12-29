@@ -4,16 +4,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { confirmLeaveCapture } from "@/capture/leaveGuard";
 import { BounceOnFocus, haptic } from "@/components/motion";
 import { Icon, IconName } from "@/components/ui";
-import { colors, radius } from "@/theme";
+import { colors, font, radius } from "@/theme";
 
 function tint(color: unknown): string {
   return typeof color === "string" ? color : colors.muted;
 }
 
-function tabIcon(active: IconName, inactive: IconName) {
+function tabIcon(name: IconName) {
   return ({ color, focused }: { color: unknown; focused: boolean }) => (
     <BounceOnFocus focused={focused}>
-      <Icon name={focused ? active : inactive} size={24} color={tint(color)} />
+      <Icon name={name} size={24} color={tint(color)} />
     </BounceOnFocus>
   );
 }
@@ -61,8 +61,8 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.green,
-        tabBarInactiveTintColor: colors.subtle,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarInactiveTintColor: colors.muted,
+        tabBarLabelStyle: { fontSize: 11, fontFamily: font.semibold },
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.line,
@@ -74,11 +74,11 @@ export default function TabLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: "Ana Sayfa", tabBarIcon: tabIcon("home", "home-outline") }}
+        options={{ title: "Ana Sayfa", tabBarIcon: tabIcon("home") }}
       />
       <Tabs.Screen
         name="map"
-        options={{ title: "Harita", tabBarIcon: tabIcon("map", "map-outline") }}
+        options={{ title: "Harita", tabBarIcon: tabIcon("map") }}
       />
       <Tabs.Screen
         name="capture"
@@ -92,11 +92,11 @@ export default function TabLayout() {
       />
       <Tabs.Screen
         name="events"
-        options={{ title: "Etkinlikler", tabBarIcon: tabIcon("calendar", "calendar-outline") }}
+        options={{ title: "Etkinlikler", tabBarIcon: tabIcon("calendar") }}
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: "Profil", tabBarIcon: tabIcon("person", "person-outline") }}
+        options={{ title: "Profil", tabBarIcon: tabIcon("user") }}
       />
     </Tabs>
   );

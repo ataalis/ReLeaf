@@ -110,7 +110,7 @@ export default function MapScreen() {
         </>
       ) : null}
       {!loading && events.length === 0 && observations.length === 0 && !error ? (
-        <EmptyState icon="map-outline" title="Gösterilecek konum yok" text="Etkinlik ve gözlemler eklendikçe burada görünür." />
+        <EmptyState icon="map" title="Gösterilecek konum yok" text="Etkinlik ve gözlemler eklendikçe burada görünür." />
       ) : null}
     </AppScreen>
   );
