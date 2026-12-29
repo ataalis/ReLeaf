@@ -1,3 +1,4 @@
+import { File } from "expo-file-system";
 import { apiFormRequest, apiRequest } from "@/api/client";
 
 export type UserProfile = {
@@ -32,11 +33,7 @@ export async function getUserPoints(userId: number): Promise<number> {
 // Fotoğrafı yükleyip doğrudan profil fotoğrafı yapar; dönen filePath yeni fotoğrafın yoludur.
 export function uploadProfileImage(userId: number, uri: string): Promise<{ mediaId: number; filePath: string }> {
   const form = new FormData();
-  form.append("file", {
-    uri,
-    name: "profile.jpg",
-    type: "image/jpeg",
-  } as unknown as Blob);
+  form.append("file", new File(uri));
   return apiFormRequest<{ mediaId: number; filePath: string }>(
     `/api/User/${userId}/upload?setAsProfileImage=true`,
     form,

@@ -1,3 +1,4 @@
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 
 export type CapturedPhoto = { uri: string; capturedAt: string };
@@ -16,6 +17,21 @@ function toPhoto(result: ImagePicker.ImagePickerResult): CapturedPhoto | null {
   return { uri: result.assets[0].uri, capturedAt: new Date().toISOString() };
 }
 
+// Sunucu en fazla 5 MB kabul eder; tam boyutlu kamera fotoğrafı bunu aşar. Uzun kenar 1600 px'e
+// indirilir (~300-600 KB): analiz için yeterli, yavaş ağda da hızlı gider.
+const MAX_EDGE = 1600;
+
+async function shrink(photo: CapturedPhoto | null, asset?: ImagePicker.ImagePickerAsset): Promise<CapturedPhoto | null> {
+  if (!photo || !asset) return photo;
+  const context = ImageManipulator.manipulate(photo.uri);
+  if (Math.max(asset.width, asset.height) > MAX_EDGE) {
+    context.resize(asset.width >= asset.height ? { width: MAX_EDGE } : { height: MAX_EDGE });
+  }
+  const image = await context.renderAsync();
+  const saved = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG });
+  return { ...photo, uri: saved.uri };
+}
+
 // Kamera izni konum izninden bağımsızdır.
 export async function capturePhoto(): Promise<CameraResult> {
   try {
@@ -27,7 +43,7 @@ export async function capturePhoto(): Promise<CameraResult> {
       mediaTypes: ["images"],
       quality: 0.7,
     });
-    const photo = toPhoto(result);
+    const photo = await shrink(toPhoto(result), result.assets?.[0]);
     return photo ? { kind: "ok", photo } : { kind: "cancelled" };
   } catch {
     return { kind: "error" };
@@ -44,7 +60,7 @@ export async function recoverPendingPhoto(): Promise<CapturedPhoto | null> {
     if (!pending || !("canceled" in pending)) {
       return null;
     }
-    return toPhoto(pending);
+    return await shrink(toPhoto(pending), pending.assets?.[0]);
   } catch {
     return null;
   }
