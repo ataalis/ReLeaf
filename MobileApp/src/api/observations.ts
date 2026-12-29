@@ -1,3 +1,4 @@
+import { File } from "expo-file-system";
 import { apiFormRequest, apiRequest } from "@/api/client";
 import { getApiUrl } from "@/config/env";
 
@@ -46,11 +47,8 @@ export function createObservation(input: {
   eventId: number | null;
 }): Promise<Observation> {
   const form = new FormData();
-  form.append("file", {
-    uri: input.uri,
-    name: "observation.jpg",
-    type: "image/jpeg",
-  } as unknown as Blob);
+  // SDK 58'in fetch'i { uri, name, type } nesnesini göndermiyor; Expo'nun File sınıfı gerekiyor.
+  form.append("file", new File(input.uri));
   form.append("latitude", String(input.latitude));
   form.append("longitude", String(input.longitude));
   form.append("capturedAt", input.capturedAt);

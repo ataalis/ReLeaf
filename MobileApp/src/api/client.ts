@@ -112,8 +112,15 @@ export async function apiFormRequest<T>(path: string, form: FormData, auth = tru
       },
       body: form,
     });
-  } catch {
-    throw new ApiError(0, "Sunucuya bağlanılamadı. Ağ bağlantısını ve API adresini kontrol edin.");
+  } catch (caught) {
+    // Geliştirmede asıl hatayı Expo terminaline yaz; zaman aşımını ayrı söyle.
+    if (__DEV__) console.warn(`[api] ${path} gönderilemedi:`, caught);
+    throw new ApiError(
+      0,
+      controller.signal.aborted
+        ? "Sunucu 20 saniyede yanıt vermedi. Bağlantın yavaş olabilir, tekrar dene."
+        : "Sunucuya bağlanılamadı. Ağ bağlantısını ve API adresini kontrol edin.",
+    );
   } finally {
     clearTimeout(timeout);
   }
