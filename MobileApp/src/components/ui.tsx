@@ -28,6 +28,7 @@ export function AppScreen({
   subtitle,
   headerRight,
   onRefresh,
+  fill,
   children,
 }: {
   title: string;
@@ -35,6 +36,8 @@ export function AppScreen({
   headerRight?: ReactNode;
   /** Verilirse ekran aşağı çekilerek yenilenir; yenilenirken dönen bir rüzgar gülü görünür. */
   onRefresh?: () => Promise<unknown> | void;
+  /** İçerik en az ekran boyunu doldurur; flex: 1 verilen çocuk kalan alanı kaplar. */
+  fill?: boolean;
   children: ReactNode;
 }) {
   const [refreshing, setRefreshing] = useState(false);
@@ -52,7 +55,12 @@ export function AppScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
       <ScrollView
-        contentContainerStyle={{ padding: space.screen, gap: space.lg, paddingBottom: space.xxl }}
+        contentContainerStyle={{
+          padding: space.screen,
+          gap: space.lg,
+          paddingBottom: fill ? space.screen : space.xxl,
+          flexGrow: fill ? 1 : undefined,
+        }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           onRefresh ? (

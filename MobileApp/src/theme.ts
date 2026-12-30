@@ -45,6 +45,10 @@ export const radius = {
   pill: 999,
 };
 
+export const shadow = {
+  raised: "0 4px 12px rgba(16, 41, 30, 0.10)", // harita üstünde yüzen kontroller
+};
+
 // Ağırlık fontWeight ile değil dosya adıyla verilir; yoksa Android kalınlığı kendisi uydurur.
 export const font = {
   regular: "Inter_400Regular",

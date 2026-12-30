@@ -1,4 +1,4 @@
-import { Href, useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import { getUpcomingEvents, ReleafEvent } from "@/api/events";
@@ -6,11 +6,9 @@ import { ApiError } from "@/api/client";
 import { getObservations, Observation } from "@/api/observations";
 import { SIGN_IN_REQUIRED } from "@/auth/messages";
 import { useAuth } from "@/auth/AuthContext";
-import { EventCard } from "@/components/EventCard";
-import { ObservationCard } from "@/components/ObservationCard";
-import { FadeInUp } from "@/components/motion";
-import { AppScreen, EmptyState, LoadingState, Notice, SectionHeader } from "@/components/ui";
-import { colors, radius, space, type } from "@/theme";
+import { PressableScale } from "@/components/motion";
+import { AppScreen, Icon, LoadingState, Notice } from "@/components/ui";
+import { colors, font, radius, shadow, space, type } from "@/theme";
 
 type Pin = { key: string; label: string; latitude: number; longitude: number; eventId?: number };
 
@@ -77,47 +75,26 @@ export default function MapScreen() {
   ];
 
   return (
-    <AppScreen title="Harita" subtitle="Etkinlikler ve atık gözlemleri" onRefresh={load}>
+    <AppScreen title="Harita" subtitle="Etkinlikler ve atık gözlemleri" onRefresh={load} fill>
       {error ? <Notice text={error} tone="error" /> : null}
       {observationNote ? <Notice text={observationNote} /> : null}
-      <Legend />
-      {loading ? (
-        <View style={canvasStyle}>
-          <LoadingState text="Konumlar yükleniyor" />
+      <View style={canvasStyle}>
+        {loading ? <LoadingState text="Konumlar yükleniyor" /> : <LocationPins pins={pins} />}
+        <View style={{ position: "absolute", top: space.md, right: space.md }}>
+          <EventsButton count={events.length} onPress={() => router.push("/events")} />
         </View>
-      ) : (
-        <LocationCanvas pins={pins} />
-      )}
-
-      {!loading && events.length > 0 ? (
-        <>
-          <SectionHeader title={`Etkinlikler (${events.length})`} />
-          {events.map((item, index) => (
-            <FadeInUp key={item.eventId} index={index}>
-              <EventCard event={item} onPress={() => router.push(`/events/${item.eventId}` as Href)} />
-            </FadeInUp>
-          ))}
-        </>
-      ) : null}
-      {!loading && observations.length > 0 ? (
-        <>
-          <SectionHeader title={`Gözlemler (${observations.length})`} />
-          {observations.map((item, index) => (
-            <FadeInUp key={item.observationId} index={index}>
-              <ObservationCard observation={item} />
-            </FadeInUp>
-          ))}
-        </>
-      ) : null}
-      {!loading && events.length === 0 && observations.length === 0 && !error ? (
-        <EmptyState icon="map" title="Gösterilecek konum yok" text="Etkinlik ve gözlemler eklendikçe burada görünür." />
-      ) : null}
+        <Legend />
+        <Text style={[type.caption, { position: "absolute", bottom: space.xl, right: space.md, fontSize: 11 }]}>
+          Konum önizlemesi
+        </Text>
+      </View>
     </AppScreen>
   );
 }
 
 const canvasStyle = {
-  height: 260,
+  flex: 1,
+  minHeight: 320,
   borderRadius: radius.lg,
   backgroundColor: colors.greenTint,
   borderWidth: 1,
@@ -126,9 +103,62 @@ const canvasStyle = {
   justifyContent: "center" as const,
 };
 
+// Etkinlikler burada listelenmez; buton Etkinlikler sekmesini açar. Sayı bilinmiyorsa gösterilmez.
+function EventsButton({ count, onPress }: { count: number; onPress: () => void }) {
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={count > 0 ? `Etkinlikler, ${count} yaklaşan etkinlik` : "Etkinlikler"}
+      style={({ pressed }) => ({
+        height: 44,
+        paddingHorizontal: 14,
+        borderRadius: radius.pill,
+        backgroundColor: pressed ? colors.surface : colors.card,
+        boxShadow: shadow.raised,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+      })}
+    >
+      <Icon name="calendar" size={18} color={colors.green} />
+      <Text style={{ color: colors.green, fontFamily: font.semibold, fontSize: 14 }}>Etkinlikler</Text>
+      {count > 0 ? (
+        <View
+          style={{
+            minWidth: 22,
+            paddingVertical: 2,
+            paddingHorizontal: 6,
+            borderRadius: radius.pill,
+            backgroundColor: colors.green,
+            alignItems: "center",
+          }}
+        >
+          <Text style={{ color: colors.white, fontFamily: font.semibold, fontSize: 12 }}>
+            {count > 999 ? "999+" : count}
+          </Text>
+        </View>
+      ) : null}
+    </PressableScale>
+  );
+}
+
 function Legend() {
   return (
-    <View style={{ flexDirection: "row", gap: space.lg }}>
+    <View
+      style={{
+        position: "absolute",
+        left: space.md,
+        bottom: space.md,
+        flexDirection: "row",
+        gap: space.md,
+        paddingVertical: space.sm,
+        paddingHorizontal: space.md,
+        borderRadius: radius.md,
+        backgroundColor: colors.card,
+        boxShadow: shadow.raised,
+      }}
+    >
       <LegendItem color={colors.green} label="Etkinlik" />
       <LegendItem color={colors.observation} label="Gözlem" />
     </View>
@@ -145,12 +175,12 @@ function LegendItem({ color, label }: { color: string; label: string }) {
 }
 
 // Gerçek harita bileşeni henüz yok: noktalar koordinatlarına göre göreli konumlandırılır.
-function LocationCanvas({ pins }: { pins: Pin[] }) {
+function LocationPins({ pins }: { pins: Pin[] }) {
   if (pins.length === 0) {
     return (
-      <View style={[canvasStyle, { alignItems: "center" }]}>
-        <Text style={type.caption}>Konumlar burada görünür.</Text>
-      </View>
+      <Text style={[type.caption, { textAlign: "center", paddingHorizontal: space.xl }]}>
+        Etkinlik ve gözlemler eklendikçe burada görünür.
+      </Text>
     );
   }
 
@@ -164,10 +194,11 @@ function LocationCanvas({ pins }: { pins: Pin[] }) {
   const lngSpan = maxLng - minLng || 1;
 
   return (
-    <View style={canvasStyle}>
+    // Kenar boşlukları noktaların butonun ve lejantın altında kalmasını önler.
+    <View style={{ position: "absolute", top: 72, bottom: 72, left: space.lg, right: space.xl + space.sm }}>
       {pins.map((pin) => {
-        const left = ((pin.longitude - minLng) / lngSpan) * 82 + 6;
-        const top = (1 - (pin.latitude - minLat) / latSpan) * 78 + 8;
+        const left = ((pin.longitude - minLng) / lngSpan) * 100;
+        const top = (1 - (pin.latitude - minLat) / latSpan) * 100;
         return (
           <View key={pin.key} style={{ position: "absolute", left: `${left}%`, top: `${top}%` }}>
             <View
@@ -183,9 +214,6 @@ function LocationCanvas({ pins }: { pins: Pin[] }) {
           </View>
         );
       })}
-      <Text style={[type.caption, { position: "absolute", bottom: space.sm, right: space.md, fontSize: 11 }]}>
-        Konum önizlemesi
-      </Text>
     </View>
   );
 }
