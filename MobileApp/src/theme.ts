@@ -24,7 +24,6 @@ export const colors = {
 
   observation: "#C27C0E", // warning-accent
   clusterHalo: "rgba(27, 67, 50, 0.25)", // map-cluster-halo
-  densityEdge: "rgba(28, 40, 34, 0.55)", // ink, saydam: açık sarı nokta haritada kaybolmasın
   white: "#FFFFFF",
 };
 
@@ -52,8 +51,16 @@ export const shadow = {
   overlay: "0 12px 32px rgba(16, 41, 30, 0.18)", // harita detay kartı
 };
 
-// pollution-1..5: gözlem yoğunluğu, azdan çoğa
-export const densityScale = ["#F6E7A1", "#F2C14E", "#E8893A", "#C8513A", "#8E2C3B"];
+// Isı katmanı: gözlem yoğunluğu azdan (0) çoğa (1)
+export const heatColors = [
+  { at: 0, color: "#3B3BE8" },
+  { at: 0.18, color: "#2F6BFF" },
+  { at: 0.36, color: "#19D3E6" },
+  { at: 0.56, color: "#2FE36B" },
+  { at: 0.74, color: "#F7EC2E" },
+  { at: 0.88, color: "#FF9A1F" },
+  { at: 1, color: "#E8201A" },
+];
 
 // Ağırlık fontWeight ile değil dosya adıyla verilir; yoksa Android kalınlığı kendisi uydurur.
 export const font = {

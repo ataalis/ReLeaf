@@ -5,9 +5,10 @@
 const RADIUS_M = 564;
 const METERS_PER_DEGREE = 111320;
 
-/** 0-4 arası kademelerin alt sınırları (DESIGN.md, 1 km² başına gözlem). */
-const LEVEL_MIN = [1, 3, 6, 11, 21];
-const MAX_COUNT = LEVEL_MIN[LEVEL_MIN.length - 1];
+/** Bu sayıda ve üstünde renk en sıcak ucundadır (DESIGN.md: 1 km²'de 20'den fazla gözlem "kritik"). */
+const MAX_COUNT = 21;
+/** Tek gözlemin ısısı: haritada mavi/camgöbeği görünür. */
+const MIN_HEAT = 0.36;
 
 type LatLng = { latitude: number; longitude: number };
 
@@ -20,8 +21,8 @@ function isNear(a: LatLng, b: LatLng): boolean {
   return dx * dx + dy * dy <= RADIUS_M * RADIUS_M;
 }
 
-/** Her nokta için aynı sırayla 0 (az) - 4 (çok) arası yoğunluk kademesi döner. */
-export function densityLevels(points: LatLng[]): number[] {
+/** Her nokta için aynı sırayla ısı döner: tek gözlem MIN_HEAT, 21 ve üzeri 1. */
+export function densityHeat(points: LatLng[]): number[] {
   // Boylam derecesi kutuplara doğru kısalır; hücre, en uçtaki enlemde bile yarıçaptan dar olmamalı.
   const maxLat = points.reduce((max, point) => Math.max(max, Math.abs(point.latitude)), 0);
   const latCell = RADIUS_M / METERS_PER_DEGREE;
@@ -43,7 +44,7 @@ export function densityLevels(points: LatLng[]): number[] {
     for (let row = rowOf(point) - 1; row <= rowOf(point) + 1; row++) {
       for (let column = columnOf(point) - 1; column <= columnOf(point) + 1; column++) {
         for (const other of grid.get(cellKey(row, column)) ?? []) {
-          // En üst kademeye ulaşınca durulur; aynı yerdeki binlerce kayıt yavaşlatmaz.
+          // En sıcak renge ulaşınca durulur; aynı yerdeki binlerce kayıt yavaşlatmaz.
           if (isNear(point, other) && ++count === MAX_COUNT) return count;
         }
       }
@@ -51,8 +52,7 @@ export function densityLevels(points: LatLng[]): number[] {
     return count;
   };
 
-  return points.map((point) => {
-    const count = countNear(point);
-    return LEVEL_MIN.filter((min) => count >= min).length - 1;
-  });
+  return points.map(
+    (point) => MIN_HEAT + (1 - MIN_HEAT) * (Math.log(countNear(point)) / Math.log(MAX_COUNT)),
+  );
 }
