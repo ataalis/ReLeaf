@@ -10,8 +10,9 @@ import { AppScreen, Notice } from "@/components/ui";
 
 export default function MapScreen() {
   const { status } = useAuth();
-  const [events, setEvents] = useState<ReleafEvent[]>([]);
-  const [observations, setObservations] = useState<Observation[]>([]);
+  // null: bilinmiyor (yüklenmedi, alınamadı ya da giriş yok)
+  const [events, setEvents] = useState<ReleafEvent[] | null>(null);
+  const [observations, setObservations] = useState<Observation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [observationNote, setObservationNote] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -22,12 +23,12 @@ export default function MapScreen() {
     try {
       setEvents(await getUpcomingEvents());
     } catch (caught) {
-      setEvents([]);
+      setEvents(null);
       setError(caught instanceof ApiError ? caught.message : "Etkinlikler alınamadı.");
     }
 
     if (status !== "signedIn") {
-      setObservations([]);
+      setObservations(null);
       setObservationNote(SIGN_IN_REQUIRED);
       setLoading(false);
       return;
@@ -37,7 +38,7 @@ export default function MapScreen() {
       setObservations(await getObservations());
       setObservationNote(null);
     } catch (caught) {
-      setObservations([]);
+      setObservations(null);
       setObservationNote(caught instanceof ApiError ? caught.message : "Gözlemler alınamadı.");
     } finally {
       setLoading(false);

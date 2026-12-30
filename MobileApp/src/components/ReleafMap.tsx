@@ -1,23 +1,23 @@
 import { Href, useRouter } from "expo-router";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Text, useWindowDimensions, View } from "react-native";
-import MapView, { Marker, Region } from "react-native-maps";
+import MapView, { Circle, Marker, Region } from "react-native-maps";
 import Supercluster from "supercluster";
 import { ReleafEvent } from "@/api/events";
-import { Observation, OBSERVATION_STATUS_LABEL } from "@/api/observations";
+import { Observation } from "@/api/observations";
 import { getCurrentLocation } from "@/capture/location";
 import { FadeInUp, PressableScale } from "@/components/motion";
 import { formatWhen, Icon, IconName, Notice, PrimaryButton } from "@/components/ui";
-import { colors, font, radius, shadow, space, type } from "@/theme";
+import { densityLevels } from "@/map/density";
+import { colors, densityScale, font, radius, shadow, space, type } from "@/theme";
 
 type LatLng = { latitude: number; longitude: number };
-type MapItem = LatLng & { key: string } & (
-    | { kind: "event"; event: ReleafEvent }
-    | { kind: "observation"; observation: Observation }
-  );
+type Layer = "events" | "observations";
 
 const TURKEY: Region = { latitude: 39, longitude: 35.2, latitudeDelta: 11, longitudeDelta: 20 };
 const TILE_SIZE = 256;
+// Yakınlık 0 iken ekvatorda bir pikselin metre karşılığı
+const METERS_PER_PIXEL = 156543;
 const MAX_ZOOM = 20;
 // Bu yakınlıkta da ayrılmayan noktalar neredeyse aynı yerdedir; yakınlaşmak yerine kartta gezilir.
 const MAX_EXPAND_ZOOM = 18;
@@ -57,8 +57,9 @@ export function ReleafMap({
   loading,
   onRefresh,
 }: {
-  events: ReleafEvent[];
-  observations: Observation[];
+  /** null: sayı bilinmiyor */
+  events: ReleafEvent[] | null;
+  observations: Observation[] | null;
   loading: boolean;
   onRefresh: () => void;
 }) {
@@ -68,78 +69,114 @@ export function ReleafMap({
   const fitted = useRef(false);
   const [ready, setReady] = useState(false);
   const [region, setRegion] = useState(TURKEY);
-  const [selection, setSelection] = useState<{ keys: string[]; index: number } | null>(null);
+  const [shown, setShown] = useState<Record<Layer, boolean>>({ events: true, observations: true });
+  const [lastLayerNote, setLastLayerNote] = useState(false);
+  const [selection, setSelection] = useState<{ ids: number[]; index: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [showsUser, setShowsUser] = useState(false);
   const [locationNote, setLocationNote] = useState<string | null>(null);
 
-  const items = useMemo<MapItem[]>(
-    () =>
-      [
-        ...events.map((event) => ({
-          kind: "event" as const,
-          key: `event-${event.eventId}`,
-          latitude: event.latitude,
-          longitude: event.longitude,
-          event,
-        })),
-        ...observations.map((observation) => ({
-          kind: "observation" as const,
-          key: `obs-${observation.observationId}`,
-          latitude: observation.latitude,
-          longitude: observation.longitude,
-          observation,
-        })),
-      ].filter(hasValidLocation),
-    [events, observations],
-  );
+  const eventItems = useMemo(() => (events ?? []).filter(hasValidLocation), [events]);
+  const observationItems = useMemo(() => (observations ?? []).filter(hasValidLocation), [observations]);
 
-  const clusterIndex = useMemo(
+  const eventIndex = useMemo(
     () =>
-      new Supercluster<{ item: MapItem }>({ radius: 64, extent: TILE_SIZE, maxZoom: MAX_ZOOM }).load(
-        items.map((item) => ({
+      new Supercluster<{ event: ReleafEvent }>({ radius: 64, extent: TILE_SIZE, maxZoom: MAX_ZOOM }).load(
+        eventItems.map((event) => ({
           type: "Feature",
-          properties: { item },
-          geometry: { type: "Point", coordinates: [item.longitude, item.latitude] },
+          properties: { event },
+          geometry: { type: "Point", coordinates: [event.longitude, event.latitude] },
         })),
       ),
-    [items],
+    [eventItems],
   );
 
-  const visible = useMemo(() => {
-    const { latitude, longitude, latitudeDelta, longitudeDelta } = region;
-    const zoom = Math.round(Math.log2((360 * mapWidth) / TILE_SIZE / longitudeDelta));
-    // Ekranın biraz dışı da alınır ki kaydırırken kenarlar boş kalmasın.
-    return clusterIndex.getClusters(
-      [
-        longitude - longitudeDelta * 0.75,
-        Math.max(latitude - latitudeDelta * 0.75, -90),
-        longitude + longitudeDelta * 0.75,
-        Math.min(latitude + latitudeDelta * 0.75, 90),
-      ],
-      Math.min(Math.max(zoom, 0), MAX_ZOOM),
+  // Birleşen noktanın kademesi, içindeki en yüksek kademedir; kayıt sayısı rengi değil boyutu etkiler.
+  const observationIndex = useMemo(() => {
+    const levels = densityLevels(observationItems);
+    return new Supercluster<{ id: number; level: number }, { level: number }>({
+      radius: 24,
+      extent: TILE_SIZE,
+      maxZoom: MAX_ZOOM,
+      map: ({ level }) => ({ level }),
+      reduce: (merged, { level }) => {
+        merged.level = Math.max(merged.level, level);
+      },
+    }).load(
+      observationItems.map((item, index) => ({
+        type: "Feature",
+        properties: { id: item.observationId, level: levels[index] },
+        geometry: { type: "Point", coordinates: [item.longitude, item.latitude] },
+      })),
     );
-  }, [clusterIndex, region, mapWidth]);
+  }, [observationItems]);
+
+  const { bbox, zoom, exactZoom } = useMemo(() => {
+    const { latitude, longitude, latitudeDelta, longitudeDelta } = region;
+    const exact = Math.log2((360 * mapWidth) / TILE_SIZE / longitudeDelta);
+    // Ekranın biraz dışı da alınır ki kaydırırken kenarlar boş kalmasın.
+    const bounds: [number, number, number, number] = [
+      longitude - longitudeDelta * 0.75,
+      Math.max(latitude - latitudeDelta * 0.75, -90),
+      longitude + longitudeDelta * 0.75,
+      Math.min(latitude + latitudeDelta * 0.75, 90),
+    ];
+    return { bbox: bounds, zoom: Math.min(Math.max(Math.round(exact), 0), MAX_ZOOM), exactZoom: exact };
+  }, [region, mapWidth]);
+
+  const eventClusters = useMemo(
+    () => (shown.events ? eventIndex.getClusters(bbox, zoom) : []),
+    [eventIndex, bbox, zoom, shown.events],
+  );
+  const observationClusters = useMemo(
+    () =>
+      shown.observations
+        ? // Yoğun noktalar üstte kalsın diye sona alınır.
+          observationIndex.getClusters(bbox, zoom).sort((a, b) => a.properties.level - b.properties.level)
+        : [],
+    [observationIndex, bbox, zoom, shown.observations],
+  );
+  // Yuvarlama, kaydırırken oluşan küçük farklarda bütün dairelerin yeniden çizilmesini önler.
+  const metersPerPixel = METERS_PER_PIXEL / 2 ** (Math.round(exactZoom * 10) / 10);
 
   // Yalnızca ilk veride bir kez sığdırılır; sonraki yenilemeler kullanıcının baktığı yeri değiştirmez.
   useEffect(() => {
-    if (fitted.current || !ready || loading || items.length === 0) return;
+    if (fitted.current || !ready || loading) return;
+    const points = [...eventItems, ...observationItems];
+    if (points.length === 0) return;
     fitted.current = true;
-    map.current?.animateToRegion(regionAround(items));
-  }, [ready, loading, items]);
+    map.current?.animateToRegion(regionAround(points));
+  }, [ready, loading, eventItems, observationItems]);
 
-  // Seçim anahtarla tutulur: yenilemede kart güncellenir, silinen kayıt karttan düşer.
-  const selected = selection ? items.filter((item) => selection.keys.includes(item.key)) : [];
+  useEffect(() => {
+    if (!lastLayerNote) return;
+    const timer = setTimeout(() => setLastLayerNote(false), 2500);
+    return () => clearTimeout(timer);
+  }, [lastLayerNote]);
+
+  const toggle = (layer: Layer) => {
+    const next = { ...shown, [layer]: !shown[layer] };
+    if (!next.events && !next.observations) {
+      setLastLayerNote(true);
+      return;
+    }
+    setLastLayerNote(false);
+    setShown(next);
+    if (!next.events) setSelection(null);
+  };
+
+  // Seçim kimlikle tutulur: yenilemede kart güncellenir, silinen kayıt karttan düşer.
+  const selected = selection ? eventItems.filter((event) => selection.ids.includes(event.eventId)) : [];
 
   const openCluster = (clusterId: number, center: LatLng) => {
-    const zoom = clusterIndex.getClusterExpansionZoom(clusterId);
-    if (zoom > MAX_EXPAND_ZOOM) {
-      const leaves = clusterIndex.getLeaves(clusterId, Infinity);
-      setSelection({ keys: leaves.map((leaf) => leaf.properties.item.key), index: 0 });
+    const targetZoom = eventIndex.getClusterExpansionZoom(clusterId);
+    if (targetZoom > MAX_EXPAND_ZOOM) {
+      const leaves = eventIndex.getLeaves(clusterId, Infinity);
+      setSelection({ ids: leaves.map((leaf) => leaf.properties.event.eventId), index: 0 });
       return;
     }
     setSelection(null);
-    const longitudeDelta = (360 * mapWidth) / TILE_SIZE / 2 ** zoom;
+    const longitudeDelta = (360 * mapWidth) / TILE_SIZE / 2 ** targetZoom;
     // Enlem aralığı bilerek küçük: yakınlığı ekran genişliği belirler, balon kesin açılır.
     const latitudeDelta = longitudeDelta * 0.5 * Math.cos((center.latitude * Math.PI) / 180);
     map.current?.animateToRegion({ ...center, latitudeDelta, longitudeDelta });
@@ -163,98 +200,140 @@ export function ReleafMap({
     }
   };
 
+  const buttonWidth = Math.min((mapWidth - space.sm) / 2, 160);
+
   return (
-    <View
-      style={{
-        flex: 1,
-        borderRadius: radius.lg,
-        backgroundColor: colors.greenTint,
-        borderWidth: 1,
-        borderColor: colors.line,
-        overflow: "hidden",
-      }}
-    >
-      <MapView
-        ref={map}
-        style={{ flex: 1 }}
-        initialRegion={TURKEY}
-        userInterfaceStyle="light"
-        // Yuvarlak köşe logoyu kesmesin
-        mapPadding={{ top: 0, right: 0, bottom: space.xs, left: space.sm }}
-        rotateEnabled={false}
-        pitchEnabled={false}
-        toolbarEnabled={false}
-        moveOnMarkerPress={false}
-        showsUserLocation={showsUser}
-        showsMyLocationButton={false}
-        onMapReady={() => setReady(true)}
-        onRegionChangeComplete={setRegion}
-        onPress={() => {
-          setSelection(null);
-          setLocationNote(null);
+    <View style={{ flex: 1, gap: space.md }}>
+      <View
+        style={{
+          flex: 1,
+          borderRadius: radius.lg,
+          backgroundColor: colors.greenTint,
+          borderWidth: 1,
+          borderColor: colors.line,
+          overflow: "hidden",
         }}
       >
-        {visible.map((feature) => {
-          const [longitude, latitude] = feature.geometry.coordinates;
-          const coordinate = { latitude, longitude };
-          if ("cluster" in feature.properties) {
-            const { cluster_id: id, point_count: count } = feature.properties;
+        <MapView
+          ref={map}
+          style={{ flex: 1 }}
+          initialRegion={TURKEY}
+          userInterfaceStyle="light"
+          // Yuvarlak köşe logoyu kesmesin
+          mapPadding={{ top: 0, right: 0, bottom: space.xs, left: space.sm }}
+          rotateEnabled={false}
+          pitchEnabled={false}
+          toolbarEnabled={false}
+          moveOnMarkerPress={false}
+          showsUserLocation={showsUser}
+          showsMyLocationButton={false}
+          onMapReady={() => setReady(true)}
+          onRegionChangeComplete={setRegion}
+          onPress={() => {
+            setSelection(null);
+            setLocationNote(null);
+          }}
+        >
+          {/* Circle dokunmayı yakalamaz ve her zaman pinlerin altında çizilir. */}
+          {observationClusters.map((feature) => {
+            const [longitude, latitude] = feature.geometry.coordinates;
+            const { level } = feature.properties;
+            const merged = "cluster" in feature.properties;
+            const count = "cluster" in feature.properties ? feature.properties.point_count : 1;
+            const id = "cluster" in feature.properties ? feature.properties.cluster_id : feature.properties.id;
+            const diameter = Math.min(10 + 4 * Math.log2(count), 28);
+            return (
+              <Circle
+                key={`${merged ? "cluster" : "obs"}-${id}`}
+                center={{ latitude, longitude }}
+                radius={(diameter / 2) * metersPerPixel * Math.cos((latitude * Math.PI) / 180)}
+                fillColor={densityScale[level]}
+                strokeColor={colors.densityEdge}
+                strokeWidth={1}
+                zIndex={level}
+              />
+            );
+          })}
+          {eventClusters.map((feature) => {
+            const [longitude, latitude] = feature.geometry.coordinates;
+            const coordinate = { latitude, longitude };
+            if ("cluster" in feature.properties) {
+              const { cluster_id: id, point_count: count } = feature.properties;
+              return (
+                <MapMarker
+                  key={`cluster-${id}-${count}`}
+                  coordinate={coordinate}
+                  label={`${count} etkinlik, yakınlaştır`}
+                  onPress={() => openCluster(id, coordinate)}
+                >
+                  <ClusterBubble count={count} />
+                </MapMarker>
+              );
+            }
+            const { event } = feature.properties;
             return (
               <MapMarker
-                key={`cluster-${id}-${count}`}
+                key={`event-${event.eventId}`}
                 coordinate={coordinate}
-                label={`${count} kayıt, yakınlaştır`}
-                onPress={() => openCluster(id, coordinate)}
+                label={`Etkinlik: ${event.title}`}
+                onPress={() => setSelection({ ids: [event.eventId], index: 0 })}
               >
-                <ClusterBubble count={count} />
+                <EventDot />
               </MapMarker>
             );
-          }
-          const { item } = feature.properties;
-          return (
-            <MapMarker
-              key={item.key}
-              coordinate={coordinate}
-              label={item.kind === "event" ? `Etkinlik: ${item.event.title}` : "Atık gözlemi"}
-              onPress={() => setSelection({ keys: [item.key], index: 0 })}
-            >
-              <Dot color={item.kind === "event" ? colors.green : colors.observation} />
-            </MapMarker>
-          );
-        })}
-      </MapView>
+          })}
+        </MapView>
 
-      <View
-        pointerEvents="box-none"
-        style={{ position: "absolute", top: space.md, left: space.md, right: space.md, gap: space.sm }}
-      >
-        <View pointerEvents="box-none" style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <RoundButton icon="refresh-cw" label="Haritayı yenile" busy={loading} onPress={onRefresh} />
-          <EventsButton count={events.length} onPress={() => router.push("/events")} />
-        </View>
-        {locationNote ? <Notice text={locationNote} /> : null}
-      </View>
-
-      <View
-        pointerEvents="box-none"
-        style={{ position: "absolute", bottom: ATTRIBUTION_SPACE, left: space.md, right: space.md, gap: space.sm }}
-      >
         <View
           pointerEvents="box-none"
-          style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" }}
+          style={{ position: "absolute", top: space.md, left: space.md, right: space.md, gap: space.sm }}
         >
-          <Legend />
-          <RoundButton icon="crosshair" label="Konumuma git" busy={locating} onPress={goToMyLocation} />
+          <View pointerEvents="box-none" style={{ alignItems: "flex-end" }}>
+            <RoundButton icon="refresh-cw" label="Haritayı yenile" busy={loading} onPress={onRefresh} />
+          </View>
+          {lastLayerNote ? (
+            <View accessibilityLiveRegion="polite">
+              <Notice text="En az biri açık kalmalı." />
+            </View>
+          ) : null}
+          {locationNote ? <Notice text={locationNote} /> : null}
         </View>
-        {selection && selected.length > 0 ? (
-          <DetailCard
-            items={selected}
-            index={Math.min(selection.index, selected.length - 1)}
-            onIndex={(index) => setSelection({ ...selection, index })}
-            onClose={() => setSelection(null)}
-            onOpenEvent={(eventId) => router.push(`/events/${eventId}` as Href)}
-          />
-        ) : null}
+
+        <View
+          pointerEvents="box-none"
+          style={{ position: "absolute", bottom: ATTRIBUTION_SPACE, left: space.md, right: space.md, gap: space.sm }}
+        >
+          <View pointerEvents="box-none" style={{ alignItems: "flex-end" }}>
+            <RoundButton icon="crosshair" label="Konumuma git" busy={locating} onPress={goToMyLocation} />
+          </View>
+          {selection && selected.length > 0 ? (
+            <DetailCard
+              events={selected}
+              index={Math.min(selection.index, selected.length - 1)}
+              onIndex={(index) => setSelection({ ...selection, index })}
+              onClose={() => setSelection(null)}
+              onOpenEvent={(eventId) => router.push(`/events/${eventId}` as Href)}
+            />
+          ) : null}
+        </View>
+      </View>
+      <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: space.sm }}>
+        <LayerButton
+          title="Gözlemler"
+          count={observations?.length}
+          active={shown.observations}
+          width={buttonWidth}
+          swatches={densityScale}
+          onPress={() => toggle("observations")}
+        />
+        <LayerButton
+          title="Etkinlikler"
+          count={events?.length}
+          active={shown.events}
+          width={buttonWidth}
+          swatches={[colors.green]}
+          onPress={() => toggle("events")}
+        />
       </View>
     </View>
   );
@@ -292,7 +371,7 @@ function MapMarker({
   );
 }
 
-function Dot({ color }: { color: string }) {
+function EventDot() {
   return (
     <View collapsable={false} style={{ width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" }}>
       <View
@@ -302,7 +381,7 @@ function Dot({ color }: { color: string }) {
           borderRadius: 10,
           borderWidth: 3,
           borderColor: colors.white,
-          backgroundColor: color,
+          backgroundColor: colors.green,
         }}
       />
     </View>
@@ -335,19 +414,19 @@ function ClusterBubble({ count }: { count: number }) {
 }
 
 function DetailCard({
-  items,
+  events,
   index,
   onIndex,
   onClose,
   onOpenEvent,
 }: {
-  items: MapItem[];
+  events: ReleafEvent[];
   index: number;
   onIndex: (index: number) => void;
   onClose: () => void;
   onOpenEvent: (eventId: number) => void;
 }) {
-  const item = items[index];
+  const event = events[index];
   return (
     <FadeInUp>
       <View
@@ -362,33 +441,27 @@ function DetailCard({
         <View style={{ flexDirection: "row", gap: space.sm }}>
           <View style={{ flex: 1, gap: space.xs }}>
             <Text style={type.heading} numberOfLines={2}>
-              {item.kind === "event" ? item.event.title : "Atık gözlemi"}
+              {event.title}
             </Text>
-            <Text style={type.caption}>
-              {formatWhen(item.kind === "event" ? item.event.eventDate : item.observation.capturedAt)}
-            </Text>
+            <Text style={type.caption}>{formatWhen(event.eventDate)}</Text>
             <Text style={type.caption} numberOfLines={2}>
-              {item.kind === "event"
-                ? item.event.location
-                : (OBSERVATION_STATUS_LABEL[item.observation.analysisStatus] ?? item.observation.analysisStatus)}
+              {event.location}
             </Text>
           </View>
           <CardButton icon="x" label="Kartı kapat" onPress={onClose} />
         </View>
-        {item.kind === "event" ? (
-          <PrimaryButton title="Detayları gör" onPress={() => onOpenEvent(item.event.eventId)} />
-        ) : null}
-        {items.length > 1 ? (
+        <PrimaryButton title="Detayları gör" onPress={() => onOpenEvent(event.eventId)} />
+        {events.length > 1 ? (
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <CardButton
               icon="chevron-left"
-              label="Önceki kayıt"
-              onPress={() => onIndex((index - 1 + items.length) % items.length)}
+              label="Önceki etkinlik"
+              onPress={() => onIndex((index - 1 + events.length) % events.length)}
             />
             <Text style={type.caption}>
-              Bu noktada {index + 1} / {items.length}
+              Bu noktada {index + 1} / {events.length}
             </Text>
-            <CardButton icon="chevron-right" label="Sonraki kayıt" onPress={() => onIndex((index + 1) % items.length)} />
+            <CardButton icon="chevron-right" label="Sonraki etkinlik" onPress={() => onIndex((index + 1) % events.length)} />
           </View>
         ) : null}
       </View>
@@ -442,70 +515,62 @@ function RoundButton({
   );
 }
 
-// Etkinlikler burada listelenmez; buton Etkinlikler sekmesini açar. Sayı bilinmiyorsa gösterilmez.
-function EventsButton({ count, onPress }: { count: number; onPress: () => void }) {
+// Haritadaki katmanı açıp kapatır; renk örnekleri lejant yerine geçer. Sayı bilinmiyorsa gösterilmez.
+function LayerButton({
+  title,
+  count,
+  active,
+  width,
+  swatches,
+  onPress,
+}: {
+  title: string;
+  count: number | undefined;
+  active: boolean;
+  width: number;
+  swatches: string[];
+  onPress: () => void;
+}) {
   return (
     <PressableScale
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={count > 0 ? `Etkinlikler, ${count} yaklaşan etkinlik` : "Etkinlikler"}
+      accessibilityRole="switch"
+      accessibilityLabel={count === undefined ? title : `${title}, ${count} kayıt`}
+      accessibilityState={{ checked: active }}
       style={({ pressed }) => ({
-        height: TOUCH,
-        paddingHorizontal: 14,
-        borderRadius: radius.pill,
-        backgroundColor: pressed ? colors.surface : colors.card,
-        boxShadow: shadow.raised,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-      })}
-    >
-      <Icon name="calendar" size={18} color={colors.green} />
-      <Text style={{ color: colors.green, fontFamily: font.semibold, fontSize: 14 }}>Etkinlikler</Text>
-      {count > 0 ? (
-        <View
-          style={{
-            minWidth: 22,
-            paddingVertical: 2,
-            paddingHorizontal: 6,
-            borderRadius: radius.pill,
-            backgroundColor: colors.green,
-            alignItems: "center",
-          }}
-        >
-          <Text style={{ color: colors.white, fontFamily: font.semibold, fontSize: 12 }}>
-            {count > 999 ? "999+" : count}
-          </Text>
-        </View>
-      ) : null}
-    </PressableScale>
-  );
-}
-
-function Legend() {
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        gap: space.md,
+        width,
+        minHeight: 52,
         paddingVertical: space.sm,
         paddingHorizontal: space.md,
+        justifyContent: "center",
+        gap: space.xs,
         borderRadius: radius.md,
-        backgroundColor: colors.card,
-        boxShadow: shadow.raised,
-      }}
+        borderWidth: 1,
+        borderColor: active ? colors.green : colors.lineStrong,
+        backgroundColor: active ? colors.greenTint : colors.card,
+        opacity: pressed ? 0.8 : 1,
+      })}
     >
-      <LegendItem color={colors.green} label="Etkinlik" />
-      <LegendItem color={colors.observation} label="Gözlem" />
-    </View>
-  );
-}
-
-function LegendItem({ color, label }: { color: string; label: string }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs + 2 }}>
-      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
-      <Text style={type.caption}>{label}</Text>
-    </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs + 2 }}>
+        <Icon name={active ? "check-circle" : "circle"} size={16} color={active ? colors.green : colors.muted} />
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.2}
+          style={{ flexShrink: 1, color: active ? colors.green : colors.muted, fontFamily: font.semibold, fontSize: 14 }}
+        >
+          {title}
+        </Text>
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <View style={{ flexDirection: "row", borderRadius: radius.pill, overflow: "hidden" }}>
+          {swatches.map((color) => (
+            <View key={color} style={{ width: 10, height: 10, backgroundColor: color }} />
+          ))}
+        </View>
+        <Text style={type.caption} maxFontSizeMultiplier={1.2}>
+          {count === undefined ? "" : count > 999 ? "999+" : count}
+        </Text>
+      </View>
+    </PressableScale>
   );
 }

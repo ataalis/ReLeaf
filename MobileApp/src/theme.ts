@@ -24,6 +24,7 @@ export const colors = {
 
   observation: "#C27C0E", // warning-accent
   clusterHalo: "rgba(27, 67, 50, 0.25)", // map-cluster-halo
+  densityEdge: "rgba(28, 40, 34, 0.55)", // ink, saydam: açık sarı nokta haritada kaybolmasın
   white: "#FFFFFF",
 };
 
@@ -50,6 +51,9 @@ export const shadow = {
   raised: "0 4px 12px rgba(16, 41, 30, 0.10)", // harita üstünde yüzen kontroller
   overlay: "0 12px 32px rgba(16, 41, 30, 0.18)", // harita detay kartı
 };
+
+// pollution-1..5: gözlem yoğunluğu, azdan çoğa
+export const densityScale = ["#F6E7A1", "#F2C14E", "#E8893A", "#C8513A", "#8E2C3B"];
 
 // Ağırlık fontWeight ile değil dosya adıyla verilir; yoksa Android kalınlığı kendisi uydurur.
 export const font = {
