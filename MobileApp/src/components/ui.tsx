@@ -36,7 +36,7 @@ export function AppScreen({
   headerRight?: ReactNode;
   /** Verilirse ekran aşağı çekilerek yenilenir; yenilenirken dönen bir rüzgar gülü görünür. */
   onRefresh?: () => Promise<unknown> | void;
-  /** İçerik en az ekran boyunu doldurur; flex: 1 verilen çocuk kalan alanı kaplar. */
+  /** Sayfa kaymaz, ekranı doldurur; flex: 1 verilen çocuk kalan alanı kaplar. onRefresh ile kullanılmaz. */
   fill?: boolean;
   children: ReactNode;
 }) {
@@ -52,15 +52,32 @@ export function AppScreen({
     }
   }, [onRefresh]);
 
+  const header = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+      <View style={{ flex: 1, gap: space.xs }}>
+        <Text style={type.display}>{title}</Text>
+        {subtitle ? <Text style={type.caption}>{subtitle}</Text> : null}
+      </View>
+      {headerRight}
+    </View>
+  );
+
+  // Harita gibi kendi kayan içerik ScrollView içinde olursa Android'de sürükleme bozulur.
+  if (fill) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
+        <View style={{ flex: 1, padding: space.screen, gap: space.lg }}>
+          {header}
+          {children}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
       <ScrollView
-        contentContainerStyle={{
-          padding: space.screen,
-          gap: space.lg,
-          paddingBottom: fill ? space.screen : space.xxl,
-          flexGrow: fill ? 1 : undefined,
-        }}
+        contentContainerStyle={{ padding: space.screen, gap: space.lg, paddingBottom: space.xxl }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           onRefresh ? (
@@ -81,13 +98,7 @@ export function AppScreen({
             <Windmill size={32} />
           </FadeInUp>
         ) : null}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-          <View style={{ flex: 1, gap: space.xs }}>
-            <Text style={type.display}>{title}</Text>
-            {subtitle ? <Text style={type.caption}>{subtitle}</Text> : null}
-          </View>
-          {headerRight}
-        </View>
+        {header}
         {children}
       </ScrollView>
     </SafeAreaView>

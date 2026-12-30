@@ -23,6 +23,7 @@ export const colors = {
   notice: "#F4EDE3", // notice-bg
 
   observation: "#C27C0E", // warning-accent
+  clusterHalo: "rgba(27, 67, 50, 0.25)", // map-cluster-halo
   white: "#FFFFFF",
 };
 
@@ -47,6 +48,7 @@ export const radius = {
 
 export const shadow = {
   raised: "0 4px 12px rgba(16, 41, 30, 0.10)", // harita üstünde yüzen kontroller
+  overlay: "0 12px 32px rgba(16, 41, 30, 0.18)", // harita detay kartı
 };
 
 // Ağırlık fontWeight ile değil dosya adıyla verilir; yoksa Android kalınlığı kendisi uydurur.
