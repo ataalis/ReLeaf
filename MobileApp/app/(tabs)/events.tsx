@@ -52,7 +52,7 @@ export default function EventsScreen() {
       )}
       {!loading && items.length === 0 && !error ? (
         <EmptyState
-          icon="calendar-outline"
+          icon="calendar"
           title={mode === "upcoming" ? "Yaklaşan etkinlik yok" : "Geçmiş etkinlik yok"}
           text="Yeni etkinlikler eklendiğinde burada listelenir."
         />

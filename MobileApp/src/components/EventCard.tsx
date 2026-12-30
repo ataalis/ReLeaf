@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 import { isUpcoming, ReleafEvent } from "@/api/events";
 import { Badge, Card, Icon } from "@/components/ui";
-import { colors, radius, space, type } from "@/theme";
+import { colors, font, radius, space, type } from "@/theme";
 
 function dateParts(value: string): { day: string; month: string; time: string } | null {
   const date = new Date(value);
@@ -30,10 +30,10 @@ export function EventCard({ event, onPress }: { event: ReleafEvent; onPress?: ()
           alignItems: "center",
         }}
       >
-        <Text style={{ fontSize: 20, fontWeight: "700", color: event.isCompleted ? colors.muted : colors.green }}>
+        <Text style={{ fontSize: 20, fontFamily: font.bold, color: event.isCompleted ? colors.muted : colors.green }}>
           {when?.day ?? "—"}
         </Text>
-        <Text style={{ fontSize: 12, fontWeight: "600", color: colors.muted, textTransform: "uppercase" }}>
+        <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colors.muted, textTransform: "uppercase" }}>
           {when?.month ?? ""}
         </Text>
       </View>
@@ -42,7 +42,7 @@ export function EventCard({ event, onPress }: { event: ReleafEvent; onPress?: ()
           {event.title}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-          <Icon name="location-outline" size={14} color={colors.muted} />
+          <Icon name="map-pin" size={14} color={colors.muted} />
           <Text style={[type.caption, { flex: 1 }]} numberOfLines={1}>
             {event.location}
           </Text>
@@ -53,7 +53,7 @@ export function EventCard({ event, onPress }: { event: ReleafEvent; onPress?: ()
           {event.isCompleted ? <Badge text="Tamamlandı" /> : !isUpcoming(event) ? <Badge text="Tamamlanmayı bekliyor" /> : null}
         </View>
       </View>
-      {onPress ? <Icon name="chevron-forward" size={18} color={colors.subtle} /> : null}
+      {onPress ? <Icon name="chevron-right" size={18} color={colors.subtle} /> : null}
     </Card>
   );
 }

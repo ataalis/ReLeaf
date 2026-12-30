@@ -24,7 +24,7 @@ import {
   formatWhen,
 } from "@/components/ui";
 import { getLevel } from "@/levels";
-import { colors, radius, space, type } from "@/theme";
+import { colors, font, radius, space, type } from "@/theme";
 
 type Activity = {
   key: string;
@@ -124,7 +124,7 @@ export default function ProfileScreen() {
     return (
       <AppScreen title="Profil">
         <EmptyState
-          icon="person-circle-outline"
+          icon="user"
           title="Giriş yapmadın"
           text={SIGN_IN_REQUIRED}
           action={
@@ -141,7 +141,7 @@ export default function ProfileScreen() {
   const activity: Activity[] = [
     ...observations.map((item) => ({
       key: `obs-${item.observationId}`,
-      icon: "camera-outline" as IconName,
+      icon: "camera" as IconName,
       title: "Kirlilik gözlemi",
       when: item.capturedAt,
       detail: OBSERVATION_STATUS_LABEL[item.analysisStatus] ?? item.analysisStatus,
@@ -149,7 +149,7 @@ export default function ProfileScreen() {
     })),
     ...events.map((item) => ({
       key: `event-${item.eventId}`,
-      icon: (item.createdBy === user.userId ? "flag-outline" : "people-outline") as IconName,
+      icon: (item.createdBy === user.userId ? "flag" : "users") as IconName,
       title: item.title,
       when: item.eventDate,
       detail: item.isCompleted
@@ -189,7 +189,7 @@ export default function ProfileScreen() {
               {avatarUrl ? (
                 <Image source={{ uri: avatarUrl }} style={{ width: 64, height: 64 }} />
               ) : (
-                <Text style={{ fontSize: 22, fontWeight: "700", color: colors.green }}>{initials || "?"}</Text>
+                <Text style={{ fontSize: 22, fontFamily: font.bold, color: colors.green }}>{initials || "?"}</Text>
               )}
               {uploading ? (
                 <View
@@ -220,7 +220,7 @@ export default function ProfileScreen() {
                 justifyContent: "center",
               }}
             >
-              <Icon name="camera-outline" size={14} color={colors.green} />
+              <Icon name="camera" size={14} color={colors.green} />
             </View>
           </Pressable>
           <View style={{ flex: 1, gap: 2 }}>
@@ -232,7 +232,7 @@ export default function ProfileScreen() {
             </Text>
             {profile?.city ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                <Icon name="location-outline" size={13} color={colors.muted} />
+                <Icon name="map-pin" size={13} color={colors.muted} />
                 <Text style={type.caption}>{profile.city}</Text>
               </View>
             ) : null}
@@ -243,7 +243,7 @@ export default function ProfileScreen() {
 
         <View style={{ gap: space.xs }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={[type.caption, { color: colors.green, fontWeight: "600" }]}>{level.current.name}</Text>
+            <Text style={[type.caption, { color: colors.green, fontFamily: font.semibold }]}>{level.current.name}</Text>
             <Text style={type.caption}>{points} puan</Text>
           </View>
           <View
@@ -271,12 +271,12 @@ export default function ProfileScreen() {
       {error ? <Notice text={error} tone="error" /> : null}
 
       <View style={{ flexDirection: "row", gap: space.md }}>
-        <StatTile label="Gözlem" value={loaded ? observations.length : null} icon="camera-outline" />
-        <StatTile label="Etkinlik" value={loaded ? events.length : null} icon="people-outline" />
+        <StatTile label="Gözlem" value={loaded ? observations.length : null} icon="camera" />
+        <StatTile label="Etkinlik" value={loaded ? events.length : null} icon="users" />
         <StatTile
           label="Tamamlanan"
           value={loaded ? events.filter((item) => item.isCompleted).length : null}
-          icon="checkmark-done-outline"
+          icon="check-circle"
         />
       </View>
 
@@ -305,10 +305,10 @@ export default function ProfileScreen() {
                   justifyContent: "center",
                 }}
               >
-                <Icon name="ribbon-outline" size={18} color={colors.green} />
+                <Icon name="award" size={18} color={colors.green} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[type.body, { fontWeight: "600" }]}>{badge.badgeName}</Text>
+                <Text style={[type.body, { fontFamily: font.semibold }]}>{badge.badgeName}</Text>
                 {badge.badgeDescription ? <Text style={type.caption}>{badge.badgeDescription}</Text> : null}
               </View>
             </View>
@@ -316,7 +316,7 @@ export default function ProfileScreen() {
         </Card>
       ) : (
         <EmptyState
-          icon="trophy-outline"
+          icon="award"
           title="Henüz rozet yok"
           text="Etkinliklere katılarak veya etkinlik düzenleyerek rozet kazanırsın."
         />
@@ -361,23 +361,23 @@ export default function ProfileScreen() {
                   </View>
                 )}
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[type.body, { fontWeight: "600" }]} numberOfLines={1}>
+                  <Text style={[type.body, { fontFamily: font.semibold }]} numberOfLines={1}>
                     {item.title}
                   </Text>
                   <Text style={type.caption}>
                     {item.detail} · {formatWhen(item.when)}
                   </Text>
                 </View>
-                {item.onPress ? <Icon name="chevron-forward" size={18} color={colors.subtle} /> : null}
+                {item.onPress ? <Icon name="chevron-right" size={18} color={colors.subtle} /> : null}
               </Pressable>
             </FadeInUp>
           ))}
         </Card>
       ) : loaded ? (
-        <EmptyState icon="time-outline" title="Henüz aktivite yok" text="Gözlem ve katıldığın etkinlikler burada listelenir." />
+        <EmptyState icon="clock" title="Henüz aktivite yok" text="Gözlem ve katıldığın etkinlikler burada listelenir." />
       ) : null}
 
-      <PrimaryButton title="Çıkış yap" icon="log-out-outline" variant="secondary" onPress={() => logout()} />
+      <PrimaryButton title="Çıkış yap" icon="log-out" variant="secondary" onPress={() => logout()} />
     </AppScreen>
   );
 }

@@ -18,7 +18,7 @@ import {
   SectionHeader,
   StatTile,
 } from "@/components/ui";
-import { colors, radius, space, type } from "@/theme";
+import { colors, font, radius, space, type } from "@/theme";
 
 const PREVIEW_COUNT = 3;
 
@@ -88,18 +88,18 @@ export default function HomeScreen() {
         <>
           {personalError ? <Notice text={personalError} tone="error" /> : null}
           <View style={{ flexDirection: "row", gap: space.md }}>
-            <StatTile label="Gözlem" value={mine?.length ?? null} icon="camera-outline" />
-            <StatTile label="Etkinlik" value={joined?.length ?? null} icon="people-outline" />
+            <StatTile label="Gözlem" value={mine?.length ?? null} icon="camera" />
+            <StatTile label="Etkinlik" value={joined?.length ?? null} icon="users" />
             <StatTile
               label="Tamamlanan"
               value={joined ? joined.filter((item) => item.isCompleted).length : null}
-              icon="checkmark-done-outline"
+              icon="check-circle"
             />
           </View>
         </>
       ) : (
         <EmptyState
-          icon="stats-chart-outline"
+          icon="bar-chart-2"
           title="Katkılarını görmek için giriş yap"
           text="Gözlem ve etkinlik sayıların hesabına bağlı tutulur."
           action={<PrimaryButton title="Giriş yap" variant="secondary" onPress={() => router.push("/login")} />}
@@ -118,7 +118,7 @@ export default function HomeScreen() {
               </FadeInUp>
             ))
           ) : (
-            <EmptyState icon="leaf-outline" title="Henüz bildirim yok" text="İlk kirlilik bildirimini Bildir sekmesinden yapabilirsin." />
+            <EmptyState icon="camera" title="Henüz bildirim yok" text="İlk kirlilik bildirimini Bildir sekmesinden yapabilirsin." />
           )}
         </>
       ) : null}
@@ -136,7 +136,7 @@ export default function HomeScreen() {
             </FadeInUp>
           ))
       ) : !eventsError ? (
-        <EmptyState icon="calendar-outline" title="Yaklaşan etkinlik yok" />
+        <EmptyState icon="calendar" title="Yaklaşan etkinlik yok" />
       ) : null}
     </AppScreen>
   );
@@ -170,9 +170,9 @@ function ReportAction({ onPress }: { onPress: () => void }) {
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[type.title, { color: colors.white, fontSize: 18 }]}>Kirlilik bildir</Text>
-        <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 14 }}>Fotoğraf çek, konumu ekle, gönder.</Text>
+        <Text style={{ color: "rgba(255,255,255,0.8)", fontFamily: font.regular, fontSize: 14 }}>Fotoğraf çek, konumu ekle, gönder.</Text>
       </View>
-      <Icon name="arrow-forward" size={20} color={colors.white} />
+      <Icon name="arrow-right" size={20} color={colors.white} />
     </PressableScale>
   );
 }

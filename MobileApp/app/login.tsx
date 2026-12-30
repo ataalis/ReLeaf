@@ -4,7 +4,7 @@ import { Text } from "react-native";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
 import { AppScreen, Card, Field, Notice, PrimaryButton } from "@/components/ui";
-import { colors } from "@/theme";
+import { colors, font } from "@/theme";
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -41,7 +41,7 @@ export default function LoginScreen() {
         {error ? <Notice text={error} /> : null}
         <PrimaryButton title={pending ? "Giriş yapılıyor" : "Giriş yap"} onPress={onSubmit} disabled={pending} />
         <Link href="/register">
-          <Text style={{ color: colors.green, fontWeight: "700" }}>Kayıt ol</Text>
+          <Text style={{ color: colors.greenSoft, fontFamily: font.semibold }}>Kayıt ol</Text>
         </Link>
       </Card>
     </AppScreen>
