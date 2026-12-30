@@ -1,9 +1,9 @@
 import { Text, View } from "react-native";
-import { Observation } from "@/api/observations";
+import { Observation, observationStatusLabel, WASTE_AMOUNT_LABEL } from "@/api/observations";
 import { Badge, Card, Icon, formatWhen } from "@/components/ui";
 import { colors, radius, space, type } from "@/theme";
 
-// analysisStatus sunucudan geldiği gibi gösterilir; analiz sonucu kesin kimyasal tanım değildir.
+// Analiz sonucu kesin kimyasal tanım değildir.
 export function ObservationCard({ observation }: { observation: Observation }) {
   return (
     <Card style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
@@ -22,8 +22,11 @@ export function ObservationCard({ observation }: { observation: Observation }) {
       <View style={{ flex: 1, gap: space.xs }}>
         <Text style={type.heading}>Gözlem #{observation.observationId}</Text>
         <Text style={type.caption}>{formatWhen(observation.capturedAt)}</Text>
+        {observation.wasteAmount ? (
+          <Text style={type.caption}>Kirlilik: {WASTE_AMOUNT_LABEL[observation.wasteAmount]}</Text>
+        ) : null}
       </View>
-      <Badge text={observation.analysisStatus} />
+      <Badge text={observationStatusLabel(observation.analysisStatus)} />
     </Card>
   );
 }

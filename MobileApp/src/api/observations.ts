@@ -2,6 +2,11 @@ import { File } from "expo-file-system";
 import { apiFormRequest, apiRequest } from "@/api/client";
 import { getApiUrl } from "@/config/env";
 
+/** Bildirenin seçtiği kirlilik miktarı */
+export type WasteAmount = 1 | 2 | 3;
+
+export const WASTE_AMOUNT_LABEL: Record<WasteAmount, string> = { 1: "Az", 2: "Orta", 3: "Çok" };
+
 export type Observation = {
   observationId: number;
   userId: number;
@@ -11,17 +16,23 @@ export type Observation = {
   latitude: number;
   longitude: number;
   accuracyMeters: number | null;
+  /** Eski kayıtlarda null */
+  wasteAmount: WasteAmount | null;
   capturedAt: string;
   uploadedAt: string;
   analysisStatus: string;
 };
 
 // Analiz durumunun Türkçe karşılığı. Analiz sonucu kesin tanım değildir.
-export const OBSERVATION_STATUS_LABEL: Record<string, string> = {
+const OBSERVATION_STATUS_LABEL: Record<string, string> = {
   Pending: "Analiz bekleniyor",
   Completed: "Analiz tamamlandı",
   Failed: "Analiz yapılamadı",
 };
+
+export function observationStatusLabel(status: string): string {
+  return OBSERVATION_STATUS_LABEL[status] ?? status;
+}
 
 export function observationImageUrl(filePath: string): string {
   if (filePath.startsWith("http")) {
@@ -45,6 +56,7 @@ export function createObservation(input: {
   accuracyMeters: number | null;
   capturedAt: string;
   eventId: number | null;
+  wasteAmount: WasteAmount;
 }): Promise<Observation> {
   const form = new FormData();
   // SDK 58'in fetch'i { uri, name, type } nesnesini göndermiyor; Expo'nun File sınıfı gerekiyor.
@@ -52,6 +64,7 @@ export function createObservation(input: {
   form.append("latitude", String(input.latitude));
   form.append("longitude", String(input.longitude));
   form.append("capturedAt", input.capturedAt);
+  form.append("wasteAmount", String(input.wasteAmount));
   if (input.accuracyMeters != null) {
     form.append("accuracyMeters", String(input.accuracyMeters));
   }

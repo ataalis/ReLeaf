@@ -12,6 +12,8 @@ namespace reLeaf.DTOs.Observation
         public decimal Latitude { get; set; }
         public decimal Longitude { get; set; }
         public decimal? AccuracyMeters { get; set; }
+        /// <summary>1 az, 2 orta, 3 çok; bilinmiyorsa null.</summary>
+        public byte? WasteAmount { get; set; }
         public DateTime CapturedAt { get; set; }
         public DateTime UploadedAt { get; set; }
         public string AnalysisStatus { get; set; } = string.Empty;

@@ -38,6 +38,10 @@ namespace reLeaf.Models
         [Column("accuracy_meters", TypeName = "decimal(8,2)")]
         public decimal? AccuracyMeters { get; set; }
 
+        /// <summary>Bildirenin seçtiği kirlilik miktarı: 1 az, 2 orta, 3 çok. Bilinmiyorsa null.</summary>
+        [Column("waste_amount")]
+        public byte? WasteAmount { get; set; }
+
         [Required]
         [Column("captured_at")]
         public DateTime CapturedAt { get; set; }
