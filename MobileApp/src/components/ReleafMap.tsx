@@ -1,7 +1,7 @@
 import { Href, useRouter } from "expo-router";
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Text, useWindowDimensions, View } from "react-native";
-import MapView, { Circle, Marker, Region } from "react-native-maps";
+import MapView, { Marker, Polygon, Region } from "react-native-maps";
 import Supercluster from "supercluster";
 import { ReleafEvent } from "@/api/events";
 import { Observation } from "@/api/observations";
@@ -9,18 +9,21 @@ import { getCurrentLocation } from "@/capture/location";
 import { FadeInUp, PressableScale } from "@/components/motion";
 import { formatWhen, Icon, IconName, Notice, PrimaryButton } from "@/components/ui";
 import { densityLevels } from "@/map/density";
-import { colors, densityScale, font, radius, shadow, space, type } from "@/theme";
+import { heatAreas, heatBounds, heatBox } from "@/map/heat";
+import { colors, heatScale, font, radius, shadow, space, type } from "@/theme";
 
 type LatLng = { latitude: number; longitude: number };
 type Layer = "events" | "observations";
 
 const TURKEY: Region = { latitude: 39, longitude: 35.2, latitudeDelta: 11, longitudeDelta: 20 };
 const TILE_SIZE = 256;
-// Yakınlık 0 iken ekvatorda bir pikselin metre karşılığı
-const METERS_PER_PIXEL = 156543;
 const MAX_ZOOM = 20;
 // Bu yakınlıkta da ayrılmayan noktalar neredeyse aynı yerdedir; yakınlaşmak yerine kartta gezilir.
 const MAX_EXPAND_ZOOM = 18;
+// Soğuk bantlar saydam (harita okunsun), sıcaklar daha dolu (alttaki maviyle karışıp bulanmasın).
+const heatFill = (band: number) => `${heatScale[band]}${band < 4 ? "66" : "B3"}`;
+const HEAT_SWATCHES = [1, 3, 5, 7, 9].map((band) => heatScale[band]);
+let heatVersion = 0;
 const TOUCH = 44;
 // Kontroller bu kadar yukarıda durur; altta harita sağlayıcısının logosu ve yasal yazısı görünür kalır.
 const ATTRIBUTION_SPACE = 36;
@@ -91,11 +94,11 @@ export function ReleafMap({
     [eventItems],
   );
 
-  // Birleşen noktanın kademesi, içindeki en yüksek kademedir; kayıt sayısı rengi değil boyutu etkiler.
+  // Neredeyse aynı pikseldeki gözlemler hız için birleştirilir; en yüksek yoğunluk kademesi korunur.
   const observationIndex = useMemo(() => {
     const levels = densityLevels(observationItems);
-    return new Supercluster<{ id: number; level: number }, { level: number }>({
-      radius: 24,
+    return new Supercluster<{ level: number }, { level: number }>({
+      radius: 8,
       extent: TILE_SIZE,
       maxZoom: MAX_ZOOM,
       map: ({ level }) => ({ level }),
@@ -105,13 +108,13 @@ export function ReleafMap({
     }).load(
       observationItems.map((item, index) => ({
         type: "Feature",
-        properties: { id: item.observationId, level: levels[index] },
+        properties: { level: levels[index] },
         geometry: { type: "Point", coordinates: [item.longitude, item.latitude] },
       })),
     );
   }, [observationItems]);
 
-  const { bbox, zoom, exactZoom } = useMemo(() => {
+  const { bbox, zoom, box } = useMemo(() => {
     const { latitude, longitude, latitudeDelta, longitudeDelta } = region;
     const exact = Math.log2((360 * mapWidth) / TILE_SIZE / longitudeDelta);
     // Ekranın biraz dışı da alınır ki kaydırırken kenarlar boş kalmasın.
@@ -121,23 +124,26 @@ export function ReleafMap({
       longitude + longitudeDelta * 0.75,
       Math.min(latitude + latitudeDelta * 0.75, 90),
     ];
-    return { bbox: bounds, zoom: Math.min(Math.max(Math.round(exact), 0), MAX_ZOOM), exactZoom: exact };
+    const rounded = Math.min(Math.max(Math.round(exact), 0), MAX_ZOOM);
+    const northWest = { latitude: latitude + latitudeDelta / 2, longitude: longitude - longitudeDelta / 2 };
+    const southEast = { latitude: latitude - latitudeDelta / 2, longitude: longitude + longitudeDelta / 2 };
+    return { bbox: bounds, zoom: rounded, box: heatBox(northWest, southEast, rounded) };
   }, [region, mapWidth]);
 
   const eventClusters = useMemo(
     () => (shown.events ? eventIndex.getClusters(bbox, zoom) : []),
     [eventIndex, bbox, zoom, shown.events],
   );
-  const observationClusters = useMemo(
-    () =>
-      shown.observations
-        ? // Yoğun noktalar üstte kalsın diye sona alınır.
-          observationIndex.getClusters(bbox, zoom).sort((a, b) => a.properties.level - b.properties.level)
-        : [],
-    [observationIndex, bbox, zoom, shown.observations],
-  );
-  // Yuvarlama, kaydırırken oluşan küçük farklarda bütün dairelerin yeniden çizilmesini önler.
-  const metersPerPixel = METERS_PER_PIXEL / 2 ** (Math.round(exactZoom * 10) / 10);
+  const { x0, y0, x1, y1 } = box;
+  const heat = useMemo(() => {
+    const heatArea = { x0, y0, x1, y1 };
+    const points = observationIndex.getClusters(heatBounds(heatArea, zoom), zoom).map((feature) => ({
+      longitude: feature.geometry.coordinates[0],
+      latitude: feature.geometry.coordinates[1],
+      level: feature.properties.level,
+    }));
+    return { version: ++heatVersion, areas: heatAreas(points, heatArea, zoom) };
+  }, [observationIndex, zoom, x0, y0, x1, y1]);
 
   // Yalnızca ilk veride bir kez sığdırılır; sonraki yenilemeler kullanıcının baktığı yeri değiştirmez.
   useEffect(() => {
@@ -234,26 +240,23 @@ export function ReleafMap({
             setLocationNote(null);
           }}
         >
-          {/* Circle dokunmayı yakalamaz ve her zaman pinlerin altında çizilir. */}
-          {observationClusters.map((feature) => {
-            const [longitude, latitude] = feature.geometry.coordinates;
-            const { level } = feature.properties;
-            const merged = "cluster" in feature.properties;
-            const count = "cluster" in feature.properties ? feature.properties.point_count : 1;
-            const id = "cluster" in feature.properties ? feature.properties.cluster_id : feature.properties.id;
-            const diameter = Math.min(10 + 4 * Math.log2(count), 28);
-            return (
-              <Circle
-                key={`${merged ? "cluster" : "obs"}-${id}`}
-                center={{ latitude, longitude }}
-                radius={(diameter / 2) * metersPerPixel * Math.cos((latitude * Math.PI) / 180)}
-                fillColor={densityScale[level]}
-                strokeColor={colors.densityEdge}
-                strokeWidth={1}
-                zIndex={level}
-              />
-            );
-          })}
+          {/* Alanlar dokunulmaz ve pinlerin altında kalır. Apple Haritalar çizim sırasını eklenme sırasından
+              aldığı için katman değişince hepsi baştan eklenir; yoksa soğuk renk sıcağın üstüne çıkabilir. */}
+          {shown.observations ? (
+            <Fragment key={heat.version}>
+              {heat.areas.map(({ band, coordinates, holes }, index) => (
+                <Polygon
+                  key={index}
+                  coordinates={coordinates}
+                  holes={holes}
+                  fillColor={heatFill(band)}
+                  strokeColor="transparent"
+                  strokeWidth={0}
+                  zIndex={band}
+                />
+              ))}
+            </Fragment>
+          ) : null}
           {eventClusters.map((feature) => {
             const [longitude, latitude] = feature.geometry.coordinates;
             const coordinate = { latitude, longitude };
@@ -323,7 +326,7 @@ export function ReleafMap({
           count={observations?.length}
           active={shown.observations}
           width={buttonWidth}
-          swatches={densityScale}
+          swatches={HEAT_SWATCHES}
           onPress={() => toggle("observations")}
         />
         <LayerButton

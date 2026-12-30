@@ -24,7 +24,6 @@ export const colors = {
 
   observation: "#C27C0E", // warning-accent
   clusterHalo: "rgba(27, 67, 50, 0.25)", // map-cluster-halo
-  densityEdge: "rgba(28, 40, 34, 0.55)", // ink, saydam: açık sarı nokta haritada kaybolmasın
   white: "#FFFFFF",
 };
 
@@ -52,8 +51,19 @@ export const shadow = {
   overlay: "0 12px 32px rgba(16, 41, 30, 0.18)", // harita detay kartı
 };
 
-// pollution-1..5: gözlem yoğunluğu, azdan çoğa
-export const densityScale = ["#F6E7A1", "#F2C14E", "#E8893A", "#C8513A", "#8E2C3B"];
+// Gözlem ısı haritası, soğuktan sıcağa. Sırası src/map/heat.ts içindeki eşiklerle aynıdır.
+export const heatScale = [
+  "#2B2BFF",
+  "#1F5BFF",
+  "#00A2FF",
+  "#00E5FF",
+  "#00E6A0",
+  "#2BE03A",
+  "#B8EE1A",
+  "#FFE600",
+  "#FF8A00",
+  "#F21D0D",
+];
 
 // Ağırlık fontWeight ile değil dosya adıyla verilir; yoksa Android kalınlığı kendisi uydurur.
 export const font = {
