@@ -23,6 +23,7 @@ export const colors = {
   notice: "#F4EDE3", // notice-bg
 
   observation: "#C27C0E", // warning-accent
+  clusterHalo: "rgba(27, 67, 50, 0.25)", // map-cluster-halo
   white: "#FFFFFF",
 };
 
@@ -44,6 +45,22 @@ export const radius = {
   xl: 24,
   pill: 999,
 };
+
+export const shadow = {
+  raised: "0 4px 12px rgba(16, 41, 30, 0.10)", // harita üstünde yüzen kontroller
+  overlay: "0 12px 32px rgba(16, 41, 30, 0.18)", // harita detay kartı
+};
+
+// Isı katmanı: gözlem yoğunluğu azdan (0) çoğa (1)
+export const heatColors = [
+  { at: 0, color: "#3B3BE8" },
+  { at: 0.18, color: "#2F6BFF" },
+  { at: 0.36, color: "#19D3E6" },
+  { at: 0.56, color: "#2FE36B" },
+  { at: 0.74, color: "#F7EC2E" },
+  { at: 0.88, color: "#FF9A1F" },
+  { at: 1, color: "#E8201A" },
+];
 
 // Ağırlık fontWeight ile değil dosya adıyla verilir; yoksa Android kalınlığı kendisi uydurur.
 export const font = {
