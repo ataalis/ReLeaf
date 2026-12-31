@@ -34,7 +34,8 @@ namespace reLeaf.Controllers
             [FromForm] decimal longitude,
             [FromForm] DateTime capturedAt,
             [FromForm] decimal? accuracyMeters,
-            [FromForm] int? eventId)
+            [FromForm] int? eventId,
+            [FromForm] int? wasteAmount)
         {
             var userId = GetUserId();
             if (userId == null)
@@ -45,7 +46,7 @@ namespace reLeaf.Controllers
             try
             {
                 var created = await _observationService.CreateAsync(
-                    userId.Value, file, latitude, longitude, capturedAt, accuracyMeters, eventId);
+                    userId.Value, file, latitude, longitude, capturedAt, accuracyMeters, eventId, wasteAmount);
                 return CreatedAtAction(nameof(GetById), new { id = created.ObservationId }, created);
             }
             catch (ArgumentException ex)

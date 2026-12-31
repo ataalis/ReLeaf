@@ -14,7 +14,8 @@ namespace reLeaf.Services
             decimal longitude,
             DateTime capturedAt,
             decimal? accuracyMeters,
-            int? eventId);
+            int? eventId,
+            int? wasteAmount);
 
         Task<ObservationResponseDto?> GetByIdAsync(int id);
 

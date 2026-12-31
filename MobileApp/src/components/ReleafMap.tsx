@@ -56,11 +56,14 @@ function regionAround(items: LatLng[]): Region {
 }
 
 export function ReleafMap({
+  target,
   events,
   observations,
   loading,
   onRefresh,
 }: {
+  /** Verilirse harita bu konuma gider ve gözlemleri gösterir. */
+  target: LatLng | null;
   /** null: sayı bilinmiyor */
   events: ReleafEvent[] | null;
   observations: Observation[] | null;
@@ -147,6 +150,14 @@ export function ReleafMap({
     return createHeatImage(points, bbox, worldSize, heatRadius);
   }, [observationIndex, bbox, zoom, exactZoom, shown.observations]);
   const heatLayers = useHeatLayers(heatImage);
+
+  useEffect(() => {
+    if (!ready || !target) return;
+    fitted.current = true;
+    setShown((current) => ({ ...current, observations: true }));
+    setSelection(null);
+    map.current?.animateToRegion({ ...target, latitudeDelta: 0.02, longitudeDelta: 0.02 });
+  }, [ready, target]);
 
   // Yalnızca ilk veride bir kez sığdırılır; sonraki yenilemeler kullanıcının baktığı yeri değiştirmez.
   useEffect(() => {

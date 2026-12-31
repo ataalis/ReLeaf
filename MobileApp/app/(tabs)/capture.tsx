@@ -3,12 +3,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, BackHandler, Image, Linking, Pressable, Text, View } from "react-native";
 import { ApiError } from "@/api/client";
 import { getReportableEvents, ReleafEvent } from "@/api/events";
+import { Observation, observationStatusLabel, WASTE_AMOUNT_LABEL, WasteAmount } from "@/api/observations";
 import { useAuth } from "@/auth/AuthContext";
 import { capturePhoto, recoverPendingPhoto, CapturedPhoto } from "@/capture/camera";
 import { registerCaptureLeaveGuard } from "@/capture/leaveGuard";
 import { getCurrentLocation, LocationFix } from "@/capture/location";
 import { submitReport } from "@/capture/report";
 import { haptic, PressableScale, ShutterFlash, SuccessBurst } from "@/components/motion";
+import { LocationPreview } from "@/components/LocationPreview";
 import { AppScreen, Card, Icon, IconName, Notice, PrimaryButton } from "@/components/ui";
 import { colors, font, radius, space, type } from "@/theme";
 
@@ -19,9 +21,9 @@ type LocationState =
   | { status: "unavailable" };
 
 // Fotoğraf ve konumu tek nesnede tutulur: bir fotoğrafın konumu başka bir fotoğrafa karışamaz.
-type Draft = CapturedPhoto & { id: number; location: LocationState };
+type Draft = CapturedPhoto & { id: number; location: LocationState; wasteAmount: WasteAmount | null };
 
-type Feedback = { tone: "error" | "success" | "info"; text: string; settings?: boolean };
+type Feedback = { tone: "error" | "success" | "info"; text: string; settings?: boolean; sent?: Observation };
 
 export default function CaptureScreen() {
   const router = useRouter();
@@ -71,7 +73,7 @@ export default function CaptureScreen() {
   const startDraft = useCallback(
     (photo: CapturedPhoto) => {
       const id = nextId.current++;
-      setDraft({ ...photo, id, location: { status: "locating" } });
+      setDraft({ ...photo, id, location: { status: "locating" }, wasteAmount: null });
       setFeedback(null);
       locate(id);
     },
@@ -186,7 +188,7 @@ export default function CaptureScreen() {
 
   async function submit() {
     const current = draftRef.current;
-    if (!current || submitting.current || current.location.status !== "ok") {
+    if (!current || submitting.current || current.location.status !== "ok" || !current.wasteAmount) {
       return;
     }
     if (status !== "signedIn") {
@@ -202,6 +204,7 @@ export default function CaptureScreen() {
         capturedAt: current.capturedAt,
         location: current.location.fix,
         eventId,
+        wasteAmount: current.wasteAmount,
       });
       if (!mounted.current) {
         return;
@@ -210,7 +213,11 @@ export default function CaptureScreen() {
         haptic.success();
         setDraft(null);
         setEventId(null);
-        setFeedback({ tone: "success", text: `Rapor gönderildi. Analiz durumu: ${result.observation.analysisStatus}` });
+        setFeedback({
+          tone: "success",
+          text: `Rapor gönderildi. ${observationStatusLabel(result.observation.analysisStatus)}.`,
+          sent: result.observation,
+        });
       } else if (result.kind === "network") {
         haptic.error();
         setFeedback({
@@ -235,6 +242,15 @@ export default function CaptureScreen() {
     router.push({ pathname: "/login", params: { back: "1" } });
   }
 
+  function showOnMap({ latitude, longitude }: Observation) {
+    setFeedback(null);
+    // focus: aynı konuma ikinci kez gidilince de harita yeniden odaklansın
+    router.navigate({
+      pathname: "/map",
+      params: { latitude: String(latitude), longitude: String(longitude), focus: String(Date.now()) },
+    });
+  }
+
   const signedIn = status === "signedIn";
 
   return (
@@ -244,6 +260,7 @@ export default function CaptureScreen() {
         <View style={{ gap: space.sm }}>
           <Notice text={feedback.text} tone={feedback.tone} />
           {feedback.settings ? <PrimaryButton title="Ayarları aç" variant="secondary" icon="settings" onPress={() => Linking.openSettings()} /> : null}
+          {feedback.sent ? <PrimaryButton title="Haritada gör" icon="map" onPress={() => showOnMap(feedback.sent!)} /> : null}
         </View>
       ) : null}
 
@@ -252,6 +269,11 @@ export default function CaptureScreen() {
       ) : (
         <>
           <PhotoPreview key={draft.id} uri={draft.uri} onDelete={confirmDelete} disabled={pending} />
+          <AmountPicker
+            value={draft.wasteAmount}
+            onChange={(wasteAmount) => setDraft((current) => (current ? { ...current, wasteAmount } : current))}
+            disabled={pending}
+          />
           <LocationStatus location={draft.location} onRetry={() => locate(draft.id)} disabled={pending} />
 
           <EventPicker
@@ -276,13 +298,15 @@ export default function CaptureScreen() {
                 title={pending ? "Gönderiliyor" : "Raporu gönder"}
                 icon="upload-cloud"
                 onPress={submit}
-                disabled={pending || draft.location.status !== "ok"}
+                disabled={pending || draft.location.status !== "ok" || !draft.wasteAmount}
               />
               {pending ? <ActivityIndicator color={colors.green} /> : null}
               {draft.location.status !== "ok" && draft.location.status !== "locating" ? (
                 <Text style={[type.caption, { textAlign: "center" }]}>
                   Rapor konum olmadan gönderilemez. Konumu tekrar dene.
                 </Text>
+              ) : !draft.wasteAmount ? (
+                <Text style={[type.caption, { textAlign: "center" }]}>Göndermek için kirlilik miktarını seç.</Text>
               ) : null}
             </View>
           )}
@@ -383,6 +407,61 @@ function PhotoPreview({ uri, onDelete, disabled }: { uri: string; onDelete: () =
   );
 }
 
+const amounts: { value: WasteAmount; hint: string }[] = [
+  { value: 1, hint: "Birkaç parça" },
+  { value: 2, hint: "Bir poşet kadar" },
+  { value: 3, hint: "Yığın halinde" },
+];
+
+function AmountPicker({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: WasteAmount | null;
+  onChange: (value: WasteAmount) => void;
+  disabled: boolean;
+}) {
+  return (
+    <Card style={{ gap: space.md }}>
+      <Text style={type.heading}>Ne kadar kirli?</Text>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: space.sm }}>
+        {amounts.map((option) => {
+          const selected = value === option.value;
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => {
+                haptic.select();
+                onChange(option.value);
+              }}
+              disabled={disabled}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected, disabled }}
+              accessibilityLabel={`${WASTE_AMOUNT_LABEL[option.value]}, ${option.hint}`}
+              style={{
+                flex: 1,
+                alignItems: "center",
+                gap: space.xs,
+                paddingVertical: space.md,
+                paddingHorizontal: space.xs,
+                borderRadius: radius.md,
+                borderWidth: 1,
+                borderColor: selected ? colors.green : colors.line,
+                backgroundColor: selected ? colors.greenTint : colors.card,
+              }}
+            >
+              <Icon name={selected ? "check-circle" : "circle"} size={18} color={selected ? colors.green : colors.subtle} />
+              <Text style={[type.body, { fontFamily: font.semibold }]}>{WASTE_AMOUNT_LABEL[option.value]}</Text>
+              <Text style={[type.caption, { fontSize: 12, textAlign: "center" }]}>{option.hint}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Card>
+  );
+}
+
 const locationView: Record<LocationState["status"], { icon: IconName; color: string; title: string }> = {
   locating: { icon: "crosshair", color: colors.muted, title: "Konum alınıyor" },
   ok: { icon: "check-circle", color: colors.green, title: "Konum alındı" },
@@ -403,36 +482,40 @@ function LocationStatus({
   const permanentlyDenied = location.status === "denied" && !location.canAskAgain;
 
   return (
-    <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-      {location.status === "locating" ? (
-        <ActivityIndicator color={colors.green} />
-      ) : (
-        <Icon name={view.icon} size={22} color={view.color} />
-      )}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[type.body, { fontFamily: font.semibold }]}>{view.title}</Text>
-        {location.status === "ok" ? (
-          <Text style={type.caption}>
-            {location.fix.latitude.toFixed(5)}, {location.fix.longitude.toFixed(5)}
-            {location.fix.accuracy != null ? ` · ±${Math.round(location.fix.accuracy)} m` : ""}
-          </Text>
-        ) : location.status === "denied" ? (
-          <Text style={type.caption}>
-            {permanentlyDenied ? "İzni ayarlardan açabilirsin." : "Konum olmadan rapor gönderilemez."}
-          </Text>
-        ) : location.status === "unavailable" ? (
-          <Text style={type.caption}>Konum servisi kapalı olabilir veya sinyal zayıf.</Text>
+    <Card style={{ gap: space.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        {location.status === "locating" ? (
+          <ActivityIndicator color={colors.green} />
+        ) : (
+          <Icon name={view.icon} size={22} color={view.color} />
+        )}
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[type.body, { fontFamily: font.semibold }]}>{view.title}</Text>
+          {location.status === "ok" ? (
+            location.fix.accuracy != null ? (
+              <Text style={type.caption}>Yaklaşık {Math.max(Math.round(location.fix.accuracy), 1)} m hassasiyetle</Text>
+            ) : null
+          ) : location.status === "denied" ? (
+            <Text style={type.caption}>
+              {permanentlyDenied ? "İzni ayarlardan açabilirsin." : "Konum olmadan rapor gönderilemez."}
+            </Text>
+          ) : location.status === "unavailable" ? (
+            <Text style={type.caption}>Konum servisi kapalı olabilir veya sinyal zayıf.</Text>
+          ) : null}
+        </View>
+        {location.status !== "locating" && location.status !== "ok" ? (
+          <Pressable
+            onPress={permanentlyDenied ? () => Linking.openSettings() : onRetry}
+            disabled={disabled}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={{ color: colors.greenSoft, fontFamily: font.semibold }}>{permanentlyDenied ? "Ayarlar" : "Tekrar dene"}</Text>
+          </Pressable>
         ) : null}
       </View>
-      {location.status !== "locating" && location.status !== "ok" ? (
-        <Pressable
-          onPress={permanentlyDenied ? () => Linking.openSettings() : onRetry}
-          disabled={disabled}
-          hitSlop={8}
-          accessibilityRole="button"
-        >
-          <Text style={{ color: colors.greenSoft, fontFamily: font.semibold }}>{permanentlyDenied ? "Ayarlar" : "Tekrar dene"}</Text>
-        </Pressable>
+      {location.status === "ok" ? (
+        <LocationPreview latitude={location.fix.latitude} longitude={location.fix.longitude} />
       ) : null}
     </Card>
   );

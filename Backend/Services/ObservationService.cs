@@ -36,11 +36,17 @@ namespace reLeaf.Services
             decimal longitude,
             DateTime capturedAt,
             decimal? accuracyMeters,
-            int? eventId)
+            int? eventId,
+            int? wasteAmount)
         {
             if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)
             {
                 throw new ArgumentException("Konum koordinatları geçersiz.");
+            }
+
+            if (wasteAmount is < 1 or > 3)
+            {
+                throw new ArgumentException("Kirlilik miktarı geçersiz.");
             }
 
             if (capturedAt == default)
@@ -76,6 +82,7 @@ namespace reLeaf.Services
                 Latitude = latitude,
                 Longitude = longitude,
                 AccuracyMeters = accuracyMeters,
+                WasteAmount = (byte?)wasteAmount,
                 CapturedAt = DateTime.SpecifyKind(capturedAt, DateTimeKind.Utc),
                 UploadedAt = now,
                 AnalysisStatus = ObservationAnalysisStatus.Pending
@@ -157,6 +164,7 @@ namespace reLeaf.Services
                 Latitude = observation.Latitude,
                 Longitude = observation.Longitude,
                 AccuracyMeters = observation.AccuracyMeters,
+                WasteAmount = observation.WasteAmount,
                 CapturedAt = observation.CapturedAt,
                 UploadedAt = observation.UploadedAt,
                 AnalysisStatus = observation.AnalysisStatus

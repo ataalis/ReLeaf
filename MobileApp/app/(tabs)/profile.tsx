@@ -4,7 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
 import { ApiError } from "@/api/client";
 import { getUserEvents, ReleafEvent } from "@/api/events";
-import { getMyObservations, Observation, OBSERVATION_STATUS_LABEL, observationImageUrl } from "@/api/observations";
+import { getMyObservations, Observation, observationStatusLabel, observationImageUrl } from "@/api/observations";
 import { getUserBadges, getUserPoints, getUserProfile, uploadProfileImage, UserBadge, UserProfile } from "@/api/users";
 import { useAuth } from "@/auth/AuthContext";
 import { SIGN_IN_REQUIRED } from "@/auth/messages";
@@ -144,7 +144,7 @@ export default function ProfileScreen() {
       icon: "camera" as IconName,
       title: "Kirlilik gözlemi",
       when: item.capturedAt,
-      detail: OBSERVATION_STATUS_LABEL[item.analysisStatus] ?? item.analysisStatus,
+      detail: observationStatusLabel(item.analysisStatus),
       imageUrl: item.filePath ? observationImageUrl(item.filePath) : undefined,
     })),
     ...events.map((item) => ({

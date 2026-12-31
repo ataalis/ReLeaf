@@ -1,5 +1,5 @@
 import { ApiError } from "@/api/client";
-import { createObservation, Observation } from "@/api/observations";
+import { createObservation, Observation, WasteAmount } from "@/api/observations";
 import { LocationFix } from "@/capture/location";
 
 export type SubmitResult =
@@ -17,6 +17,7 @@ export async function submitReport(input: {
   capturedAt: string;
   location: LocationFix;
   eventId: number | null;
+  wasteAmount: WasteAmount;
 }): Promise<SubmitResult> {
   try {
     const observation = await createObservation({
@@ -26,6 +27,7 @@ export async function submitReport(input: {
       accuracyMeters: input.location.accuracy,
       capturedAt: input.capturedAt,
       eventId: input.eventId,
+      wasteAmount: input.wasteAmount,
     });
     return { kind: "ok", observation };
   } catch (caught) {

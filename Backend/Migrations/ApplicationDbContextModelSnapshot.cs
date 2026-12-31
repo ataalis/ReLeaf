@@ -362,6 +362,10 @@ namespace reLeaf.Migrations
                         .HasColumnType("int")
                         .HasColumnName("user_id");
 
+                    b.Property<byte?>("WasteAmount")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("waste_amount");
+
                     b.HasKey("ObservationId");
 
                     b.HasIndex("EventId");
