@@ -7,7 +7,7 @@ type EventType = keyof typeof eventTypeColors;
 const EVENT_TYPES: Record<EventType, { label: string; icon: IconName }> = {
   temizlik: { label: "Çevre Temizliği", icon: "trash-2" },
   kiyi: { label: "Kıyı ve Su Temizliği", icon: "droplet" },
-  agaclandirma: { label: "Ağaçlandırma", icon: "feather" },
+  agaclandirma: { label: "Ağaçlandırma", icon: "sprout" },
   egitim: { label: "Çevre Eğitimi", icon: "book-open" },
   diger: { label: "Diğer", icon: "calendar" },
 };

@@ -1,4 +1,5 @@
 import Feather from "@expo/vector-icons/Feather";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ComponentProps, ReactNode } from "react";
 import { useCallback, useState } from "react";
 import {
@@ -18,9 +19,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, font, radius, space, type } from "@/theme";
 import { FadeInUp, haptic, PressableScale, Windmill } from "./motion";
 
-export type IconName = ComponentProps<typeof Feather>["name"];
+// Feather'da fidan ikonu yok, o yüzden diğer setten alınır
+export type IconName = ComponentProps<typeof Feather>["name"] | "sprout";
 
 export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: string }) {
+  if (name === "sprout") {
+    return <MaterialCommunityIcons name="sprout-outline" size={size} color={color} />;
+  }
   return <Feather name={name} size={size} color={color} />;
 }
 
