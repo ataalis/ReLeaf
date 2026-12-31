@@ -66,6 +66,17 @@ export async function recoverPendingPhoto(): Promise<CapturedPhoto | null> {
   }
 }
 
+// Etkinlik fotoğrafı galeriden, kırpılmadan seçilir. Sistem seçicisi izin istemez.
+export async function pickPhoto(): Promise<CameraResult> {
+  try {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 });
+    const photo = await shrink(toPhoto(result), result.assets?.[0]);
+    return photo ? { kind: "ok", photo } : { kind: "cancelled" };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
 // Profil fotoğrafı galeriden, kare kırpılarak seçilir.
 export async function pickProfilePhoto(): Promise<CameraResult> {
   try {

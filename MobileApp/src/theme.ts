@@ -23,6 +23,7 @@ export const colors = {
   notice: "#F4EDE3", // notice-bg
 
   observation: "#C27C0E", // warning-accent
+  scrim: "rgba(16, 41, 30, 0.7)", // surface-inverse/70: fotoğraf üstündeki etiketler
   clusterHalo: "rgba(27, 67, 50, 0.25)", // map-cluster-halo
   white: "#FFFFFF",
 };

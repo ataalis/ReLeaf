@@ -2,22 +2,9 @@ import { useState } from "react";
 import { Image, Text, View } from "react-native";
 import { EventSummary, isUpcoming } from "@/api/events";
 import { observationImageUrl } from "@/api/observations";
+import { eventTypeIcon, EventTypeTag } from "@/components/EventTypeTag";
 import { Badge, Card, Icon, IconName, formatWhen } from "@/components/ui";
-import { colors, eventTypeColors, font, radius, space, type } from "@/theme";
-
-type EventType = keyof typeof eventTypeColors;
-
-const EVENT_TYPES: Record<EventType, { label: string; icon: IconName }> = {
-  temizlik: { label: "Çevre Temizliği", icon: "trash-2" },
-  kiyi: { label: "Kıyı ve Su Temizliği", icon: "droplet" },
-  agaclandirma: { label: "Ağaçlandırma", icon: "feather" },
-  egitim: { label: "Çevre Eğitimi", icon: "book-open" },
-  diger: { label: "Diğer", icon: "calendar" },
-};
-
-function asEventType(value: string): EventType {
-  return value in EVENT_TYPES ? (value as EventType) : "diger";
-}
+import { colors, space, type } from "@/theme";
 
 // Fotoğraf yoksa ya da yüklenemezse etkinlik türünün ikonu gösterilir.
 function Cover({ path, icon }: { path: string | null; icon: IconName }) {
@@ -52,25 +39,11 @@ function MetaRow({ icon, text }: { icon: IconName; text: string }) {
 }
 
 export function EventCard({ event, onPress }: { event: EventSummary; onPress: () => void }) {
-  const eventType = asEventType(event.eventType);
-  const { label, icon } = EVENT_TYPES[eventType];
-  const tag = eventTypeColors[eventType];
-
   return (
     <Card onPress={onPress} style={{ padding: 0, gap: 0, overflow: "hidden" }}>
-      <Cover path={event.coverPath} icon={icon} />
+      <Cover path={event.coverPath} icon={eventTypeIcon(event.eventType)} />
       <View style={{ padding: space.card, gap: space.sm }}>
-        <View
-          style={{
-            alignSelf: "flex-start",
-            paddingVertical: 3,
-            paddingHorizontal: 10,
-            borderRadius: radius.pill,
-            backgroundColor: tag.bg,
-          }}
-        >
-          <Text style={{ fontSize: 11, fontFamily: font.semibold, color: tag.fg }}>{label}</Text>
-        </View>
+        <EventTypeTag eventType={event.eventType} />
         <Text style={type.heading} numberOfLines={2}>
           {event.title}
         </Text>
