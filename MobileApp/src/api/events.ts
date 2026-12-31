@@ -1,5 +1,6 @@
 import { File } from "expo-file-system";
 import { apiFormRequest, apiRequest } from "@/api/client";
+import { EventFilters, EventPeriod, filterQuery, NO_FILTERS } from "@/api/eventFilters";
 
 export type ReleafEvent = {
   eventId: number;
@@ -58,8 +59,6 @@ export function isUpcoming(event: Pick<ReleafEvent, "isCompleted" | "eventDate">
   return !event.isCompleted && new Date(event.eventDate).getTime() > Date.now();
 }
 
-export type EventPeriod = "upcoming" | "past";
-
 /** Liste kartının gösterdiği alanlar; etkinliğin tamamı detay sayfasında alınır. */
 export type EventSummary = {
   eventId: number;
@@ -81,10 +80,22 @@ export const MAX_EVENT_PAGE_SIZE = 100;
 /** Yaklaşanlar en yakından, geçmiştekiler en yeniden başlar. after: önceki sayfanın son etkinliği. */
 export function getEventPage(
   period: EventPeriod,
-  { after, take = EVENT_PAGE_SIZE }: { after?: EventSummary; take?: number } = {},
+  {
+    after,
+    take = EVENT_PAGE_SIZE,
+    filters = NO_FILTERS,
+  }: { after?: EventSummary; take?: number; filters?: EventFilters } = {},
 ): Promise<EventPage> {
   const cursor = after ? `&afterDate=${encodeURIComponent(after.eventDate)}&afterId=${after.eventId}` : "";
-  return apiRequest(`/api/events/page?period=${period}&take=${take}${cursor}`, { auth: false });
+  return apiRequest(`/api/events/page?period=${period}&take=${take}${cursor}${filterQuery(period, filters)}`, { auth: false });
+}
+
+export async function getEventCount(period: EventPeriod, filters: EventFilters): Promise<number> {
+  const { count } = await apiRequest<{ count: number }>(
+    `/api/events/count?period=${period}${filterQuery(period, filters)}`,
+    { auth: false },
+  );
+  return count;
 }
 
 const ONGOING_WINDOW_MS = 24 * 60 * 60 * 1000;

@@ -35,6 +35,11 @@ namespace reLeaf.Controllers
 
         private const int MaxPageSize = 100;
 
+        private const string InvalidPeriodMessage = "Geçersiz liste. upcoming ya da past olmalı.";
+
+        private const double EarthRadiusKm = 6371;
+        private const double RadiansPerDegree = Math.PI / 180;
+
         /// <summary>
         /// EventsController sınıfı constructor'ı
         /// </summary>
@@ -364,6 +369,51 @@ namespace reLeaf.Controllers
             }
         }
 
+        private static bool IsValidPeriod(string period) => period == "upcoming" || period == "past";
+
+        /// <summary>
+        /// Yaklaşan ya da geçmiş etkinliklerden filtrelere uyanlar (sırasız)
+        /// </summary>
+        private IQueryable<Events> FilterEvents(string period, EventFilterQuery filter)
+        {
+            var now = DateTime.UtcNow;
+            Expression<Func<Events, bool>> inPeriod = period == "upcoming"
+                ? e => e.EventDate > now && !e.IsCompleted
+                : e => e.EventDate <= now || e.IsCompleted;
+            var query = _context.Events.AsNoTracking().Where(inPeriod);
+
+            if (filter.Types.Count > 0)
+            {
+                var types = filter.Types;
+                query = query.Where(e => types.Contains(e.EventType));
+            }
+            if (filter.From != null)
+            {
+                var from = ToUtc(filter.From.Value);
+                query = query.Where(e => e.EventDate >= from);
+            }
+            if (filter.To != null)
+            {
+                var to = ToUtc(filter.To.Value);
+                query = query.Where(e => e.EventDate < to);
+            }
+            if (filter.Latitude != null && filter.Longitude != null && filter.RadiusKm != null)
+            {
+                // Haversine: uzaklığın kendisi yerine sin² değeri karşılaştırılır, böylece
+                // yuvarlama hatası veritabanında tanımsız bir arcsin/arccos hesabına yol açmaz.
+                var latitude = filter.Latitude.Value;
+                var longitude = filter.Longitude.Value;
+                var cosLatitude = Math.Cos(latitude * RadiansPerDegree);
+                var limit = Math.Pow(Math.Sin(filter.RadiusKm.Value / EarthRadiusKm / 2), 2);
+                query = query.Where(e =>
+                    Math.Pow(Math.Sin(((double)e.Latitude - latitude) * RadiansPerDegree / 2), 2)
+                    + cosLatitude * Math.Cos((double)e.Latitude * RadiansPerDegree)
+                        * Math.Pow(Math.Sin(((double)e.Longitude - longitude) * RadiansPerDegree / 2), 2)
+                    <= limit);
+            }
+            return query;
+        }
+
         /// <summary>
         /// Etkinlikleri sayfa sayfa listeler: yaklaşanlar en yakından, geçmiştekiler en yeniden başlar
         /// </summary>
@@ -371,25 +421,22 @@ namespace reLeaf.Controllers
         /// <param name="afterDate">Önceki sayfanın son etkinliğinin tarihi (ilk sayfada boş)</param>
         /// <param name="afterId">Önceki sayfanın son etkinliğinin kimliği (ilk sayfada boş)</param>
         /// <param name="take">Sayfadaki etkinlik sayısı (en fazla 100)</param>
+        /// <param name="filter">Tür, tarih ve uzaklık filtreleri</param>
         [HttpGet("page")]
         public async Task<ActionResult<EventPageDto>> GetEventPage(
-            string period = "upcoming", DateTime? afterDate = null, int? afterId = null, int take = 20)
+            string period = "upcoming", DateTime? afterDate = null, int? afterId = null, int take = 20,
+            [FromQuery] EventFilterQuery? filter = null)
         {
-            if (period != "upcoming" && period != "past")
+            if (!IsValidPeriod(period))
             {
-                return BadRequest(new { message = "Geçersiz liste. upcoming ya da past olmalı." });
+                return BadRequest(new { message = InvalidPeriodMessage });
             }
 
             try
             {
                 var upcoming = period == "upcoming";
-                var now = DateTime.UtcNow;
                 take = Math.Clamp(take, 1, MaxPageSize);
-
-                Expression<Func<Events, bool>> inPeriod = upcoming
-                    ? e => e.EventDate > now && !e.IsCompleted
-                    : e => e.EventDate <= now || e.IsCompleted;
-                var query = _context.Events.AsNoTracking().Where(inPeriod);
+                var query = FilterEvents(period, filter ?? new EventFilterQuery());
 
                 // Sıra numarası yerine son etkinlikten devam edilir; arada etkinlik eklenir ya da
                 // başlarsa liste kaymaz, hiçbir etkinlik atlanmaz ya da iki kez gelmez.
@@ -436,6 +483,32 @@ namespace reLeaf.Controllers
                 _logger.LogError(ex, "Etkinlik sayfası getirilirken hata oluştu Period: {Period}", period);
                 return StatusCode(StatusCodes.Status500InternalServerError,
                     new { message = "Etkinlikleri getirirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Filtrelere uyan etkinlik sayısı
+        /// </summary>
+        /// <param name="period">upcoming ya da past</param>
+        /// <param name="filter">Tür, tarih ve uzaklık filtreleri</param>
+        [HttpGet("count")]
+        public async Task<ActionResult<EventCountDto>> GetEventCount(
+            string period = "upcoming", [FromQuery] EventFilterQuery? filter = null)
+        {
+            if (!IsValidPeriod(period))
+            {
+                return BadRequest(new { message = InvalidPeriodMessage });
+            }
+
+            try
+            {
+                return Ok(new EventCountDto { Count = await FilterEvents(period, filter ?? new EventFilterQuery()).CountAsync() });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlik sayısı alınırken hata oluştu Period: {Period}", period);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Etkinlik sayısı alınırken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 

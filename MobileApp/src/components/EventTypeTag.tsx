@@ -12,6 +12,8 @@ const EVENT_TYPES: Record<EventType, { label: string; icon: IconName }> = {
   diger: { label: "Diğer", icon: "calendar" },
 };
 
+export const EVENT_TYPE_KEYS = Object.keys(EVENT_TYPES);
+
 function asEventType(value: string): EventType {
   return value in EVENT_TYPES ? (value as EventType) : "diger";
 }
