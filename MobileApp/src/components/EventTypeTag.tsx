@@ -7,7 +7,7 @@ type EventType = keyof typeof eventTypeColors;
 const EVENT_TYPES: Record<EventType, { label: string; icon: IconName }> = {
   temizlik: { label: "Çevre Temizliği", icon: "trash-2" },
   kiyi: { label: "Kıyı ve Su Temizliği", icon: "droplet" },
-  agaclandirma: { label: "Ağaçlandırma", icon: "feather" },
+  agaclandirma: { label: "Ağaçlandırma", icon: "sprout" },
   egitim: { label: "Çevre Eğitimi", icon: "book-open" },
   diger: { label: "Diğer", icon: "calendar" },
 };
@@ -16,13 +16,14 @@ function asEventType(value: string): EventType {
   return value in EVENT_TYPES ? (value as EventType) : "diger";
 }
 
-export function eventTypeIcon(eventType: string): IconName {
-  return EVENT_TYPES[asEventType(eventType)].icon;
+/** Etkinlik türünün adı, ikonu ve renkleri (fg: yazı ve ikon, bg: zemin) */
+export function eventTypeLook(eventType: string): { label: string; icon: IconName; fg: string; bg: string } {
+  const key = asEventType(eventType);
+  return { ...EVENT_TYPES[key], ...eventTypeColors[key] };
 }
 
 export function EventTypeTag({ eventType }: { eventType: string }) {
-  const key = asEventType(eventType);
-  const { fg, bg } = eventTypeColors[key];
+  const { label, fg, bg } = eventTypeLook(eventType);
   return (
     <View
       style={{
@@ -33,7 +34,7 @@ export function EventTypeTag({ eventType }: { eventType: string }) {
         backgroundColor: bg,
       }}
     >
-      <Text style={{ fontSize: 11, fontFamily: font.semibold, color: fg }}>{EVENT_TYPES[key].label}</Text>
+      <Text style={{ fontSize: 11, fontFamily: font.semibold, color: fg }}>{label}</Text>
     </View>
   );
 }
