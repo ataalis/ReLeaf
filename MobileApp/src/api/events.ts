@@ -51,16 +51,37 @@ export async function getUpcomingEvents(): Promise<ReleafEvent[]> {
 }
 
 /** Başlama saati geçmemiş ve tamamlanmamış etkinlik: yalnızca bunlara katılınabilir. */
-export function isUpcoming(event: ReleafEvent): boolean {
+export function isUpcoming(event: Pick<ReleafEvent, "isCompleted" | "eventDate">): boolean {
   return !event.isCompleted && new Date(event.eventDate).getTime() > Date.now();
 }
 
-/** Tamamlanmış ya da saati geçmiş etkinlikler, en yeniden eskiye. */
-export async function getPastEvents(): Promise<ReleafEvent[]> {
-  const items = await getEvents();
-  return items
-    .filter((item) => !isUpcoming(item))
-    .sort((a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime());
+export type EventPeriod = "upcoming" | "past";
+
+/** Liste kartının gösterdiği alanlar; etkinliğin tamamı detay sayfasında alınır. */
+export type EventSummary = {
+  eventId: number;
+  eventDate: string;
+  title: string;
+  location: string;
+  eventType: string;
+  isCompleted: boolean;
+  participantCount: number;
+  coverPath: string | null;
+};
+
+export type EventPage = { items: EventSummary[]; hasMore: boolean };
+
+export const EVENT_PAGE_SIZE = 20;
+/** Sunucunun tek istekte verdiği en fazla etkinlik (EventsController, MaxPageSize). */
+export const MAX_EVENT_PAGE_SIZE = 100;
+
+/** Yaklaşanlar en yakından, geçmiştekiler en yeniden başlar. after: önceki sayfanın son etkinliği. */
+export function getEventPage(
+  period: EventPeriod,
+  { after, take = EVENT_PAGE_SIZE }: { after?: EventSummary; take?: number } = {},
+): Promise<EventPage> {
+  const cursor = after ? `&afterDate=${encodeURIComponent(after.eventDate)}&afterId=${after.eventId}` : "";
+  return apiRequest(`/api/events/page?period=${period}&take=${take}${cursor}`, { auth: false });
 }
 
 const ONGOING_WINDOW_MS = 24 * 60 * 60 * 1000;

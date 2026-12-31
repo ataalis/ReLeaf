@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
+  RefreshControlProps,
   ScrollView,
   StyleProp,
   Text,
@@ -21,6 +22,28 @@ export type IconName = ComponentProps<typeof Feather>["name"];
 
 export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: string }) {
   return <Feather name={name} size={size} color={color} />;
+}
+
+// Yerel çark gizlenir, yerine RefreshingWindmill gösterilir. Kalan özellikleri (Android'de
+// içeriği saran çocuk dahil) kaydırma bileşeni verir, o yüzden olduğu gibi aktarılır.
+export function WindmillRefreshControl(props: RefreshControlProps) {
+  return (
+    <RefreshControl
+      {...props}
+      tintColor="transparent"
+      colors={["transparent"]}
+      progressBackgroundColor="transparent"
+      style={[props.style, { backgroundColor: "transparent" }]}
+    />
+  );
+}
+
+export function RefreshingWindmill() {
+  return (
+    <FadeInUp style={{ alignItems: "center", marginBottom: -space.sm }}>
+      <Windmill size={32} />
+    </FadeInUp>
+  );
 }
 
 export function AppScreen({
@@ -81,23 +104,11 @@ export function AppScreen({
         keyboardShouldPersistTaps="handled"
         refreshControl={
           onRefresh ? (
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              // Yerel çark gizlenir, yerine rüzgar gülü gösterilir
-              tintColor="transparent"
-              colors={["transparent"]}
-              progressBackgroundColor="transparent"
-              style={{ backgroundColor: "transparent" }}
-            />
+            <WindmillRefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
           ) : undefined
         }
       >
-        {refreshing ? (
-          <FadeInUp style={{ alignItems: "center", marginBottom: -space.sm }}>
-            <Windmill size={32} />
-          </FadeInUp>
-        ) : null}
+        {refreshing ? <RefreshingWindmill /> : null}
         {header}
         {children}
       </ScrollView>

@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { Text } from "react-native";
@@ -13,12 +13,14 @@ import {
 } from "@/api/events";
 import { useAuth } from "@/auth/AuthContext";
 import { SIGN_IN_REQUIRED } from "@/auth/messages";
+import { LocationPreview } from "@/components/LocationPreview";
 import { AppScreen, Card, Notice, PrimaryButton, formatWhen } from "@/components/ui";
 import { type } from "@/theme";
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const eventId = Number(id);
+  const router = useRouter();
   const { status, user } = useAuth();
   const [event, setEvent] = useState<ReleafEvent | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -87,6 +89,14 @@ export default function EventDetailScreen() {
     }
   }
 
+  function showOnMap({ latitude, longitude }: ReleafEvent) {
+    // Detay kapanır, alttaki Harita sekmesi açılır. focus: ikinci kez gelinince de yeniden odaklanır.
+    router.dismissTo({
+      pathname: "/map",
+      params: { latitude: String(latitude), longitude: String(longitude), focus: String(Date.now()) },
+    });
+  }
+
   return (
     <AppScreen title={event?.title ?? "Etkinlik"}>
       {error ? <Notice text={error} /> : null}
@@ -96,9 +106,11 @@ export default function EventDetailScreen() {
           <Text style={type.body}>{formatWhen(event.eventDate)}</Text>
           <Text style={type.caption}>{event.location}</Text>
           <Text style={type.body}>{event.description}</Text>
-          <Text style={type.caption}>
-            {event.latitude.toFixed(5)}, {event.longitude.toFixed(5)}
-          </Text>
+          <LocationPreview latitude={event.latitude} longitude={event.longitude} />
+          {/* Haritada yalnızca yaklaşan etkinliklerin pini var */}
+          {isUpcoming(event) ? (
+            <PrimaryButton title="Haritada gör" variant="secondary" icon="map" onPress={() => showOnMap(event)} />
+          ) : null}
         </Card>
       ) : null}
       <PrimaryButton

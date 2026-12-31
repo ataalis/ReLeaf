@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -31,6 +32,8 @@ namespace reLeaf.Controllers
 
         // Web formundaki sınırla (EventForm.js, MAX_YEARS_AHEAD) aynı olmalı
         private const int MaxYearsAhead = 3;
+
+        private const int MaxPageSize = 100;
 
         /// <summary>
         /// EventsController sınıfı constructor'ı
@@ -358,6 +361,81 @@ namespace reLeaf.Controllers
                 _logger.LogError(ex, "Yaklaşan etkinlikleri getirirken hata oluştu");
                 return StatusCode(StatusCodes.Status500InternalServerError, 
                     new { message = "Yaklaşan etkinlikleri getirirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
+        /// Etkinlikleri sayfa sayfa listeler: yaklaşanlar en yakından, geçmiştekiler en yeniden başlar
+        /// </summary>
+        /// <param name="period">upcoming ya da past</param>
+        /// <param name="afterDate">Önceki sayfanın son etkinliğinin tarihi (ilk sayfada boş)</param>
+        /// <param name="afterId">Önceki sayfanın son etkinliğinin kimliği (ilk sayfada boş)</param>
+        /// <param name="take">Sayfadaki etkinlik sayısı (en fazla 100)</param>
+        [HttpGet("page")]
+        public async Task<ActionResult<EventPageDto>> GetEventPage(
+            string period = "upcoming", DateTime? afterDate = null, int? afterId = null, int take = 20)
+        {
+            if (period != "upcoming" && period != "past")
+            {
+                return BadRequest(new { message = "Geçersiz liste. upcoming ya da past olmalı." });
+            }
+
+            try
+            {
+                var upcoming = period == "upcoming";
+                var now = DateTime.UtcNow;
+                take = Math.Clamp(take, 1, MaxPageSize);
+
+                Expression<Func<Events, bool>> inPeriod = upcoming
+                    ? e => e.EventDate > now && !e.IsCompleted
+                    : e => e.EventDate <= now || e.IsCompleted;
+                var query = _context.Events.AsNoTracking().Where(inPeriod);
+
+                // Sıra numarası yerine son etkinlikten devam edilir; arada etkinlik eklenir ya da
+                // başlarsa liste kaymaz, hiçbir etkinlik atlanmaz ya da iki kez gelmez.
+                if (afterDate != null && afterId != null)
+                {
+                    var date = ToUtc(afterDate.Value);
+                    Expression<Func<Events, bool>> afterCursor = upcoming
+                        ? e => e.EventDate > date || (e.EventDate == date && e.EventId > afterId)
+                        : e => e.EventDate < date || (e.EventDate == date && e.EventId < afterId);
+                    query = query.Where(afterCursor);
+                }
+
+                query = upcoming
+                    ? query.OrderBy(e => e.EventDate).ThenBy(e => e.EventId)
+                    : query.OrderByDescending(e => e.EventDate).ThenByDescending(e => e.EventId);
+
+                // Bir fazlası istenir: gelirse sonraki sayfa vardır
+                var items = await query
+                    .Take(take + 1)
+                    .Select(e => new EventSummaryDto
+                    {
+                        EventId = e.EventId,
+                        EventDate = e.EventDate,
+                        Title = e.Title,
+                        Location = e.Location,
+                        EventType = e.EventType,
+                        IsCompleted = e.IsCompleted,
+                        ParticipantCount = e.Participants.Count,
+                        // Kapak: organizatörün seçtiği "sonra" fotoğrafı, yoksa ilk yüklenen
+                        CoverPath = e.MediaList
+                            .OrderBy(m => m.MediaId == e.ShowcaseAfterMediaId ? 0 : 1)
+                            .ThenBy(m => m.MediaId)
+                            .Select(m => m.FilePath)
+                            .FirstOrDefault()
+                    })
+                    .ToListAsync();
+
+                var hasMore = items.Count > take;
+                if (hasMore) items.RemoveAt(take);
+                return Ok(new EventPageDto { Items = items, HasMore = hasMore });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Etkinlik sayfası getirilirken hata oluştu Period: {Period}", period);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Etkinlikleri getirirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
             }
         }
 
