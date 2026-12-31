@@ -23,6 +23,7 @@ export const colors = {
   notice: "#F4EDE3", // notice-bg
 
   observation: "#C27C0E", // warning-accent
+  scrim: "rgba(16, 41, 30, 0.7)", // surface-inverse/70: fotoğraf üstündeki etiketler
   clusterHalo: "rgba(27, 67, 50, 0.25)", // map-cluster-halo
   white: "#FFFFFF",
 };
@@ -49,6 +50,15 @@ export const radius = {
 export const shadow = {
   raised: "0 4px 12px rgba(16, 41, 30, 0.10)", // harita üstünde yüzen kontroller
   overlay: "0 12px 32px rgba(16, 41, 30, 0.18)", // harita detay kartı
+};
+
+// Etkinlik türü etiketi (event-*, event-*-bg)
+export const eventTypeColors = {
+  temizlik: { fg: "#1E5A63", bg: "#E3F0F2" },
+  kiyi: { fg: "#23466E", bg: "#E6EDF5" },
+  agaclandirma: { fg: "#1B4332", bg: "#E5F0E8" },
+  egitim: { fg: "#5B3A6B", bg: "#F1EAF4" },
+  diger: { fg: "#3E4A44", bg: "#EEF1EF" },
 };
 
 // Isı katmanı: gözlem yoğunluğu azdan (0) çoğa (1)

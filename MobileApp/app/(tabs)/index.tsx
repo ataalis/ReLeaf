@@ -2,7 +2,7 @@ import { Href, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import { ApiError } from "@/api/client";
-import { getUpcomingEvents, getUserEvents, ReleafEvent } from "@/api/events";
+import { EventSummary, getEventPage, getUserEvents, ReleafEvent } from "@/api/events";
 import { getMyObservations, Observation } from "@/api/observations";
 import { useAuth } from "@/auth/AuthContext";
 import { EventCard } from "@/components/EventCard";
@@ -25,7 +25,7 @@ const PREVIEW_COUNT = 3;
 export default function HomeScreen() {
   const router = useRouter();
   const { status, user } = useAuth();
-  const [upcoming, setUpcoming] = useState<ReleafEvent[]>([]);
+  const [upcoming, setUpcoming] = useState<EventSummary[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [mine, setMine] = useState<Observation[] | null>(null);
@@ -36,7 +36,7 @@ export default function HomeScreen() {
     setEventsLoading(true);
     setEventsError(null);
     try {
-      setUpcoming(await getUpcomingEvents());
+      setUpcoming((await getEventPage("upcoming", { take: PREVIEW_COUNT })).items);
     } catch (caught) {
       setUpcoming([]);
       setEventsError(caught instanceof ApiError ? caught.message : "Etkinlikler alınamadı.");
@@ -128,13 +128,11 @@ export default function HomeScreen() {
       {eventsLoading ? (
         <LoadingState />
       ) : upcoming.length > 0 ? (
-        upcoming
-          .slice(0, PREVIEW_COUNT)
-          .map((item, index) => (
-            <FadeInUp key={item.eventId} index={index}>
-              <EventCard event={item} onPress={() => router.push(`/events/${item.eventId}` as Href)} />
-            </FadeInUp>
-          ))
+        upcoming.map((item, index) => (
+          <FadeInUp key={item.eventId} index={index}>
+            <EventCard event={item} onPress={() => router.push(`/events/${item.eventId}` as Href)} />
+          </FadeInUp>
+        ))
       ) : !eventsError ? (
         <EmptyState icon="calendar" title="Yaklaşan etkinlik yok" />
       ) : null}

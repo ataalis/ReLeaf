@@ -30,6 +30,8 @@ export default function RootLayout() {
         <Stack.Screen name="login" options={{ title: "Giriş" }} />
         <Stack.Screen name="register" options={{ title: "Kayıt" }} />
         <Stack.Screen name="events/[id]" options={{ title: "Etkinlik" }} />
+        <Stack.Screen name="events/participants" options={{ title: "Katılımcılar" }} />
+        <Stack.Screen name="events/add-photo" options={{ title: "Fotoğraf ekle" }} />
       </Stack>
     </AuthProvider>
   );
