@@ -346,7 +346,17 @@ export function LoadingState({ text = "Yükleniyor" }: { text?: string }) {
   );
 }
 
-export function Chip({ title, active, onPress }: { title: string; active: boolean; onPress: () => void }) {
+export function Chip({
+  title,
+  icon,
+  active,
+  onPress,
+}: {
+  title: string;
+  icon?: IconName;
+  active: boolean;
+  onPress: () => void;
+}) {
   return (
     <PressableScale
       onPress={() => {
@@ -356,8 +366,12 @@ export function Chip({ title, active, onPress }: { title: string; active: boolea
       hapticOnPress={false}
       scaleTo={0.94}
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ selected: active }}
       style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
         paddingVertical: space.sm,
         paddingHorizontal: 14,
         borderRadius: radius.pill,
@@ -366,6 +380,7 @@ export function Chip({ title, active, onPress }: { title: string; active: boolea
         borderColor: active ? colors.green : colors.line,
       }}
     >
+      {icon ? <Icon name={icon} size={15} color={active ? colors.white : colors.muted} /> : null}
       <Text style={{ color: active ? colors.white : colors.text, fontFamily: font.semibold, fontSize: 14 }}>{title}</Text>
     </PressableScale>
   );

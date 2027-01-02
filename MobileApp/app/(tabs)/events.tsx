@@ -2,8 +2,10 @@ import { Href, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
 import { ApiError } from "@/api/client";
-import { EVENT_PAGE_SIZE, EventPage, EventPeriod, getEventPage, MAX_EVENT_PAGE_SIZE } from "@/api/events";
+import { EventFilters, EventPeriod, NO_FILTERS } from "@/api/eventFilters";
+import { EVENT_PAGE_SIZE, EventPage, getEventPage, MAX_EVENT_PAGE_SIZE } from "@/api/events";
 import { EventCard, EventGridCard } from "@/components/EventCard";
+import { ActiveFilters, countFilters, EventFilterSheet, FilterButton } from "@/components/EventFilters";
 import { FadeInUp, haptic } from "@/components/motion";
 import {
   AppScreen,
@@ -26,6 +28,9 @@ const ANIMATED_COUNT = 6;
 export default function EventsScreen() {
   const [period, setPeriod] = useState<EventPeriod>("upcoming");
   const [layout, setLayout] = useState<EventsLayout>("list");
+  // Bilerek kaydedilmez: unutulan bir filtre sonraki açılışta etkinlik yokmuş gibi gösterirdi
+  const [filters, setFilters] = useState<EventFilters>(NO_FILTERS);
+  const [filtering, setFiltering] = useState(false);
 
   useEffect(() => {
     loadEventsLayout().then(setLayout);
@@ -36,6 +41,12 @@ export default function EventsScreen() {
     saveEventsLayout(next);
   }
 
+  function changePeriod(next: EventPeriod) {
+    setPeriod(next);
+    // Geçmişte hafta sonu seçeneği yok
+    if (next === "past" && filters.date === "weekend") setFilters({ ...filters, date: "all" });
+  }
+
   return (
     <AppScreen
       title="Etkinlikler"
@@ -43,11 +54,35 @@ export default function EventsScreen() {
       headerRight={<LayoutPicker value={layout} onChange={changeLayout} />}
       fill
     >
-      <View style={{ flexDirection: "row", gap: space.sm }}>
-        <Chip title="Yaklaşan" active={period === "upcoming"} onPress={() => setPeriod("upcoming")} />
-        <Chip title="Geçmiş" active={period === "past"} onPress={() => setPeriod("past")} />
+      <View style={{ gap: space.md }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          <Chip title="Yaklaşan" active={period === "upcoming"} onPress={() => changePeriod("upcoming")} />
+          <Chip title="Geçmiş" active={period === "past"} onPress={() => changePeriod("past")} />
+          <View style={{ marginLeft: "auto" }}>
+            <FilterButton count={countFilters(filters)} onPress={() => setFiltering(true)} />
+          </View>
+        </View>
+        <ActiveFilters period={period} filters={filters} onChange={setFilters} />
       </View>
-      <EventList key={period} period={period} layout={layout} />
+      <EventList
+        // Liste ya da filtre değişince baştan kurulur; öncekinin geciken yanıtı yenisine karışmaz
+        key={JSON.stringify([period, filters])}
+        period={period}
+        filters={filters}
+        layout={layout}
+        onClearFilters={() => setFilters(NO_FILTERS)}
+      />
+      {filtering ? (
+        <EventFilterSheet
+          period={period}
+          initial={filters}
+          onApply={(next) => {
+            setFilters(next);
+            setFiltering(false);
+          }}
+          onClose={() => setFiltering(false)}
+        />
+      ) : null}
     </AppScreen>
   );
 }
@@ -103,7 +138,17 @@ function errorText(caught: unknown): string {
   return caught instanceof ApiError ? caught.message : "Etkinlikler alınamadı.";
 }
 
-function EventList({ period, layout }: { period: EventPeriod; layout: EventsLayout }) {
+function EventList({
+  period,
+  filters,
+  layout,
+  onClearFilters,
+}: {
+  period: EventPeriod;
+  filters: EventFilters;
+  layout: EventsLayout;
+  onClearFilters: () => void;
+}) {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const grid = layout === "grid";
@@ -130,7 +175,7 @@ function EventList({ period, layout }: { period: EventPeriod; layout: EventsLayo
     try {
       const loaded = pageRef.current?.items.length ?? 0;
       const take = Math.min(MAX_EVENT_PAGE_SIZE, Math.max(EVENT_PAGE_SIZE, loaded));
-      const fresh = await getEventPage(period, { take });
+      const fresh = await getEventPage(period, { take, filters });
       if (current !== latestRefresh.current) return;
       const old = pageRef.current;
       const last = fresh.items.at(-1);
@@ -140,7 +185,7 @@ function EventList({ period, layout }: { period: EventPeriod; layout: EventsLayo
     } catch (caught) {
       if (current === latestRefresh.current) setError(errorText(caught));
     }
-  }, [period, show]);
+  }, [period, filters, show]);
 
   const loadMore = useCallback(async () => {
     const last = pageRef.current?.items.at(-1);
@@ -148,7 +193,7 @@ function EventList({ period, layout }: { period: EventPeriod; layout: EventsLayo
     loadingMore.current = true;
     setMoreError(null);
     try {
-      const next = await getEventPage(period, { after: last });
+      const next = await getEventPage(period, { after: last, filters });
       // Bu sırada yenilenen listenin sonu değiştiyse gelen sayfa oraya eklenemez
       const old = pageRef.current;
       if (old.items.at(-1)?.eventId !== last.eventId) return;
@@ -158,7 +203,7 @@ function EventList({ period, layout }: { period: EventPeriod; layout: EventsLayo
     } finally {
       loadingMore.current = false;
     }
-  }, [period, show]);
+  }, [period, filters, show]);
 
   useFocusEffect(
     useCallback(() => {
@@ -210,7 +255,14 @@ function EventList({ period, layout }: { period: EventPeriod; layout: EventsLayo
         ) : undefined
       }
       ListEmptyComponent={
-        page ? (
+        page && countFilters(filters) > 0 ? (
+          <EmptyState
+            icon="sliders"
+            title="Filtrelere uyan etkinlik yok"
+            text="Daha geniş bir tarih ya da uzaklık seçmeyi deneyebilirsin."
+            action={<PrimaryButton title="Filtreleri temizle" variant="secondary" onPress={onClearFilters} />}
+          />
+        ) : page ? (
           <EmptyState
             icon="calendar"
             title={period === "upcoming" ? "Yaklaşan etkinlik yok" : "Geçmiş etkinlik yok"}

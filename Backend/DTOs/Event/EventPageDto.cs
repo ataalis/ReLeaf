@@ -24,4 +24,9 @@ namespace reLeaf.DTOs.Event
         public List<EventSummaryDto> Items { get; set; } = new();
         public bool HasMore { get; set; }
     }
+
+    public class EventCountDto
+    {
+        public int Count { get; set; }
+    }
 }
