@@ -6,6 +6,7 @@ import { addEventPhoto, PhotoPhase } from "@/api/events";
 import { CameraResult, capturePhoto, pickPhoto } from "@/capture/camera";
 import { haptic } from "@/components/motion";
 import { Icon, Notice, PrimaryButton } from "@/components/ui";
+import { UploadProgress } from "@/components/UploadProgress";
 import { colors, font, radius, space, type } from "@/theme";
 
 const PHASES: { value: PhotoPhase; label: string; hint: string }[] = [
@@ -24,6 +25,8 @@ export default function AddPhotoScreen() {
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Gönderim sürerken gönderilen oran */
+  const [sentRatio, setSentRatio] = useState<number | null>(null);
 
   async function choose(open: () => Promise<CameraResult>) {
     setBusy(true);
@@ -44,14 +47,16 @@ export default function AddPhotoScreen() {
   async function send() {
     if (!uri) return;
     setBusy(true);
+    setSentRatio(0);
     setError(null);
     try {
-      await addEventPhoto(Number(id), uri, phase);
+      await addEventPhoto(Number(id), uri, phase, setSentRatio);
       haptic.success();
       // Detay sayfası öne gelince yeni fotoğrafla yenilenir
       router.back();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Fotoğraf yüklenemedi.");
+      setSentRatio(null);
       setBusy(false);
     }
   }
@@ -125,7 +130,11 @@ export default function AddPhotoScreen() {
         <PrimaryButton title="Ayarları aç" variant="secondary" icon="settings" onPress={() => Linking.openSettings()} />
       ) : null}
 
-      {uri ? <PrimaryButton title={busy ? "Yükleniyor" : "Fotoğrafı ekle"} icon="upload-cloud" onPress={send} disabled={busy} /> : null}
+      {sentRatio != null ? (
+        <UploadProgress ratio={sentRatio} />
+      ) : uri ? (
+        <PrimaryButton title="Fotoğrafı ekle" icon="upload-cloud" onPress={send} disabled={busy} />
+      ) : null}
       <PrimaryButton
         title={uri ? "Yeniden çek" : "Fotoğraf çek"}
         icon="camera"

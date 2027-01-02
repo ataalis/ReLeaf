@@ -1,38 +1,60 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-hot-toast';
 import { FiAlertCircle, FiCheckCircle } from 'react-icons/fi';
 import api from '../services/api';
 import AuthCard from '../components/AuthCard';
+import CodeInput from '../components/CodeInput';
 import { apiErrorMessage } from '../utils/apiError';
 
-// /verify-email?token=...: yeni hesabın adresini ya da değiştirilen adresi onaylar.
-// /verify-organization?token=... (forOrganization): kuruluşun kurumsal adresini onaylar.
-// Bağlantının ait olduğu hesapla giriş yapılmış olmalı; değilse önce girişe yönlendirir.
-const VerifyEmail = ({ forOrganization = false }) => {
+// /verify-email: kayıttan sonra ve üstteki uyarıdan gelinir; e-postaya giden kod girilir.
+// Zorunlu değil, "Sonra" ile geçilir.
+const VerifyEmail = () => {
   const { t } = useTranslation();
   const location = useLocation();
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') || '';
-  const signedIn = api.auth.isAuthenticated();
-  const [email, setEmail] = useState(null);
+  const user = api.auth.getCurrentUser();
+  const signedIn = api.auth.isAuthenticated() && user;
+  const [code, setCode] = useState('');
+  const [verified, setVerified] = useState(Boolean(user?.emailVerified));
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // Kayda bir etkinlik sayfasından gelindiyse oraya dönülür
+  const from = location.state?.from;
+  const next = { to: from ? `${from.pathname}${from.search || ''}` : '/', state: from?.state };
 
+  // Kayıt formu kaydırılmışken gelinirse kod alanı görünür kalsın
   useEffect(() => {
-    if (!signedIn) return undefined;
-    let active = true;
-    const request = forOrganization ? api.organization.verifyOfficialEmail(token) : api.auth.verifyEmail(token);
-    request
-      .then((res) => {
-        if (!active) return;
-        if (!forOrganization) api.auth.updateCurrentUser({ email: res.data.email, emailVerified: true });
-        setEmail(res.data.email);
-      })
-      .catch((err) => active && setError(apiErrorMessage(err, 'verifyEmail.failed')));
-    return () => {
-      active = false;
-    };
-  }, [token, signedIn, forOrganization]);
+    window.scrollTo(0, 0);
+  }, []);
+
+  const run = async (action, fallbackKey) => {
+    setError(null);
+    setBusy(true);
+    try {
+      await action();
+    } catch (err) {
+      setError(apiErrorMessage(err, fallbackKey));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const res = await api.auth.verifyEmail(code);
+      api.auth.updateCurrentUser({ email: res.data.email, emailVerified: true });
+      setVerified(true);
+    }, 'verifyEmail.failed');
+  };
+
+  const handleResend = () =>
+    run(async () => {
+      await api.auth.resendVerification();
+      setCode('');
+      toast.success(t('verifyEmail.codeSent', { email: user.email }));
+    }, 'verifyEmail.sendFailed');
 
   if (!signedIn) {
     return (
@@ -44,28 +66,42 @@ const VerifyEmail = ({ forOrganization = false }) => {
     );
   }
 
-  return (
-    <AuthCard title={t('verifyEmail.title')}>
-      {error ? (
-        <div className="alert alert-danger" role="alert">
-          <FiAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-          {error}
-        </div>
-      ) : email ? (
+  if (verified) {
+    return (
+      <AuthCard title={t('verifyEmail.title')}>
         <div className="alert alert-success" role="status">
           <FiCheckCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-          {t('verifyEmail.done', { email })}
+          {t('verifyEmail.done', { email: user.email })}
         </div>
-      ) : (
-        <p className="text-center text-body text-ink-muted" role="status">
-          {t('verifyEmail.checking')}
-        </p>
-      )}
-      <p className="mt-6 text-center">
-        <Link to="/" className="link">
-          {t('auth.backHome')}
+        <Link to={next.to} state={next.state} replace className="btn btn-primary w-full mt-6">
+          {t('verifyEmail.continue')}
         </Link>
-      </p>
+      </AuthCard>
+    );
+  }
+
+  return (
+    <AuthCard title={t('verifyEmail.title')} subtitle={t('verifyEmail.enterCode', { email: user.email })}>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {error && (
+          <div className="alert alert-danger" role="alert">
+            <FiAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            {error}
+          </div>
+        )}
+        <CodeInput id="code" value={code} onChange={setCode} />
+        <button type="submit" disabled={busy} className="btn btn-primary w-full">
+          {t('verifyEmail.submit')}
+        </button>
+      </form>
+      <div className="mt-6 flex items-center justify-between">
+        <button type="button" className="link" onClick={handleResend} disabled={busy}>
+          {t('verifyEmail.resendCode')}
+        </button>
+        <Link to={next.to} state={next.state} replace className="link">
+          {t('verifyEmail.later')}
+        </Link>
+      </div>
     </AuthCard>
   );
 };

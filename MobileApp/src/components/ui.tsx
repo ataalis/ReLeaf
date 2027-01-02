@@ -3,7 +3,6 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ComponentProps, ReactNode } from "react";
 import { useCallback, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   RefreshControlProps,
@@ -11,7 +10,6 @@ import {
   StyleProp,
   Text,
   TextInput,
-  TextInputProps,
   View,
   ViewStyle,
 } from "react-native";
@@ -218,22 +216,66 @@ export function PrimaryButton({
   );
 }
 
-export function Field(props: TextInputProps) {
+/** secureTextEntry verilirse yanında şifreyi gösterme düğmesi olur. */
+export function Field({ label, secureTextEntry, ...props }: ComponentProps<typeof TextInput> & { label: string }) {
+  const [focused, setFocused] = useState(false);
+  const [shown, setShown] = useState(false);
   return (
-    <TextInput
-      placeholderTextColor={colors.subtle}
-      {...props}
-      style={{
-        borderWidth: 1,
-        borderColor: colors.line,
-        borderRadius: radius.md,
-        paddingHorizontal: space.md,
-        paddingVertical: space.md,
-        fontFamily: font.regular,
-        fontSize: 15,
-        color: colors.text,
-        backgroundColor: colors.card,
-      }}
+    <View style={{ gap: 6 }}>
+      <Text style={[type.label, { color: colors.text }]}>{label}</Text>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          borderWidth: 1,
+          borderColor: focused ? colors.green : colors.line,
+          borderRadius: radius.md,
+          backgroundColor: colors.card,
+        }}
+      >
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={colors.subtle}
+          {...props}
+          secureTextEntry={secureTextEntry && !shown}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            minHeight: 48,
+            paddingHorizontal: space.md,
+            fontFamily: font.regular,
+            fontSize: 15,
+            color: colors.text,
+          }}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setShown(!shown)}
+            accessibilityRole="button"
+            accessibilityLabel={shown ? "Şifreyi gizle" : "Şifreyi göster"}
+            style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}
+          >
+            <Icon name={shown ? "eye-off" : "eye"} size={18} color={colors.muted} />
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+export const CODE_LENGTH = 6;
+
+/** E-postayla gelen kod; "123 456" gibi yapıştırılsa da yalnızca rakamlar alınır. */
+export function CodeField({ value, onChangeText }: { value: string; onChangeText: (code: string) => void }) {
+  return (
+    <Field
+      label={`${CODE_LENGTH} haneli kod`}
+      value={value}
+      onChangeText={(text) => onChangeText(text.replace(/\D/g, "").slice(0, CODE_LENGTH))}
+      keyboardType="number-pad"
+      autoComplete="one-time-code"
     />
   );
 }
@@ -340,7 +382,7 @@ export function EmptyState({
 export function LoadingState({ text = "Yükleniyor" }: { text?: string }) {
   return (
     <View style={{ alignItems: "center", paddingVertical: space.xl, gap: space.sm }}>
-      <ActivityIndicator color={colors.green} />
+      <Windmill size={28} />
       <Text style={type.caption}>{text}</Text>
     </View>
   );

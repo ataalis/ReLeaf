@@ -4,7 +4,8 @@ import { FlatList, Text, View } from "react-native";
 import { ApiError } from "@/api/client";
 import { getEventParticipants, Participant } from "@/api/events";
 import { Avatar } from "@/components/Avatar";
-import { Badge, LoadingState, Notice } from "@/components/ui";
+import { Bone, RowBones, SkeletonGroup } from "@/components/Skeleton";
+import { Badge, Notice } from "@/components/ui";
 import { colors, space, type } from "@/theme";
 
 export default function ParticipantsScreen() {
@@ -19,7 +20,18 @@ export default function ParticipantsScreen() {
   }, [id]);
 
   if (error || !people) {
-    return <View style={{ padding: space.screen }}>{error ? <Notice text={error} tone="error" /> : <LoadingState />}</View>;
+    return (
+      <View style={{ padding: space.screen }}>
+        {error ? (
+          <Notice text={error} tone="error" />
+        ) : (
+          <SkeletonGroup label="Katılımcılar yükleniyor">
+            <Bone width={90} height={13} />
+            <RowBones count={8} size={44} />
+          </SkeletonGroup>
+        )}
+      </View>
+    );
   }
 
   return (

@@ -4,6 +4,7 @@ import { toast } from 'react-hot-toast';
 import { FiLock, FiMail, FiTrash2 } from 'react-icons/fi';
 import { authService, userService } from '../../services/api';
 import { useTranslation } from 'react-i18next';
+import CodeInput from '../CodeInput';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { apiErrorMessage as errorMessage } from '../../utils/apiError';
 
@@ -16,6 +17,9 @@ const ProfileAccountSettings = ({ userId }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [emailForm, setEmailForm] = useState({ newEmail: '', password: '' });
   const [sendingEmail, setSendingEmail] = useState(false);
+  // Kodun gittiği yeni adres; doluysa kod sorulur
+  const [pendingEmail, setPendingEmail] = useState(null);
+  const [emailCode, setEmailCode] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -55,8 +59,24 @@ const ProfileAccountSettings = ({ userId }) => {
     setSendingEmail(true);
     try {
       await authService.changeEmail(emailForm.newEmail.trim(), emailForm.password);
+      setPendingEmail(emailForm.newEmail.trim());
+      setEmailCode('');
       setEmailForm({ newEmail: '', password: '' });
-      toast.success(t('account.emailLinkSent'));
+    } catch (err) {
+      toast.error(errorMessage(err, 'account.emailFailed'));
+    } finally {
+      setSendingEmail(false);
+    }
+  };
+
+  const handleEmailConfirm = async (e) => {
+    e.preventDefault();
+    setSendingEmail(true);
+    try {
+      const res = await authService.confirmEmailChange(emailCode);
+      authService.updateCurrentUser({ email: res.data.email, emailVerified: true });
+      setPendingEmail(null);
+      toast.success(t('account.emailChanged', { email: res.data.email }));
     } catch (err) {
       toast.error(errorMessage(err, 'account.emailFailed'));
     } finally {
@@ -112,39 +132,55 @@ const ProfileAccountSettings = ({ userId }) => {
         <h3 className="text-title-sm text-ink flex items-center gap-2 mb-2">
           <FiMail size={18} aria-hidden="true" /> {t('account.changeEmailTitle')}
         </h3>
-        <p className="text-body-sm text-ink-muted mb-3">{t('account.changeEmailHint')}</p>
-        <form onSubmit={handleEmailSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="newEmail" className="field-label">{t('account.newEmail')}</label>
-            <input
-              type="email"
-              id="newEmail"
-              name="newEmail"
-              value={emailForm.newEmail}
-              onChange={handleEmailChange}
-              autoComplete="email"
-              maxLength={50}
-              className="input"
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="emailPassword" className="field-label">{t('account.currentPassword')}</label>
-            <input
-              type="password"
-              id="emailPassword"
-              name="password"
-              value={emailForm.password}
-              onChange={handleEmailChange}
-              autoComplete="current-password"
-              className="input"
-              required
-            />
-          </div>
-          <button type="submit" className="btn btn-primary" disabled={sendingEmail}>
-            {sendingEmail ? t('common.saving') : t('account.sendEmailLink')}
-          </button>
-        </form>
+        <p className="text-body-sm text-ink-muted mb-3">
+          {pendingEmail ? t('verifyEmail.enterCode', { email: pendingEmail }) : t('account.changeEmailHint')}
+        </p>
+        {pendingEmail ? (
+          <form onSubmit={handleEmailConfirm} className="space-y-4">
+            <CodeInput id="emailCode" value={emailCode} onChange={setEmailCode} />
+            <div className="flex items-center gap-4">
+              <button type="submit" className="btn btn-primary" disabled={sendingEmail}>
+                {t('verifyEmail.submit')}
+              </button>
+              <button type="button" className="link" onClick={() => setPendingEmail(null)}>
+                {t('common.cancel')}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={handleEmailSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="newEmail" className="field-label">{t('account.newEmail')}</label>
+              <input
+                type="email"
+                id="newEmail"
+                name="newEmail"
+                value={emailForm.newEmail}
+                onChange={handleEmailChange}
+                autoComplete="email"
+                maxLength={50}
+                className="input"
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="emailPassword" className="field-label">{t('account.currentPassword')}</label>
+              <input
+                type="password"
+                id="emailPassword"
+                name="password"
+                value={emailForm.password}
+                onChange={handleEmailChange}
+                autoComplete="current-password"
+                className="input"
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-primary" disabled={sendingEmail}>
+              {sendingEmail ? t('common.saving') : t('account.sendEmailCode')}
+            </button>
+          </form>
+        )}
       </section>
 
       <section className="border-t border-line pt-6">

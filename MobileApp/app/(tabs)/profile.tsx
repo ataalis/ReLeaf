@@ -1,28 +1,30 @@
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { ApiError } from "@/api/client";
-import { getUserEvents, ReleafEvent } from "@/api/events";
+import { EventSummary, getUserEvents, ReleafEvent } from "@/api/events";
 import { getMyObservations, Observation, observationStatusLabel, observationImageUrl } from "@/api/observations";
-import { getUserBadges, getUserPoints, getUserProfile, uploadProfileImage, UserBadge, UserProfile } from "@/api/users";
+import { deleteAccount, getUserBadges, getUserPoints, getUserProfile, uploadProfileImage, UserBadge, UserProfile } from "@/api/users";
 import { useAuth } from "@/auth/AuthContext";
-import { SIGN_IN_REQUIRED } from "@/auth/messages";
 import { pickProfilePhoto } from "@/capture/camera";
-import { FadeInUp } from "@/components/motion";
+import { EmailVerification } from "@/components/EmailVerification";
+import { FadeImage } from "@/components/FadeImage";
+import { FadeInUp, Windmill } from "@/components/motion";
+import { Bone, RowBones, SkeletonGroup } from "@/components/Skeleton";
 import {
   AppScreen,
   Card,
   EmptyState,
   Icon,
   IconName,
-  LoadingState,
   Notice,
   PrimaryButton,
   SectionHeader,
   StatTile,
   formatWhen,
 } from "@/components/ui";
+import { keepEventPreview } from "@/eventPreview";
 import { getLevel } from "@/levels";
 import { colors, font, radius, space, type } from "@/theme";
 
@@ -40,15 +42,18 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { status, user, logout } = useAuth();
   const [observations, setObservations] = useState<Observation[]>([]);
-  const [events, setEvents] = useState<ReleafEvent[]>([]);
+  const [events, setEvents] = useState<(ReleafEvent & EventSummary)[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [badges, setBadges] = useState<UserBadge[]>([]);
   const [points, setPoints] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [photoMessage, setPhotoMessage] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [detailsLoaded, setDetailsLoaded] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) {
@@ -58,10 +63,10 @@ export default function ProfileScreen() {
       setBadges([]);
       setPoints(0);
       setLoaded(false);
+      setDetailsLoaded(false);
       return;
     }
     setError(null);
-    setLoading(true);
     try {
       const [mine, joined] = await Promise.all([getMyObservations(), getUserEvents(user.userId)]);
       setObservations(mine);
@@ -69,8 +74,6 @@ export default function ProfileScreen() {
       setLoaded(true);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Geçmiş alınamadı.");
-    } finally {
-      setLoading(false);
     }
     // Profil ayrıntıları, rozetler ve puan alınamazsa ekran yine çalışır.
     const [profileResult, badgesResult, pointsResult] = await Promise.allSettled([
@@ -81,6 +84,7 @@ export default function ProfileScreen() {
     if (profileResult.status === "fulfilled") setProfile(profileResult.value);
     if (badgesResult.status === "fulfilled") setBadges(badgesResult.value);
     if (pointsResult.status === "fulfilled") setPoints(pointsResult.value);
+    setDetailsLoaded(true);
   }, [user]);
 
   useFocusEffect(
@@ -120,17 +124,43 @@ export default function ProfileScreen() {
     }
   }, [user]);
 
+  function confirmDelete(userId: number) {
+    Alert.alert(
+      "Hesabın silinsin mi?",
+      "Profilin, bildirimlerin, fotoğrafların, yorumların, puanların ve rozetlerin kalıcı olarak silinir. Düzenlediğin, henüz tamamlanmamış etkinlikler iptal olur. Bu işlem geri alınamaz.",
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Hesabımı sil",
+          style: "destructive",
+          onPress: async () => {
+            setDeleting(true);
+            setDeleteError(null);
+            try {
+              await deleteAccount(userId);
+              await logout();
+            } catch (caught) {
+              setDeleteError(caught instanceof ApiError ? caught.message : "Hesap silinemedi.");
+            } finally {
+              setDeleting(false);
+            }
+          },
+        },
+      ],
+    );
+  }
+
   if (status !== "signedIn" || !user) {
     return (
       <AppScreen title="Profil">
         <EmptyState
           icon="user"
           title="Giriş yapmadın"
-          text={SIGN_IN_REQUIRED}
+          text="Etkinliklere katılmak, kirlilik bildirmek ve kendi ormanını büyütmek için giriş yap."
           action={
             <View style={{ gap: space.sm }}>
-              <PrimaryButton title="Giriş yap" onPress={() => router.push("/login")} />
-              <PrimaryButton title="Kayıt ol" variant="secondary" onPress={() => router.push("/register")} />
+              <PrimaryButton title="Giriş yap" onPress={() => router.push({ pathname: "/login", params: { back: "1" } })} />
+              <PrimaryButton title="Kayıt ol" variant="secondary" onPress={() => router.push({ pathname: "/register", params: { back: "1" } })} />
             </View>
           }
         />
@@ -157,7 +187,10 @@ export default function ProfileScreen() {
         : item.createdBy === user.userId
           ? "Düzenlediğin etkinlik"
           : "Etkinliğe katılım",
-      onPress: () => router.push(`/events/${item.eventId}`),
+      onPress: () => {
+        keepEventPreview(item);
+        router.push(`/events/${item.eventId}`);
+      },
     })),
   ].sort((a, b) => new Date(b.when).getTime() - new Date(a.when).getTime());
 
@@ -187,7 +220,7 @@ export default function ProfileScreen() {
               }}
             >
               {avatarUrl ? (
-                <Image source={{ uri: avatarUrl }} style={{ width: 64, height: 64 }} />
+                <FadeImage source={{ uri: avatarUrl }} style={{ width: 64, height: 64 }} />
               ) : (
                 <Text style={{ fontSize: 22, fontFamily: font.bold, color: colors.green }}>{initials || "?"}</Text>
               )}
@@ -201,7 +234,7 @@ export default function ProfileScreen() {
                     justifyContent: "center",
                   }}
                 >
-                  <ActivityIndicator color={colors.green} />
+                  <Windmill size={26} />
                 </View>
               ) : null}
             </View>
@@ -241,32 +274,51 @@ export default function ProfileScreen() {
 
         {profile?.bio ? <Text style={type.body}>{profile.bio}</Text> : null}
 
-        <View style={{ gap: space.xs }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={[type.caption, { color: colors.green, fontFamily: font.semibold }]}>{level.current.name}</Text>
-            <Text style={type.caption}>{points} puan</Text>
-          </View>
-          <View
-            accessibilityRole="progressbar"
-            accessibilityLabel="Bir sonraki seviyeye ilerleme"
-            accessibilityValue={{ min: 0, max: 100, now: Math.round(level.ratio * 100) }}
-            style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: "hidden" }}
-          >
+        {detailsLoaded ? (
+          <View style={{ gap: space.xs }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <Text style={[type.caption, { color: colors.green, fontFamily: font.semibold }]}>{level.current.name}</Text>
+              <Text style={type.caption}>{points} puan</Text>
+            </View>
             <View
-              style={{
-                width: `${level.ratio * 100}%`,
-                height: "100%",
-                borderRadius: radius.pill,
-                backgroundColor: colors.green,
-              }}
-            />
+              accessibilityRole="progressbar"
+              accessibilityLabel="Bir sonraki seviyeye ilerleme"
+              accessibilityValue={{ min: 0, max: 100, now: Math.round(level.ratio * 100) }}
+              style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: "hidden" }}
+            >
+              <View
+                style={{
+                  width: `${level.ratio * 100}%`,
+                  height: "100%",
+                  borderRadius: radius.pill,
+                  backgroundColor: colors.green,
+                }}
+              />
+            </View>
+            <Text style={type.caption}>
+              {level.next ? `${level.next.min - points} puan sonra ${level.next.name}` : "En yüksek seviyedesin."}
+            </Text>
           </View>
-          <Text style={type.caption}>
-            {level.next ? `${level.next.min - points} puan sonra ${level.next.name}` : "En yüksek seviyedesin."}
-          </Text>
-        </View>
+        ) : (
+          <SkeletonGroup label="Puanın yükleniyor" style={{ gap: space.sm }}>
+            <Bone width="40%" height={14} />
+            <Bone height={8} round={radius.pill} />
+            <Bone width="55%" height={12} />
+          </SkeletonGroup>
+        )}
       </Card>
 
+      {profile?.emailVerified === false ? (
+        <EmailVerification
+          email={user.email}
+          onVerified={() => {
+            setProfile({ ...profile, emailVerified: true });
+            setVerified(true);
+          }}
+        />
+      ) : verified ? (
+        <Notice text="E-postan doğrulandı." tone="success" />
+      ) : null}
       {photoMessage ? <Notice text={photoMessage} tone="error" /> : null}
       {error ? <Notice text={error} tone="error" /> : null}
 
@@ -281,7 +333,13 @@ export default function ProfileScreen() {
       </View>
 
       <SectionHeader title="Rozetler" />
-      {badges.length > 0 ? (
+      {!detailsLoaded ? (
+        <SkeletonGroup label="Rozetler yükleniyor">
+          <Card style={{ paddingVertical: space.xs }}>
+            <RowBones count={2} size={36} />
+          </Card>
+        </SkeletonGroup>
+      ) : badges.length > 0 ? (
         <Card style={{ gap: 0, paddingVertical: space.xs }}>
           {badges.map((badge, index) => (
             <View
@@ -323,8 +381,12 @@ export default function ProfileScreen() {
       )}
 
       <SectionHeader title="Aktivite geçmişi" />
-      {loading && !loaded ? (
-        <LoadingState />
+      {!loaded && !error ? (
+        <SkeletonGroup label="Geçmiş yükleniyor">
+          <Card style={{ paddingVertical: space.xs }}>
+            <RowBones count={4} size={40} round={radius.sm} />
+          </Card>
+        </SkeletonGroup>
       ) : activity.length > 0 ? (
         <Card style={{ gap: 0, paddingVertical: space.xs }}>
           {activity.map((item, index) => (
@@ -342,7 +404,7 @@ export default function ProfileScreen() {
                 }}
               >
                 {item.imageUrl ? (
-                  <Image
+                  <FadeImage
                     source={{ uri: item.imageUrl }}
                     style={{ width: 40, height: 40, borderRadius: radius.sm, backgroundColor: colors.surface }}
                   />
@@ -377,7 +439,18 @@ export default function ProfileScreen() {
         <EmptyState icon="clock" title="Henüz aktivite yok" text="Gözlem ve katıldığın etkinlikler burada listelenir." />
       ) : null}
 
-      <PrimaryButton title="Çıkış yap" icon="log-out" variant="secondary" onPress={() => logout()} />
+      <PrimaryButton title="Çıkış yap" icon="log-out" variant="secondary" disabled={deleting} onPress={() => logout()} />
+      {deleteError ? <Notice text={deleteError} tone="error" /> : null}
+      <Pressable
+        onPress={() => confirmDelete(user.userId)}
+        disabled={deleting}
+        accessibilityRole="button"
+        style={({ pressed }) => ({ minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed || deleting ? 0.6 : 1 })}
+      >
+        <Text style={{ fontFamily: font.semibold, fontSize: 14, color: colors.danger }}>
+          {deleting ? "Hesabın siliniyor" : "Hesabımı sil"}
+        </Text>
+      </Pressable>
     </AppScreen>
   );
 }

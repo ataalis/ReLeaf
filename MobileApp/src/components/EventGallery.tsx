@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { FlatList, Image, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EventDetail, EventPhoto, PhotoPhase } from "@/api/events";
 import { observationImageUrl } from "@/api/observations";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
+import { FadeImage } from "@/components/FadeImage";
 import { PhotoLabel } from "@/components/PhotoLabel";
 import { Icon } from "@/components/ui";
 import { colors, font, radius, space } from "@/theme";
 
-const HEIGHT = 220;
+export const GALLERY_HEIGHT = 220;
 const THUMBNAILS = 5;
 const MAX_DOTS = 8;
 
@@ -24,7 +25,7 @@ export function EventGallery({ photos, comparison }: Pick<EventDetail, "photos" 
     <View style={{ gap: space.sm }}>
       {comparison ? (
         <>
-          <BeforeAfterSlider before={comparison.before.filePath} after={comparison.after.filePath} height={HEIGHT} />
+          <BeforeAfterSlider before={comparison.before.filePath} after={comparison.after.filePath} height={GALLERY_HEIGHT} />
           <Thumbnails photos={photos} onOpen={setOpenIndex} />
         </>
       ) : (
@@ -44,7 +45,7 @@ function Carousel({ photos, onOpen }: { photos: EventPhoto[]; onOpen: (index: nu
   return (
     <View
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={{ height: HEIGHT, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.greenTint }}
+      style={{ height: GALLERY_HEIGHT, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.greenTint }}
     >
       <ScrollView
         horizontal
@@ -57,16 +58,17 @@ function Carousel({ photos, onOpen }: { photos: EventPhoto[]; onOpen: (index: nu
       >
         {photos.map((photo, position) => (
           <Pressable
-            key={photo.mediaId}
+            // Kart önizlemesindeki fotoğraf tam liste gelince yeniden yüklenmesin diye sırası kullanılır
+            key={position}
             onPress={() => onOpen(position)}
             accessibilityRole="imagebutton"
             accessibilityLabel={`${position + 1}. fotoğrafı büyüt`}
           >
             {/* Komşular dışındaki fotoğraflar kaydırılınca yüklenir */}
             {Math.abs(position - current) <= 1 ? (
-              <Image source={{ uri: observationImageUrl(photo.filePath) }} resizeMethod="resize" style={{ width, height: HEIGHT }} />
+              <FadeImage source={{ uri: observationImageUrl(photo.filePath) }} resizeMethod="resize" style={{ width, height: GALLERY_HEIGHT }} />
             ) : (
-              <View style={{ width, height: HEIGHT }} />
+              <View style={{ width, height: GALLERY_HEIGHT }} />
             )}
           </Pressable>
         ))}
@@ -120,7 +122,7 @@ function Thumbnails({ photos, onOpen }: { photos: EventPhoto[]; onOpen: (index: 
               accessibilityLabel={`${index + 1}. fotoğrafı büyüt`}
               style={cell}
             >
-              <Image
+              <FadeImage
                 source={{ uri: observationImageUrl(photos[index].filePath) }}
                 resizeMethod="resize"
                 style={{ width: "100%", height: "100%" }}
@@ -173,7 +175,7 @@ function Viewer({ photos, initialIndex, onClose }: { photos: EventPhoto[]; initi
           }}
           scrollEventThrottle={32}
           renderItem={({ item }) => (
-            <Image source={{ uri: observationImageUrl(item.filePath) }} resizeMode="contain" style={{ width, height }} />
+            <FadeImage source={{ uri: observationImageUrl(item.filePath) }} resizeMode="contain" style={{ width, height }} />
           )}
         />
         <View

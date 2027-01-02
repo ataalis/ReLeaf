@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@/api/client";
 import {
   EventDetail,
+  EventPhoto,
+  EventSummary,
   getEvent,
   getEventParticipants,
   isUpcoming,
@@ -14,20 +16,22 @@ import {
 } from "@/api/events";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
-import { EventGallery } from "@/components/EventGallery";
+import { EventGallery, GALLERY_HEIGHT } from "@/components/EventGallery";
 import { EventTypeTag } from "@/components/EventTypeTag";
+import { JoinCelebration } from "@/components/JoinCelebration";
 import { LocationPreview } from "@/components/LocationPreview";
 import { haptic } from "@/components/motion";
+import { Bone, SkeletonGroup } from "@/components/Skeleton";
 import {
   Badge,
   Icon,
   IconName,
-  LoadingState,
   Notice,
   PrimaryButton,
   RefreshingWindmill,
   WindmillRefreshControl,
 } from "@/components/ui";
+import { getEventPreview } from "@/eventPreview";
 import { colors, font, radius, shadow, space, type } from "@/theme";
 
 const BOX_HEIGHT = 212;
@@ -43,11 +47,14 @@ export default function EventDetailScreen() {
   const insets = useSafeAreaInsets();
   const { status, user } = useAuth();
   const [event, setEvent] = useState<EventDetail | null>(null);
+  // Kart bilgileri sayfa açıkken değişmez: katılımcı gibi başka sayfalara gidip dönülebilir
+  const [preview] = useState(() => getEventPreview(eventId));
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [error, setError] = useState<string | null>(null);
   // Katılma ve ayrılma sonucu, sabit butonun hemen üstünde gösterilir
   const [message, setMessage] = useState<Message | null>(null);
   const [pending, setPending] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
@@ -78,12 +85,17 @@ export default function EventDetailScreen() {
     setRefreshing(false);
   }
 
-  async function run(action: (id: number) => Promise<{ message: string }>, failure: string) {
+  async function run(action: (id: number) => Promise<{ message: string }>, failure: string, celebrate = false) {
     setMessage(null);
     setPending(true);
     try {
       const result = await action(eventId);
-      setMessage({ tone: "success", text: result.message });
+      if (celebrate) {
+        haptic.success();
+        setCelebrating(true);
+      } else {
+        setMessage({ tone: "success", text: result.message });
+      }
       await load();
     } catch (caught) {
       setMessage({ tone: "error", text: caught instanceof ApiError ? caught.message : failure });
@@ -98,7 +110,7 @@ export default function EventDetailScreen() {
       router.push({ pathname: "/login", params: { back: "1" } });
       return;
     }
-    run(joinEvent, "Katılım tamamlanamadı.");
+    run(joinEvent, "Katılım tamamlanamadı.", true);
   }
 
   function onLeave() {
@@ -125,7 +137,9 @@ export default function EventDetailScreen() {
     Linking.openURL(url).catch(() => setMessage({ tone: "error", text: "Harita uygulaması açılamadı." }));
   }
 
-  if (!event) {
+  // Tam bilgi gelene kadar başlık, tarih ve fotoğraf dokunulan karttan gösterilir
+  const head = event ?? preview;
+  if (!head) {
     return (
       <View style={{ padding: space.screen, gap: space.lg }}>
         {error ? (
@@ -134,15 +148,27 @@ export default function EventDetailScreen() {
             <PrimaryButton title="Tekrar dene" variant="secondary" onPress={load} />
           </>
         ) : (
-          <LoadingState />
+          <SkeletonGroup label="Etkinlik yükleniyor" style={{ gap: space.lg }}>
+            <View style={{ flexDirection: "row", gap: space.md }}>
+              <View style={{ flex: 1, gap: space.md }}>
+                <Bone width={110} height={20} round={radius.pill} />
+                <Bone width="90%" height={24} />
+                <Bone width="60%" height={24} />
+              </View>
+              <Bone width={64} height={82} round={radius.md} />
+            </View>
+            <Bone height={GALLERY_HEIGHT} round={radius.lg} />
+            <BodyBones />
+          </SkeletonGroup>
         )}
       </View>
     );
   }
 
-  const upcoming = isUpcoming(event);
+  const upcoming = isUpcoming(head);
+  const photos = event ? event.photos : previewPhotos(preview);
   const joined = user != null && participants.some((person) => person.userId === user.userId);
-  const canAddPhoto = status === "signedIn" && (joined || user?.userId === event.createdBy);
+  const canAddPhoto = status === "signedIn" && (joined || user?.userId === event?.createdBy);
 
   return (
     <View style={{ flex: 1 }}>
@@ -160,19 +186,19 @@ export default function EventDetailScreen() {
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md }}>
           <View style={{ flex: 1, gap: space.sm }}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-              <EventTypeTag eventType={event.eventType} />
-              {event.isCompleted ? <Badge text="Tamamlandı" /> : null}
+              <EventTypeTag eventType={head.eventType} />
+              {head.isCompleted ? <Badge text="Tamamlandı" /> : null}
             </View>
             <Text accessibilityRole="header" style={[type.display, { fontSize: 24, lineHeight: 30 }]}>
-              {event.title}
+              {head.title}
             </Text>
           </View>
-          <DateBox value={event.eventDate} />
+          <DateBox value={head.eventDate} />
         </View>
 
-        {event.photos.length > 0 || canAddPhoto ? (
+        {photos.length > 0 || canAddPhoto ? (
           <View style={{ gap: space.sm }}>
-            <EventGallery photos={event.photos} comparison={event.comparison} />
+            <EventGallery photos={photos} comparison={event?.comparison ?? null} />
             {canAddPhoto ? (
               <PrimaryButton
                 title="Fotoğraf ekle"
@@ -186,35 +212,45 @@ export default function EventDetailScreen() {
           </View>
         ) : null}
 
-        <Text style={type.body}>{event.description}</Text>
+        {event ? (
+          <>
+            <Text style={type.body}>{event.description}</Text>
 
-        <View style={{ gap: space.sm }}>
-          {event.organizationName ? <InfoRow icon="briefcase" text={event.organizationName} /> : null}
-          <InfoRow icon="map-pin" text={event.location} />
-          <InfoRow icon="clock" text={whenText(event.eventDate, upcoming)} />
-        </View>
+            <View style={{ gap: space.sm }}>
+              {event.organizationName ? <InfoRow icon="briefcase" text={event.organizationName} /> : null}
+              <InfoRow icon="map-pin" text={event.location} />
+              <InfoRow icon="clock" text={whenText(event.eventDate, upcoming)} />
+            </View>
 
-        <View style={{ flexDirection: "row", gap: space.md }}>
-          {/* Kutunun iç boşluğu genişliği bozmasın diye eşit bölen sarmalayıcılar */}
-          <View style={{ flex: 1 }}>
-            <ParticipantsBox
-              event={event}
-              participants={participants}
-              onPress={() =>
-                router.push({ pathname: "/events/participants", params: { id, createdBy: String(event.createdBy) } })
-              }
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            {/* Haritada yalnızca yaklaşan etkinliklerin pini var */}
-            <MapBox event={event} onPress={upcoming ? () => showOnMap(event) : undefined} />
-          </View>
-        </View>
+            <View style={{ flexDirection: "row", gap: space.md }}>
+              {/* Kutunun iç boşluğu genişliği bozmasın diye eşit bölen sarmalayıcılar */}
+              <View style={{ flex: 1 }}>
+                <ParticipantsBox
+                  event={event}
+                  participants={participants}
+                  onPress={() =>
+                    router.push({ pathname: "/events/participants", params: { id, createdBy: String(event.createdBy) } })
+                  }
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                {/* Haritada yalnızca yaklaşan etkinliklerin pini var */}
+                <MapBox event={event} onPress={upcoming ? () => showOnMap(event) : undefined} />
+              </View>
+            </View>
+          </>
+        ) : error ? (
+          <PrimaryButton title="Tekrar dene" variant="secondary" onPress={load} />
+        ) : (
+          <SkeletonGroup label="Etkinliğin ayrıntıları yükleniyor" style={{ gap: space.lg }}>
+            <BodyBones />
+          </SkeletonGroup>
+        )}
 
-        {!upcoming && !event.isCompleted ? <Notice text="Etkinliğin başlama saati geçti, katılım kapandı." /> : null}
+        {!upcoming && !head.isCompleted ? <Notice text="Etkinliğin başlama saati geçti, katılım kapandı." /> : null}
       </ScrollView>
 
-      {upcoming ? (
+      {upcoming && (event || !error) ? (
         <View
           style={{
             gap: space.sm,
@@ -227,39 +263,78 @@ export default function EventDetailScreen() {
           }}
         >
           {message ? <Notice text={message.text} tone={message.tone} /> : null}
-          <View style={{ flexDirection: "row", gap: space.md }}>
-            <Pressable
-              onPress={() => {
-                haptic.tap();
-                openDirections(event);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Yol tarifi al"
-              style={({ pressed }) => ({
-                width: 48,
-                borderRadius: radius.md,
-                borderWidth: 1,
-                borderColor: colors.lineStrong,
-                backgroundColor: colors.card,
-                alignItems: "center",
-                justifyContent: "center",
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <Icon name="navigation" size={20} color={colors.green} />
-            </Pressable>
-            <View style={{ flex: 1 }}>
-              <PrimaryButton
-                title={pending ? "İşleniyor" : joined ? "Etkinlikten ayrıl" : "Etkinliğe katıl"}
-                variant={joined ? "secondary" : "primary"}
-                onPress={joined ? onLeave : onJoin}
-                disabled={pending}
-              />
+          {event ? (
+            <View style={{ flexDirection: "row", gap: space.md }}>
+              <Pressable
+                onPress={() => {
+                  haptic.tap();
+                  openDirections(event);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Yol tarifi al"
+                style={({ pressed }) => ({
+                  width: 48,
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: colors.lineStrong,
+                  backgroundColor: colors.card,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <Icon name="navigation" size={20} color={colors.green} />
+              </Pressable>
+              <View style={{ flex: 1 }}>
+                <PrimaryButton
+                  title={pending ? "İşleniyor" : joined ? "Etkinlikten ayrıl" : "Etkinliğe katıl"}
+                  variant={joined ? "secondary" : "primary"}
+                  onPress={joined ? onLeave : onJoin}
+                  disabled={pending}
+                />
+              </View>
             </View>
-          </View>
+          ) : (
+            <SkeletonGroup label="Katılım bilgisi yükleniyor" style={{ flexDirection: "row", gap: space.md }}>
+              <Bone width={48} height={48} round={radius.md} />
+              <View style={{ flex: 1 }}>
+                <Bone height={48} round={radius.md} />
+              </View>
+            </SkeletonGroup>
+          )}
         </View>
       ) : null}
+      {event && celebrating ? <JoinCelebration event={event} onClose={() => setCelebrating(false)} /> : null}
     </View>
+  );
+}
+
+function previewPhotos(preview: EventSummary | null): EventPhoto[] {
+  return preview?.coverPath ? [{ mediaId: 0, filePath: preview.coverPath, phase: "general" }] : [];
+}
+
+// Açıklama, bilgi satırları ve alttaki iki kutunun taslağı
+function BodyBones() {
+  return (
+    <>
+      <View style={{ gap: space.sm }}>
+        <Bone height={14} />
+        <Bone width="94%" height={14} />
+        <Bone width="62%" height={14} />
+      </View>
+      <View style={{ gap: space.md }}>
+        <Bone width="70%" height={14} />
+        <Bone width="80%" height={14} />
+      </View>
+      <View style={{ flexDirection: "row", gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <Bone height={BOX_HEIGHT} round={radius.lg} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Bone height={BOX_HEIGHT} round={radius.lg} />
+        </View>
+      </View>
+    </>
   );
 }
 

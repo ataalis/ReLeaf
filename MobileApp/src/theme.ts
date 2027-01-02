@@ -5,6 +5,7 @@ export const colors = {
   background: "#F3F6F3", // canvas
   surface: "#EEF1EF", // surface-muted
   card: "#FFFFFF", // surface
+  skeleton: "#E1E7E3", // skeleton
 
   green: "#1B4332", // primary
   greenSoft: "#2D6A4F", // link, success

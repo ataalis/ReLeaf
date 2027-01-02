@@ -9,8 +9,8 @@ import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
 import VerifyEmail from './pages/VerifyEmail';
+import VerifyOrganizationEmail from './pages/VerifyOrganizationEmail';
 import Dashboard from './pages/Dashboard';
 import EventDetails from './pages/EventDetails';
 import UserProfile from './pages/UserProfile';
@@ -76,11 +76,10 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-            {/* E-postadaki bağlantılar bu sayfalara çıkar (?token=...) */}
             <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
-            <Route path="/verify-organization" element={<VerifyEmail forOrganization />} />
+            {/* E-postadaki bağlantı bu sayfaya çıkar (?token=...) */}
+            <Route path="/verify-organization" element={<VerifyOrganizationEmail />} />
             {/* Etkinlik detayı paylaşılabilir olsun diye girişsiz açılır;
                 katılma gibi eylemler sayfanın içinde giriş ister. */}
             <Route path="/events/:id" element={<EventDetails />} />

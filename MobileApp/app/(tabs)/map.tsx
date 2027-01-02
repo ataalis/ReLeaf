@@ -3,7 +3,6 @@ import { useCallback, useMemo, useState } from "react";
 import { getUpcomingEvents, ReleafEvent } from "@/api/events";
 import { ApiError } from "@/api/client";
 import { getObservations, Observation } from "@/api/observations";
-import { SIGN_IN_REQUIRED } from "@/auth/messages";
 import { useAuth } from "@/auth/AuthContext";
 import { ReleafMap } from "@/components/ReleafMap";
 import { AppScreen, Notice } from "@/components/ui";
@@ -37,7 +36,7 @@ export default function MapScreen() {
 
     if (status !== "signedIn") {
       setObservations(null);
-      setObservationNote(SIGN_IN_REQUIRED);
+      setObservationNote("Kirlilik haritasını görmek için giriş yap.");
       setLoading(false);
       return;
     }

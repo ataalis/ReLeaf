@@ -11,15 +11,15 @@
   "confirmNewPassword": "New password (again)",
   "changePassword": "Change password",
   "changeEmailTitle": "Change email address",
-  "changeEmailHint": "We'll send a confirmation link to your new address. Your old address stays active until you open it.",
+  "changeEmailHint": "We'll send a 6-digit code to your new address. Your old address stays active until you enter it.",
   "newEmail": "New email",
-  "sendEmailLink": "Send confirmation link",
-  "emailLinkSent": "We sent a confirmation link to your new address.",
   "emailFailed": "Something went wrong while changing your email.",
   "deleteTitle": "Delete account",
   "deleteHint": "Your account will be permanently deleted. This can't be undone.",
   "deleteButton": "Delete my account",
   "confirmTitle": "Delete your account?",
   "confirmMessage": "Your account and profile details will be permanently deleted. This can't be undone.",
-  "confirmYes": "Yes, delete"
+  "confirmYes": "Yes, delete",
+  "sendEmailCode": "Send code",
+  "emailChanged": "Your email address is now {{email}}."
 }

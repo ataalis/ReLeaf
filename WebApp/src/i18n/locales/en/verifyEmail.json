@@ -7,5 +7,14 @@
   "loginFirst": "Log in to your account to verify your address. We'll bring you back here afterwards.",
   "checking": "Checking the link…",
   "done": "{{email}} is verified.",
-  "failed": "Something went wrong while verifying your email."
+  "failed": "Something went wrong while verifying your email.",
+  "enterCodeLink": "Enter the code",
+  "code": "6-digit code",
+  "codeHint": "The 6 digits in your email",
+  "enterCode": "Enter the 6-digit code we sent to {{email}}. It's valid for 15 minutes. Check your spam folder if it hasn't arrived.",
+  "submit": "Verify",
+  "resendCode": "Send a new code",
+  "codeSent": "We sent a new code to {{email}}.",
+  "later": "Later",
+  "continue": "Continue"
 }

@@ -1,5 +1,4 @@
-import { File } from "expo-file-system";
-import { apiFormRequest, apiRequest } from "@/api/client";
+import { apiRequest, apiUpload } from "@/api/client";
 import { getApiUrl } from "@/config/env";
 
 /** Bildirenin seçtiği kirlilik miktarı */
@@ -57,19 +56,15 @@ export function createObservation(input: {
   capturedAt: string;
   eventId: number | null;
   wasteAmount: WasteAmount;
+  onProgress: (ratio: number) => void;
 }): Promise<Observation> {
-  const form = new FormData();
-  // SDK 58'in fetch'i { uri, name, type } nesnesini göndermiyor; Expo'nun File sınıfı gerekiyor.
-  form.append("file", new File(input.uri));
-  form.append("latitude", String(input.latitude));
-  form.append("longitude", String(input.longitude));
-  form.append("capturedAt", input.capturedAt);
-  form.append("wasteAmount", String(input.wasteAmount));
-  if (input.accuracyMeters != null) {
-    form.append("accuracyMeters", String(input.accuracyMeters));
-  }
-  if (input.eventId != null) {
-    form.append("eventId", String(input.eventId));
-  }
-  return apiFormRequest<Observation>("/api/observations", form, true);
+  const fields: Record<string, string> = {
+    latitude: String(input.latitude),
+    longitude: String(input.longitude),
+    capturedAt: input.capturedAt,
+    wasteAmount: String(input.wasteAmount),
+  };
+  if (input.accuracyMeters != null) fields.accuracyMeters = String(input.accuracyMeters);
+  if (input.eventId != null) fields.eventId = String(input.eventId);
+  return apiUpload<Observation>("/api/observations", input.uri, fields, input.onProgress);
 }

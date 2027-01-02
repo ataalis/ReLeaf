@@ -11,9 +11,9 @@ using Microsoft.Extensions.Logging;
 namespace reLeaf.Services
 {
     /// <summary>
-    /// Tek düğmeli bilgilendirme e-postalarını standart SMTP ile gönderir. Servis (Gmail, Brevo...)
+    /// Tek düğmeli ya da tek kodlu e-postaları standart SMTP ile gönderir. Servis (Gmail, Brevo...)
     /// yalnızca "Email" ayarlarıyla değişir. Email:Password boşsa geliştirme ortamında
-    /// e-posta yerine bağlantı konsola yazılır.
+    /// e-posta yerine bağlantı ya da kod konsola yazılır.
     /// </summary>
     public class EmailSender
     {
@@ -34,11 +34,25 @@ namespace reLeaf.Services
         public string WebUrl(string path) =>
             $"{(_configuration["App:WebUrl"] ?? "http://localhost:3000").TrimEnd('/')}/{path}";
 
+        public void Queue(string to, string subject, string text, string buttonLabel, string url) =>
+            Send(to, subject, $"""
+                <p>{Html(text)}</p>
+                <p><a href="{Html(url)}" style="display:inline-block;background:#2D6A4F;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">{Html(buttonLabel)}</a></p>
+                """, url);
+
+        /// <summary>6 haneli kod gönderir. Kod konuya yazılmaz: konu hem loglarda hem kilit ekranında görünür.</summary>
+        public void QueueCode(string to, string subject, string text, string code, string note) =>
+            Send(to, subject, $"""
+                <p>{Html(text)}</p>
+                <p style="font-size:32px;font-weight:bold;letter-spacing:6px;color:#1B4332;margin:20px 0">{Html(code)}</p>
+                <p>{Html(note)}</p>
+                """, code);
+
         /// <summary>
         /// E-postayı arka planda gönderir. İsteği bekletmez; böylece yanıt süresinden bir
         /// adresin kayıtlı olup olmadığı da anlaşılamaz. Hatalar loglanır.
         /// </summary>
-        public void Queue(string to, string subject, string text, string buttonLabel, string url)
+        private void Send(string to, string subject, string bodyHtml, string secret)
         {
             var username = _configuration["Email:Username"];
             // Google uygulama şifresini boşluklu gösterir; öyle yapıştırılırsa da çalışsın
@@ -47,11 +61,11 @@ namespace reLeaf.Services
             {
                 if (_environment.IsDevelopment())
                 {
-                    _logger.LogWarning("E-posta ayarı yok, gönderilmedi. Alıcı: {To} | {Subject}\n{Url}", to, subject, url);
+                    _logger.LogWarning("E-posta ayarı yok, gönderilmedi. Alıcı: {To} | {Subject}\n{Secret}", to, subject, secret);
                 }
                 else
                 {
-                    // Bağlantı hesaba erişim verdiği için yayında loglara yazılmaz
+                    // Bağlantı ya da kod hesaba erişim verdiği için yayında loglara yazılmaz
                     _logger.LogError("E-posta gönderilemedi: Email:Username ve Email:Password ayarlanmamış.");
                 }
                 return;
@@ -72,7 +86,7 @@ namespace reLeaf.Services
                         From = new MailAddress(string.IsNullOrEmpty(from) ? username : from, "ReLeaf", Encoding.UTF8),
                         Subject = subject,
                         SubjectEncoding = Encoding.UTF8,
-                        Body = BuildHtml(text, buttonLabel, url),
+                        Body = Wrap(bodyHtml),
                         BodyEncoding = Encoding.UTF8,
                         IsBodyHtml = true,
                     };
@@ -88,16 +102,13 @@ namespace reLeaf.Services
             });
         }
 
-        private static string BuildHtml(string text, string buttonLabel, string url)
-        {
-            var paragraphs = WebUtility.HtmlEncode(text).Replace("\n", "<br>");
-            return $"""
-                <div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1C2822;max-width:520px">
-                <p>{paragraphs}</p>
-                <p><a href="{WebUtility.HtmlEncode(url)}" style="display:inline-block;background:#2D6A4F;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">{WebUtility.HtmlEncode(buttonLabel)}</a></p>
-                <p>ReLeaf</p>
-                </div>
-                """;
-        }
+        private static string Html(string text) => WebUtility.HtmlEncode(text).Replace("\n", "<br>");
+
+        private static string Wrap(string bodyHtml) => $"""
+            <div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1C2822;max-width:520px">
+            {bodyHtml}
+            <p>ReLeaf</p>
+            </div>
+            """;
     }
 }

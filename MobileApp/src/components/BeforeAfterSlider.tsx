@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { Image, PanResponder, View } from "react-native";
+import { PanResponder, View } from "react-native";
 import { observationImageUrl } from "@/api/observations";
+import { FadeImage } from "@/components/FadeImage";
 import { PhotoLabel } from "@/components/PhotoLabel";
 import { Icon } from "@/components/ui";
 import { colors, radius, shadow } from "@/theme";
@@ -50,9 +51,9 @@ export function BeforeAfterSlider({ before, after, height }: { before: string; a
       onAccessibilityAction={({ nativeEvent }) => move(ratio + (nativeEvent.actionName === "increment" ? 0.1 : -0.1))}
       style={{ height, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.greenTint }}
     >
-      <Image source={{ uri: observationImageUrl(after) }} resizeMethod="resize" style={image} />
+      <FadeImage source={{ uri: observationImageUrl(after) }} resizeMethod="resize" style={image} />
       <View style={{ position: "absolute", top: 0, left: 0, height, width: width * ratio, overflow: "hidden" }}>
-        <Image source={{ uri: observationImageUrl(before) }} resizeMethod="resize" style={image} />
+        <FadeImage source={{ uri: observationImageUrl(before) }} resizeMethod="resize" style={image} />
       </View>
       <PhotoLabel text="Önce" side="left" />
       <PhotoLabel text="Sonra" side="right" tone="green" />

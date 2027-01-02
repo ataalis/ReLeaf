@@ -1,5 +1,4 @@
-import { File } from "expo-file-system";
-import { apiFormRequest, apiRequest } from "@/api/client";
+import { apiRequest, apiUpload } from "@/api/client";
 import { EventFilters, EventPeriod, filterQuery, NO_FILTERS } from "@/api/eventFilters";
 
 export type ReleafEvent = {
@@ -162,11 +161,13 @@ export async function getEvent(id: number): Promise<EventDetail> {
 }
 
 /** Yalnızca düzenleyen ve katılımcılar ekleyebilir; "after" etkinlik başlamadan kabul edilmez. */
-export function addEventPhoto(eventId: number, uri: string, phase: PhotoPhase): Promise<unknown> {
-  const form = new FormData();
-  form.append("file", new File(uri));
-  form.append("phase", phase);
-  return apiFormRequest(`/api/events/${eventId}/media`, form);
+export function addEventPhoto(
+  eventId: number,
+  uri: string,
+  phase: PhotoPhase,
+  onProgress: (ratio: number) => void,
+): Promise<unknown> {
+  return apiUpload(`/api/events/${eventId}/media`, uri, { phase }, onProgress);
 }
 
 export async function getEventParticipants(id: number): Promise<Participant[]> {
@@ -190,7 +191,30 @@ export function leaveEvent(id: number): Promise<{ message: string }> {
   return apiRequest(`/api/events/${id}/leave`, { method: "POST", auth: true });
 }
 
-export async function getUserEvents(userId: number): Promise<ReleafEvent[]> {
-  const items = await apiRequest<RawEvent[]>(`/api/events/users/${userId}/events`, { auth: true });
-  return items.map(asEvent);
+/** Kullanıcının katıldığı etkinlikler */
+export async function getUserEvents(userId: number): Promise<(ReleafEvent & EventSummary)[]> {
+  const items = await apiRequest<RawEventDetail[]>(`/api/events/users/${userId}/events`, { auth: true });
+  return items.map((raw) => {
+    const media = [...(raw.mediaList ?? [])].sort((a, b) => a.mediaId - b.mediaId);
+    const cover = media.find((item) => item.mediaId === raw.showcaseAfterMediaId) ?? media[0];
+    return {
+      ...asEvent(raw),
+      eventType: raw.eventType ?? "diger",
+      participantCount: raw.participants?.length ?? 0,
+      coverPath: cover?.filePath ?? null,
+    };
+  });
+}
+
+export type EventComparison = {
+  eventId: number;
+  title: string;
+  participantCount: number;
+  beforePath: string;
+  afterPath: string;
+};
+
+/** Önce ve sonra fotoğrafı olan en yeni etkinlik; yoksa null */
+export async function getLatestComparison(): Promise<EventComparison | null> {
+  return (await apiRequest<EventComparison | undefined>("/api/events/latest-comparison", { auth: false })) ?? null;
 }

@@ -1,3 +1,4 @@
+import { File, UploadResult, UploadType } from "expo-file-system";
 import { clearSession, getToken } from "@/auth/session";
 import { getApiUrl } from "@/config/env";
 
@@ -28,30 +29,42 @@ export function setUnauthorizedHandler(handler: () => void): void {
   onUnauthorized = handler;
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
+function parseJson(text: string): unknown {
   try {
-    const data = (await response.json()) as ErrorBody;
-    const details = data.errors?.flatMap((item) => item.errors ?? []).filter(Boolean) ?? [];
-    if (details.length > 0) {
-      return details.join("\n");
-    }
-    if (data.message) {
-      return data.message;
-    }
+    return JSON.parse(text);
   } catch {
-    // Yanıt JSON değilse durum koduna göre genel mesaj kullanılır.
+    return undefined;
   }
+}
 
-  if (response.status === 401) {
+function errorMessage(status: number, body: unknown): string {
+  // Yanıt beklenen biçimde değilse durum koduna göre genel mesaj kullanılır.
+  const data = (body ?? {}) as ErrorBody;
+  const details = Array.isArray(data.errors) ? data.errors.flatMap((item) => item?.errors ?? []).filter(Boolean) : [];
+  if (details.length > 0) {
+    return details.join("\n");
+  }
+  if (data.message) {
+    return data.message;
+  }
+  if (status === 401) {
     return "Bu işlem için giriş gerekli.";
   }
-  if (response.status === 400) {
+  if (status === 400) {
     return "Gönderilen bilgiler geçersiz.";
   }
-  if (response.status >= 500) {
+  if (status >= 500) {
     return "Sunucu hatası. Lütfen daha sonra tekrar deneyin.";
   }
   return "İstek tamamlanamadı.";
+}
+
+async function failRequest(status: number, body: unknown, token: string | null): Promise<never> {
+  if (status === 401 && token) {
+    await clearSession();
+    onUnauthorized?.();
+  }
+  throw new ApiError(status, errorMessage(status, body));
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -81,12 +94,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
-    const message = await readErrorMessage(response);
-    if (response.status === 401 && token) {
-      await clearSession();
-      onUnauthorized?.();
-    }
-    throw new ApiError(response.status, message);
+    return failRequest(response.status, await response.json().catch(() => undefined), token);
   }
 
   if (response.status === 204) {
@@ -96,22 +104,42 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return (await response.json()) as T;
 }
 
-export async function apiFormRequest<T>(path: string, form: FormData, auth = true): Promise<T> {
-  const token = auth ? await getToken() : null;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20000);
+const UPLOAD_IDLE_MS = 20000;
 
-  let response: Response;
+/**
+ * Fotoğrafı form alanlarıyla birlikte gönderir. onProgress: gönderilen oran (0-1). Gönderim ilerlediği sürece
+ * beklenir; 20 saniye hiç ilerlemezse ya da sunucu o sürede yanıt vermezse iptal edilir.
+ */
+export async function apiUpload<T>(
+  path: string,
+  uri: string,
+  fields: Record<string, string> = {},
+  onProgress?: (ratio: number) => void,
+): Promise<T> {
+  const token = await getToken();
+  const controller = new AbortController();
+  let timeout = setTimeout(() => controller.abort(), UPLOAD_IDLE_MS);
+
+  let result: UploadResult;
   try {
-    response = await fetch(`${getApiUrl()}${path}`, {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        Accept: "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: form,
-    });
+    result = await new File(uri)
+      .createUploadTask(`${getApiUrl()}${path}`, {
+        uploadType: UploadType.MULTIPART,
+        fieldName: "file",
+        parameters: fields,
+        headers: {
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        sessionType: "foreground",
+        signal: controller.signal,
+        onProgress: ({ bytesSent, totalBytes }) => {
+          clearTimeout(timeout);
+          timeout = setTimeout(() => controller.abort(), UPLOAD_IDLE_MS);
+          if (totalBytes > 0) onProgress?.(Math.min(1, bytesSent / totalBytes));
+        },
+      })
+      .uploadAsync();
   } catch (caught) {
     // Geliştirmede asıl hatayı Expo terminaline yaz; zaman aşımını ayrı söyle.
     if (__DEV__) console.warn(`[api] ${path} gönderilemedi:`, caught);
@@ -125,18 +153,8 @@ export async function apiFormRequest<T>(path: string, form: FormData, auth = tru
     clearTimeout(timeout);
   }
 
-  if (!response.ok) {
-    const message = await readErrorMessage(response);
-    if (response.status === 401 && token) {
-      await clearSession();
-      onUnauthorized?.();
-    }
-    throw new ApiError(response.status, message);
+  if (result.status < 200 || result.status >= 300) {
+    return failRequest(result.status, parseJson(result.body), token);
   }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return (await response.json()) as T;
+  return parseJson(result.body) as T;
 }
