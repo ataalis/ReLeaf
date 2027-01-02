@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { useFinishAuth } from "@/auth/useFinishAuth";
 import { pickProfilePhoto } from "@/capture/camera";
 import { SHEET_RADIUS, SheetTitle, TextAction } from "@/components/AuthScreen";
+import { EmailCodeForm } from "@/components/EmailVerification";
 import { FadeImage } from "@/components/FadeImage";
 import { haptic, isReduceMotion, Windmill } from "@/components/motion";
 import { SaplingScene, useFormSceneLayout } from "@/components/SaplingScene";
@@ -22,7 +23,7 @@ const SPLASHES = [
   { x: 26, up: 96, size: 9 },
 ].flatMap((drop) => [drop, { ...drop, x: -drop.x }]);
 
-// Kayıttan hemen sonra bir kez görünür: fidan sulanır, iki yaprak daha açar, sonra isteğe bağlı profil alanları gelir.
+// Kayıttan hemen sonra bir kez görünür: fidan sulanır, iki yaprak daha açar, sonra doğrulama kodu ve profil alanları gelir; ikisi de geçilebilir.
 export default function RegisteredScreen() {
   const { user } = useAuth();
   const { finish, returns } = useFinishAuth();
@@ -44,6 +45,7 @@ export default function RegisteredScreen() {
       sheet: new Animated.Value(start),
     };
   });
+  const [step, setStep] = useState<"code" | "verified" | "later">("code");
   const [playing, setPlaying] = useState(() => !isReduceMotion());
   const running = useRef<Animated.CompositeAnimation | null>(null);
 
@@ -116,7 +118,26 @@ export default function RegisteredScreen() {
             transform: [{ translateY: motion.sheet.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
           }}
         >
-          <ProfileSteps onDone={finish} doneTitle={returns ? "Devam et" : "Uygulamaya geç"} />
+          <ScrollView
+            style={{ flexGrow: 0 }}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: space.lg, padding: 20, paddingTop: space.xl, paddingBottom: insets.bottom + space.sm }}
+          >
+            {step === "code" ? (
+              <>
+                <SheetTitle title="Kayıt başarılı!" subtitle={`${user.email} adresine gönderdiğimiz 6 haneli kodu yaz. Gelmezse spam klasörüne de bak.`} />
+                <EmailCodeForm onVerified={() => setStep("verified")} onLater={() => setStep("later")} />
+              </>
+            ) : (
+              <>
+                <SheetTitle
+                  title={step === "verified" ? "E-postan doğrulandı" : `Hoş geldin ${user.name}`}
+                  subtitle={step === "verified" ? "İstersen profilini de tamamla." : "Kodu sonra Profil sayfasında yazabilirsin. İstersen profilini tamamla."}
+                />
+                <ProfileSteps onDone={finish} doneTitle={returns ? "Devam et" : "Uygulamaya geç"} />
+              </>
+            )}
+          </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
 
@@ -210,7 +231,6 @@ function Drop({
 
 function ProfileSteps({ onDone, doneTitle }: { onDone: () => void; doneTitle: string }) {
   const { user } = useAuth();
-  const insets = useSafeAreaInsets();
   const [photo, setPhoto] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [city, setCity] = useState("");
@@ -253,12 +273,7 @@ function ProfileSteps({ onDone, doneTitle }: { onDone: () => void; doneTitle: st
   }
 
   return (
-    <ScrollView
-      style={{ flexGrow: 0 }}
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ gap: space.lg, padding: 20, paddingTop: space.xl, paddingBottom: insets.bottom + space.sm }}
-    >
-      <SheetTitle title="Kayıt başarılı!" subtitle={`Hoş geldin ${name}. İstersen profilini tamamla.`} />
+    <>
       <Card onPress={uploading ? undefined : addPhoto} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View
           style={{
@@ -301,6 +316,6 @@ function ProfileSteps({ onDone, doneTitle }: { onDone: () => void; doneTitle: st
         <PrimaryButton title={saving ? "Kaydediliyor" : doneTitle} onPress={save} disabled={saving || uploading} />
         <TextAction title="Şimdilik geç" onPress={onDone} />
       </View>
-    </ScrollView>
+    </>
   );
 }
