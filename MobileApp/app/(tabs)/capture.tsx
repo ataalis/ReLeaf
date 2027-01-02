@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, BackHandler, Image, Linking, Pressable, Text, View } from "react-native";
+import { Alert, BackHandler, Image, Linking, Pressable, Text, View } from "react-native";
 import { ApiError } from "@/api/client";
 import { getReportableEvents, ReleafEvent } from "@/api/events";
 import { Observation, observationStatusLabel, WASTE_AMOUNT_LABEL, WasteAmount } from "@/api/observations";
@@ -9,9 +9,10 @@ import { capturePhoto, recoverPendingPhoto, CapturedPhoto } from "@/capture/came
 import { registerCaptureLeaveGuard } from "@/capture/leaveGuard";
 import { getCurrentLocation, LocationFix } from "@/capture/location";
 import { submitReport } from "@/capture/report";
-import { haptic, PressableScale, ShutterFlash, SuccessBurst } from "@/components/motion";
+import { haptic, PressableScale, ShutterFlash, SuccessBurst, Windmill } from "@/components/motion";
 import { LocationPreview } from "@/components/LocationPreview";
 import { AppScreen, Card, Icon, IconName, Notice, PrimaryButton } from "@/components/ui";
+import { UploadProgress } from "@/components/UploadProgress";
 import { colors, font, radius, space, type } from "@/theme";
 
 type LocationState =
@@ -33,6 +34,7 @@ export default function CaptureScreen() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [pending, setPending] = useState(false);
+  const [sentRatio, setSentRatio] = useState(0);
   const [cameraBusy, setCameraBusy] = useState(false);
   const [events, setEvents] = useState<ReleafEvent[]>([]);
   const [eventsError, setEventsError] = useState<string | null>(null);
@@ -197,6 +199,7 @@ export default function CaptureScreen() {
     }
     submitting.current = true;
     setPending(true);
+    setSentRatio(0);
     setFeedback(null);
     try {
       const result = await submitReport({
@@ -205,6 +208,7 @@ export default function CaptureScreen() {
         location: current.location.fix,
         eventId,
         wasteAmount: current.wasteAmount,
+        onProgress: setSentRatio,
       });
       if (!mounted.current) {
         return;
@@ -294,13 +298,16 @@ export default function CaptureScreen() {
             </Card>
           ) : (
             <View style={{ gap: space.sm }}>
-              <PrimaryButton
-                title={pending ? "Gönderiliyor" : "Raporu gönder"}
-                icon="upload-cloud"
-                onPress={submit}
-                disabled={pending || draft.location.status !== "ok" || !draft.wasteAmount}
-              />
-              {pending ? <ActivityIndicator color={colors.green} /> : null}
+              {pending ? (
+                <UploadProgress ratio={sentRatio} />
+              ) : (
+                <PrimaryButton
+                  title="Raporu gönder"
+                  icon="upload-cloud"
+                  onPress={submit}
+                  disabled={draft.location.status !== "ok" || !draft.wasteAmount}
+                />
+              )}
               {draft.location.status !== "ok" && draft.location.status !== "locating" ? (
                 <Text style={[type.caption, { textAlign: "center" }]}>
                   Rapor konum olmadan gönderilemez. Konumu tekrar dene.
@@ -366,7 +373,7 @@ function EmptyCapture({ busy, onPress }: { busy: boolean; onPress: () => void })
           justifyContent: "center",
         }}
       >
-        {busy ? <ActivityIndicator color={colors.white} /> : <Icon name="camera" size={32} color={colors.white} />}
+        {busy ? <Windmill size={28} color={colors.white} /> : <Icon name="camera" size={32} color={colors.white} />}
       </View>
       <Text style={type.title}>Fotoğraf çek</Text>
       <Text style={[type.caption, { textAlign: "center" }]}>
@@ -485,7 +492,7 @@ function LocationStatus({
     <Card style={{ gap: space.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         {location.status === "locating" ? (
-          <ActivityIndicator color={colors.green} />
+          <Windmill size={18} />
         ) : (
           <Icon name={view.icon} size={22} color={view.color} />
         )}

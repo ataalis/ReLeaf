@@ -1,8 +1,9 @@
-import { Tabs } from "expo-router";
+import { Tabs, useIsFocused } from "expo-router";
+import { ReactNode } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { confirmLeaveCapture } from "@/capture/leaveGuard";
-import { BounceOnFocus, haptic } from "@/components/motion";
+import { BounceOnFocus, haptic, TabFade } from "@/components/motion";
 import { Icon, IconName } from "@/components/ui";
 import { colors, font, radius } from "@/theme";
 
@@ -38,6 +39,15 @@ function CaptureIcon({ focused }: { focused: boolean }) {
   );
 }
 
+// isActiveTab: üstüne etkinlik detayı gibi bir sayfa açılması sekme değişimi sayılmaz
+function TabScene({ isActiveTab, children }: { isActiveTab: () => boolean; children: ReactNode }) {
+  return (
+    <TabFade focused={useIsFocused()} hidden={() => !isActiveTab()}>
+      {children}
+    </TabFade>
+  );
+}
+
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
 
@@ -58,8 +68,18 @@ export default function TabLayout() {
           }
         },
       })}
+      screenLayout={({ route, navigation, children }) => {
+        // Harita Android'de saydamlaşamaz, kararıp açılırdı
+        if (route.name === "map") return <>{children}</>;
+        const isActiveTab = () => {
+          const state = navigation.getState();
+          return state.routes[state.index].key === route.key;
+        };
+        return <TabScene isActiveTab={isActiveTab}>{children}</TabScene>;
+      }}
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.green,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontSize: 11, fontFamily: font.semibold },

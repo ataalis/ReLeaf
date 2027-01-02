@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Image, StyleProp, Text, View, ViewStyle } from "react-native";
+import { StyleProp, Text, View, ViewStyle } from "react-native";
 import { EventSummary, isUpcoming } from "@/api/events";
 import { observationImageUrl } from "@/api/observations";
 import { eventTypeLook, EventTypeTag } from "@/components/EventTypeTag";
+import { FadeImage } from "@/components/FadeImage";
 import { PhotoLabel } from "@/components/PhotoLabel";
+import { Bone } from "@/components/Skeleton";
 import { Badge, Card, Icon, IconName, formatWhen } from "@/components/ui";
 import { colors, font, radius, space, type } from "@/theme";
 
@@ -24,7 +26,7 @@ function Cover({ event, style, typeBadge }: { event: EventSummary; style: StyleP
     <View style={[{ backgroundColor: bg, alignItems: "center", justifyContent: "center", overflow: "hidden" }, style]}>
       {path && path !== failedPath ? (
         <>
-          <Image
+          <FadeImage
             source={{ uri: observationImageUrl(path) }}
             onError={() => setFailedPath(path)}
             resizeMode="cover"
@@ -166,6 +168,36 @@ export function EventGridCard({ event, onPress }: EventCardProps) {
         <MetaRow icon="calendar" text={formatWhen(event.eventDate)} />
         <MetaRow icon="map-pin" text={event.location} />
         <MetaRow icon="users" text={`${event.participantCount} katılımcı`} />
+      </View>
+    </Card>
+  );
+}
+
+/** Kartlar yüklenirken aynı ölçülerde taslakları; SkeletonGroup içinde kullanılır */
+export function EventCardSkeleton() {
+  return (
+    <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: 10 }}>
+      <Bone width={92} height={92} round={radius.md} />
+      <View style={{ flex: 1, gap: 10 }}>
+        <Bone width="45%" height={16} round={radius.pill} />
+        <Bone width="90%" height={15} />
+        <Bone width="60%" height={12} />
+        <Bone width="75%" height={12} />
+      </View>
+    </Card>
+  );
+}
+
+export function EventGridCardSkeleton() {
+  return (
+    <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+      <Bone height={100} round={0} />
+      <View style={{ padding: 10, gap: 10 }}>
+        <Bone width="90%" height={14} />
+        <Bone width="55%" height={14} />
+        <Bone width="75%" height={11} />
+        <Bone width="85%" height={11} />
+        <Bone width="60%" height={11} />
       </View>
     </Card>
   );

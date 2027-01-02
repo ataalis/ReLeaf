@@ -1,12 +1,12 @@
 import { Href, useRouter } from "expo-router";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Text, useWindowDimensions, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, Overlay, Region } from "react-native-maps";
 import Supercluster from "supercluster";
 import { ReleafEvent } from "@/api/events";
 import { Observation } from "@/api/observations";
 import { getCurrentLocation } from "@/capture/location";
-import { FadeInUp, PressableScale } from "@/components/motion";
+import { FadeInUp, PressableScale, Windmill } from "@/components/motion";
 import { formatWhen, Icon, IconName, Notice, PrimaryButton } from "@/components/ui";
 import { densityHeat } from "@/map/density";
 import { createHeatImage, HeatImage } from "@/map/heat";
@@ -531,7 +531,7 @@ function RoundButton({
         justifyContent: "center",
       })}
     >
-      {busy ? <ActivityIndicator color={colors.green} /> : <Icon name={icon} size={20} color={colors.green} />}
+      {busy ? <Windmill size={18} /> : <Icon name={icon} size={20} color={colors.green} />}
     </PressableScale>
   );
 }

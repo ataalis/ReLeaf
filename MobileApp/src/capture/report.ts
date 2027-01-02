@@ -18,6 +18,7 @@ export async function submitReport(input: {
   location: LocationFix;
   eventId: number | null;
   wasteAmount: WasteAmount;
+  onProgress: (ratio: number) => void;
 }): Promise<SubmitResult> {
   try {
     const observation = await createObservation({
@@ -28,6 +29,7 @@ export async function submitReport(input: {
       capturedAt: input.capturedAt,
       eventId: input.eventId,
       wasteAmount: input.wasteAmount,
+      onProgress: input.onProgress,
     });
     return { kind: "ok", observation };
   } catch (caught) {

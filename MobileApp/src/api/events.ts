@@ -1,5 +1,4 @@
-import { File } from "expo-file-system";
-import { apiFormRequest, apiRequest } from "@/api/client";
+import { apiRequest, apiUpload } from "@/api/client";
 import { EventFilters, EventPeriod, filterQuery, NO_FILTERS } from "@/api/eventFilters";
 
 export type ReleafEvent = {
@@ -162,11 +161,13 @@ export async function getEvent(id: number): Promise<EventDetail> {
 }
 
 /** Yalnızca düzenleyen ve katılımcılar ekleyebilir; "after" etkinlik başlamadan kabul edilmez. */
-export function addEventPhoto(eventId: number, uri: string, phase: PhotoPhase): Promise<unknown> {
-  const form = new FormData();
-  form.append("file", new File(uri));
-  form.append("phase", phase);
-  return apiFormRequest(`/api/events/${eventId}/media`, form);
+export function addEventPhoto(
+  eventId: number,
+  uri: string,
+  phase: PhotoPhase,
+  onProgress: (ratio: number) => void,
+): Promise<unknown> {
+  return apiUpload(`/api/events/${eventId}/media`, uri, { phase }, onProgress);
 }
 
 export async function getEventParticipants(id: number): Promise<Participant[]> {

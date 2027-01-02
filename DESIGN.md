@@ -30,6 +30,7 @@ colors:
   canvas: "#F3F6F3"
   surface: "#FFFFFF"
   surface-muted: "#EEF1EF"
+  skeleton: "#E1E7E3"
   surface-inverse: "{colors.forest-950}"
   scrim: "rgba(8, 28, 21, 0.55)"
 
@@ -312,7 +313,8 @@ Releaf bir yandan gönüllülerin etkinliğe katıldığı sıcak bir topluluk u
 |---|---|---|
 | `canvas` | `#F3F6F3` | Uygulama zemini (mobil ve web `body`). Saf beyaz zemin kullanılmaz. |
 | `surface` | `#FFFFFF` | Kart, input, sekme çubuğu, navbar. |
-| `surface-muted` | `#EEF1EF` | Pasif alan, skeleton, ilerleme izi. |
+| `surface-muted` | `#EEF1EF` | Pasif alan, ilerleme izi. |
+| `skeleton` | `#E1E7E3` | Yüklenirken içeriğin yerini tutan taslak parçaları; üzerinden açık bir ışık geçer. |
 | `ink` | `#1C2822` | Ana metin (canvas üzerinde 14:1). |
 | `ink-muted` | `#5E6E66` | İkincil metin, meta bilgisi, pasif sekme (4.9:1, AA geçer). |
 | `ink-subtle` | `#8A9790` | Yalnızca placeholder ve devre dışı metin. Bilgi taşıyan metinde kullanılmaz. |

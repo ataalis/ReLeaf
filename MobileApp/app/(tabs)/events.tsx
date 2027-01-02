@@ -4,9 +4,10 @@ import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
 import { ApiError } from "@/api/client";
 import { EventFilters, EventPeriod, NO_FILTERS } from "@/api/eventFilters";
 import { EVENT_PAGE_SIZE, EventPage, getEventPage, MAX_EVENT_PAGE_SIZE } from "@/api/events";
-import { EventCard, EventGridCard } from "@/components/EventCard";
+import { EventCard, EventCardSkeleton, EventGridCard, EventGridCardSkeleton } from "@/components/EventCard";
 import { ActiveFilters, countFilters, EventFilterSheet, FilterButton } from "@/components/EventFilters";
 import { FadeInUp, haptic } from "@/components/motion";
+import { SkeletonGroup } from "@/components/Skeleton";
 import {
   AppScreen,
   Chip,
@@ -19,11 +20,13 @@ import {
   RefreshingWindmill,
   WindmillRefreshControl,
 } from "@/components/ui";
+import { keepEventPreview } from "@/eventPreview";
 import { EventsLayout, loadEventsLayout, saveEventsLayout } from "@/preferences";
 import { colors, radius, space } from "@/theme";
 
 // İlk ekrandaki kartlar sırayla belirir; kaydırınca gelenler beklemeden görünür.
 const ANIMATED_COUNT = 6;
+const SKELETON_COUNT = 6;
 
 export default function EventsScreen() {
   const [period, setPeriod] = useState<EventPeriod>("upcoming");
@@ -231,7 +234,10 @@ function EventList({
       data={page?.items ?? []}
       keyExtractor={(item) => String(item.eventId)}
       renderItem={({ item, index }) => {
-        const open = () => router.push(`/events/${item.eventId}` as Href);
+        const open = () => {
+          keepEventPreview(item);
+          router.push(`/events/${item.eventId}` as Href);
+        };
         const card = grid ? <EventGridCard event={item} onPress={open} /> : <EventCard event={item} onPress={open} />;
         return index < ANIMATED_COUNT ? (
           <FadeInUp index={index} style={cellStyle}>
@@ -269,7 +275,16 @@ function EventList({
             text="Yeni etkinlikler eklendiğinde burada listelenir."
           />
         ) : error ? undefined : (
-          <LoadingState text="Etkinlikler yükleniyor" />
+          <SkeletonGroup
+            label="Etkinlikler yükleniyor"
+            style={{ flexDirection: grid ? "row" : "column", flexWrap: grid ? "wrap" : "nowrap", gap: space.md }}
+          >
+            {Array.from({ length: SKELETON_COUNT }, (_, index) => (
+              <View key={index} style={cellStyle}>
+                {grid ? <EventGridCardSkeleton /> : <EventCardSkeleton />}
+              </View>
+            ))}
+          </SkeletonGroup>
         )
       }
       ListFooterComponent={

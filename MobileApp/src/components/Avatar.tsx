@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Image, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { observationImageUrl } from "@/api/observations";
+import { FadeImage } from "@/components/FadeImage";
 import { colors, font, radius } from "@/theme";
 
 function initials(name: string): string {
@@ -37,7 +38,7 @@ export function Avatar({
       }}
     >
       {image && image !== failedImage ? (
-        <Image
+        <FadeImage
           source={{ uri: observationImageUrl(image) }}
           onError={() => setFailedImage(image)}
           resizeMethod="resize"

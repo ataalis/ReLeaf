@@ -188,7 +188,7 @@ function Triangle({ width, height, bottom, color }: { width: number; height: num
 }
 
 // Ekrana gelince yerden büyüyerek çıkar
-function Tree({ x, base, size, color, delay, still }: { x: number; base: number; size: number; color: string; delay: number; still: boolean }) {
+export function Tree({ x, base, size, color, delay, still }: { x: number; base: number; size: number; color: string; delay: number; still: boolean }) {
   const grow = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
     if (still) {

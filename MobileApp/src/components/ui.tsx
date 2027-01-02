@@ -3,7 +3,6 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ComponentProps, ReactNode } from "react";
 import { useCallback, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   RefreshControlProps,
@@ -340,7 +339,7 @@ export function EmptyState({
 export function LoadingState({ text = "Yükleniyor" }: { text?: string }) {
   return (
     <View style={{ alignItems: "center", paddingVertical: space.xl, gap: space.sm }}>
-      <ActivityIndicator color={colors.green} />
+      <Windmill size={28} />
       <Text style={type.caption}>{text}</Text>
     </View>
   );

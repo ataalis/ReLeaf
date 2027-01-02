@@ -15,20 +15,21 @@ import { getMyObservations } from "@/api/observations";
 import { getUserPoints } from "@/api/users";
 import { useAuth } from "@/auth/AuthContext";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
-import { EventCard, EventGridCard, FeaturedEventCard } from "@/components/EventCard";
+import { EventCard, EventGridCard, EventGridCardSkeleton, FeaturedEventCard } from "@/components/EventCard";
 import { greeting, hasDarkSky, HomeScene, SCENE_OVERLAP, sceneHeight } from "@/components/HomeScene";
 import { PressableScale } from "@/components/motion";
+import { Bone, SkeletonGroup } from "@/components/Skeleton";
 import {
   Card,
   EmptyState,
   Icon,
-  LoadingState,
   Notice,
   PrimaryButton,
   RefreshingWindmill,
   SectionHeader,
   WindmillRefreshControl,
 } from "@/components/ui";
+import { keepEventPreview } from "@/eventPreview";
 import { colors, font, radius, shadow, space, type } from "@/theme";
 
 const PREVIEW_COUNT = 7;
@@ -102,7 +103,10 @@ export default function HomeScreen() {
     setRefreshing(false);
   }
 
-  const openEvent = (event: { eventId: number }) => router.push(`/events/${event.eventId}` as Href);
+  const openEvent = (event: EventSummary) => {
+    keepEventPreview(event);
+    router.push(`/events/${event.eventId}` as Href);
+  };
   const openEvents = () => router.push("/events");
 
   const nextJoined = personal?.joined
@@ -115,7 +119,7 @@ export default function HomeScreen() {
   let highlight: ReactNode;
   let highlighted: EventSummary | undefined;
   if (waiting || (!upcoming && !eventsError)) {
-    highlight = <LoadingState />;
+    highlight = <HomeSkeleton withCards={!upcoming} />;
   } else if (nextJoined) {
     highlighted = nextJoined;
     highlight = (
@@ -174,7 +178,7 @@ export default function HomeScreen() {
           {comparison ? (
             <>
               <SectionHeader title="Birlikte değiştirdik" />
-              <Comparison comparison={comparison} onPress={() => openEvent(comparison)} />
+              <Comparison comparison={comparison} onPress={() => router.push(`/events/${comparison.eventId}` as Href)} />
             </>
           ) : null}
 
@@ -212,6 +216,28 @@ export default function HomeScreen() {
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.background }} />
       ) : null}
     </View>
+  );
+}
+
+// withCards: yaklaşan etkinlikler geldiyse kendi kartları zaten görünür
+function HomeSkeleton({ withCards }: { withCards: boolean }) {
+  return (
+    <SkeletonGroup style={{ gap: space.lg, paddingTop: space.sm }}>
+      <Bone width={170} height={18} />
+      <Bone height={200} round={radius.lg} />
+      {withCards ? (
+        <>
+          <Bone width={150} height={18} />
+          <View style={{ flexDirection: "row", gap: space.md }}>
+            {[0, 1, 2].map((index) => (
+              <View key={index} style={{ width: 176 }}>
+                <EventGridCardSkeleton />
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+    </SkeletonGroup>
   );
 }
 

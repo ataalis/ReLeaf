@@ -28,6 +28,11 @@ AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
   reduceMotion = value;
 });
 
+/** Render sırasında tek seferlik okuma; değişimi izlemek için useReduceMotion */
+export function isReduceMotion(): boolean {
+  return reduceMotion;
+}
+
 export function useReduceMotion(): boolean {
   const [value, setValue] = useState(reduceMotion);
   useEffect(() => {
@@ -164,7 +169,41 @@ export function FadeInUp({
   );
 }
 
-// Dönen rüzgar gülü: üç kanatlı pervane ve direk. Yenileme göstergesi olarak kullanılır.
+// Sekme içeriği yumuşakça belirir. hidden: başka sekmeye geçildi; içerik o sırada görünmediği için
+// beklemeden sıfırlanır ve dönüşte yeniden belirir.
+export function TabFade({ focused, hidden, children }: { focused: boolean; hidden: () => boolean; children: ReactNode }) {
+  const progress = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const isHidden = useRef(hidden);
+  isHidden.current = hidden;
+
+  useEffect(() => {
+    if (focused) {
+      const anim = Animated.timing(progress, {
+        toValue: 1,
+        duration: reduceMotion ? 0 : 220,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      });
+      anim.start();
+    } else if (isHidden.current() && !reduceMotion) {
+      progress.setValue(0);
+    }
+  }, [focused, progress]);
+
+  return (
+    <Animated.View
+      style={{
+        flex: 1,
+        opacity: progress,
+        transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+// Dönen rüzgar gülü: üç kanatlı pervane ve direk. Yenileme ve bekleme göstergesi olarak kullanılır.
 export function Windmill({ size = 36, spinning = true, color = colors.green }: { size?: number; spinning?: boolean; color?: string }) {
   const rotation = useRef(new Animated.Value(0)).current;
 
