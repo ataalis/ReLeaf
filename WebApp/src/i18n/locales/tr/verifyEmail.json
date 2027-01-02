@@ -7,5 +7,14 @@
   "loginFirst": "Adresini doğrulamak için önce hesabına giriş yap. Sonra otomatik olarak buraya döneceksin.",
   "checking": "Bağlantı kontrol ediliyor…",
   "done": "{{email}} doğrulandı.",
-  "failed": "E-posta doğrulanırken bir hata oluştu."
+  "failed": "E-posta doğrulanırken bir hata oluştu.",
+  "enterCodeLink": "Kodu gir",
+  "code": "6 haneli kod",
+  "codeHint": "E-postandaki 6 rakam",
+  "enterCode": "{{email}} adresine gönderdiğimiz 6 haneli kodu yaz. Kod 15 dakika geçerli, gelmezse spam klasörüne de bak.",
+  "submit": "Doğrula",
+  "resendCode": "Yeni kod gönder",
+  "codeSent": "{{email}} adresine yeni kod gönderdik.",
+  "later": "Sonra",
+  "continue": "Devam et"
 }

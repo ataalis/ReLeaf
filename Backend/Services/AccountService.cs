@@ -13,14 +13,17 @@ using reLeaf.Models;
 namespace reLeaf.Services
 {
     /// <summary>
-    /// E-posta bağlantısıyla yapılan işlemler: adres doğrulama, adres değiştirme, şifre sıfırlama
-    /// ve kuruluşun kurumsal adresinin doğrulanması. Bağlantıdaki imzalı token'ın hedef kitlesi (audience) oturum token'ından
+    /// E-postayla onaylanan işlemler. Adres doğrulama, adres değiştirme ve şifre sıfırlama 6 haneli kodla
+    /// yapılır (EmailCodes). Kuruluşun kurumsal adresi bağlantıyla doğrulanır: o e-postayı başka biri okuyabilir
+    /// ve bağlantı 3 gün geçerlidir. Bağlantıdaki imzalı token'ın hedef kitlesi (audience) oturum token'ından
     /// farklıdır, biri diğerinin yerine kullanılamaz.
     /// Metotlar başarıda null, hatada istemcinin çevireceği hata kodunu döndürür.
     /// </summary>
     public class AccountService
     {
         public const string LinkInvalid = "EMAIL_LINK_INVALID";
+        public const string CodeInvalid = "EMAIL_CODE_INVALID";
+        public const string TooManyCodes = "EMAIL_TOO_MANY_CODES";
         public const string LinkOtherAccount = "EMAIL_LINK_OTHER_ACCOUNT";
         public const string AlreadyVerified = "EMAIL_ALREADY_VERIFIED";
         public const string RecentlySent = "EMAIL_RECENTLY_SENT";
@@ -33,99 +36,99 @@ namespace reLeaf.Services
         private const string PurposeReset = "reset";
         private const string PurposeOrganization = "organization";
 
-        // Aynı hesaba aynı türden e-posta en fazla dakikada bir gider
+        // Kuruluş bağlantısı aynı kişi için en fazla dakikada bir gider
         private static readonly TimeSpan ResendInterval = TimeSpan.FromMinutes(1);
 
         private readonly ApplicationDbContext _context;
         private readonly IAuthService _authService;
         private readonly EmailSender _emailSender;
+        private readonly EmailCodes _codes;
         private readonly IMemoryCache _cache;
         private readonly IConfiguration _configuration;
 
         public AccountService(ApplicationDbContext context, IAuthService authService, EmailSender emailSender,
-                              IMemoryCache cache, IConfiguration configuration)
+                              EmailCodes codes, IMemoryCache cache, IConfiguration configuration)
         {
             _context = context;
             _authService = authService;
             _emailSender = emailSender;
+            _codes = codes;
             _cache = cache;
             _configuration = configuration;
         }
 
-        /// <summary>Hesabın e-posta adresine doğrulama bağlantısı gönderir</summary>
+        /// <summary>Hesabın e-posta adresine doğrulama kodu gönderir</summary>
         public async Task<string?> SendVerificationAsync(int userId, bool english)
         {
             var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
-            if (user == null) return LinkInvalid;
+            if (user == null) return CodeInvalid;
             if (user.EmailVerifiedAt != null) return AlreadyVerified;
-            if (!TryStartSend(PurposeVerify, userId)) return RecentlySent;
+            var (error, code) = _codes.Create(PurposeVerify, user, user.Email);
+            if (code == null) return error;
 
-            var url = BuildUrl("verify-email", CreateToken(user, PurposeVerify, user.Email, TimeSpan.FromHours(24)));
             if (english)
             {
-                _emailSender.Queue(user.Email, "Verify your ReLeaf account",
-                    $"Hi {user.Name},\nConfirm that this email address belongs to you. The link is valid for 24 hours.\nIf you didn't sign up for ReLeaf, ignore this email.",
-                    "Verify my email", url);
+                _emailSender.QueueCode(user.Email, "Verify your ReLeaf account",
+                    $"Hi {user.Name},\nEnter this code in ReLeaf to confirm that this email address belongs to you:",
+                    code, "The code is valid for 15 minutes. Never share it with anyone.\nIf you didn't sign up for ReLeaf, ignore this email.");
             }
             else
             {
-                _emailSender.Queue(user.Email, "ReLeaf hesabını doğrula",
-                    $"Merhaba {user.Name},\nBu e-posta adresinin sana ait olduğunu onayla. Bağlantı 24 saat geçerli.\nReLeaf'e sen kaydolmadıysan bu e-postayı dikkate alma.",
-                    "E-postamı doğrula", url);
+                _emailSender.QueueCode(user.Email, "ReLeaf hesabını doğrula",
+                    $"Merhaba {user.Name},\nBu e-posta adresinin sana ait olduğunu onaylamak için ReLeaf'e şu kodu yaz:",
+                    code, "Kod 15 dakika geçerli. Bu kodu kimseyle paylaşma.\nReLeaf'e sen kaydolmadıysan bu e-postayı dikkate alma.");
             }
             return null;
         }
 
         /// <summary>
-        /// Şifre doğruysa yeni adrese onay bağlantısı gönderir. Adres ancak bağlantı açılınca değişir.
+        /// Şifre doğruysa yeni adrese onay kodu gönderir. Adres ancak kod girilince değişir.
         /// </summary>
         public async Task<string?> RequestEmailChangeAsync(int userId, string newEmail, string password, bool english)
         {
             var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
             if (user == null || !_authService.VerifyPassword(password, user.PasswordHash)) return WrongPassword;
             if (await _context.Users.AnyAsync(u => u.Email == newEmail)) return EmailInUse;
-            if (!TryStartSend(PurposeChange, userId)) return RecentlySent;
+            var (error, code) = _codes.Create(PurposeChange, user, newEmail);
+            if (code == null) return error;
 
-            var url = BuildUrl("verify-email", CreateToken(user, PurposeChange, newEmail, TimeSpan.FromHours(24)));
             if (english)
             {
-                _emailSender.Queue(newEmail, "Confirm your new ReLeaf email address",
-                    $"Hi {user.Name},\nClick the button to use this address for your ReLeaf account. The link is valid for 24 hours.\nIf you didn't ask for this, ignore this email.",
-                    "Confirm new address", url);
+                _emailSender.QueueCode(newEmail, "Confirm your new ReLeaf email address",
+                    $"Hi {user.Name},\nEnter this code in ReLeaf to use this address for your account:",
+                    code, "The code is valid for 15 minutes. Never share it with anyone.\nIf you didn't ask for this, ignore this email.");
             }
             else
             {
-                _emailSender.Queue(newEmail, "ReLeaf'teki yeni e-posta adresini onayla",
-                    $"Merhaba {user.Name},\nReLeaf hesabında bu adresi kullanmak için düğmeye bas. Bağlantı 24 saat geçerli.\nBunu sen istemediysen bu e-postayı dikkate alma.",
-                    "Yeni adresi onayla", url);
+                _emailSender.QueueCode(newEmail, "ReLeaf'teki yeni e-posta adresini onayla",
+                    $"Merhaba {user.Name},\nReLeaf hesabında bu adresi kullanmak için şu kodu yaz:",
+                    code, "Kod 15 dakika geçerli. Bu kodu kimseyle paylaşma.\nBunu sen istemediysen bu e-postayı dikkate alma.");
             }
             return null;
         }
 
-        /// <summary>
-        /// Doğrulama ya da adres değiştirme bağlantısını onaylar. Kişinin bağlantının ait olduğu
-        /// hesaba giriş yapmış olması gerekir: başkasının adresiyle açılmış bir hesap, adresin gerçek
-        /// sahibi bağlantıya yanlışlıkla tıkladı diye doğrulanmaz.
-        /// </summary>
-        public async Task<(string? Error, string? Email)> ConfirmEmailAsync(int callerId, string token)
+        /// <summary>Kod doğruysa hesabın adresini doğrulanmış sayar</summary>
+        public Task<(string? Error, string? Email)> ConfirmEmailAsync(int callerId, string code) =>
+            ConfirmAsync(PurposeVerify, callerId, code);
+
+        /// <summary>Kod doğruysa hesabın adresini kodun gittiği yeni adresle değiştirir</summary>
+        public Task<(string? Error, string? Email)> ConfirmEmailChangeAsync(int callerId, string code) =>
+            ConfirmAsync(PurposeChange, callerId, code);
+
+        private async Task<(string? Error, string? Email)> ConfirmAsync(string purpose, int callerId, string code)
         {
-            var link = ReadToken(token);
-            if (link == null || link.Purpose is not (PurposeVerify or PurposeChange)) return (LinkInvalid, null);
-            if (link.UserId != callerId) return (LinkOtherAccount, null);
-
             var user = await _context.Users.FindAsync(callerId);
-            if (user == null) return (LinkInvalid, null);
+            if (user == null) return (CodeInvalid, null);
+            if (purpose == PurposeVerify && user.EmailVerifiedAt != null) return (null, user.Email);
 
-            // Bağlantıya ikinci kez tıklanması hata sayılmaz
-            if (user.EmailVerifiedAt != null && SameEmail(user.Email, link.TargetEmail)) return (null, user.Email);
+            var issued = _codes.Use(purpose, callerId, code);
+            // Kod gönderildikten sonra şifre ya da adres değiştiyse kod geçersizdir
+            if (issued == null || !StillCurrent(issued, user)) return (CodeInvalid, null);
 
-            // Bağlantı gönderildikten sonra şifre ya da adres değiştiyse bağlantı geçersizdir
-            if (link.SessionVersion != user.SessionVersion || !SameEmail(user.Email, link.CurrentEmail)) return (LinkInvalid, null);
-
-            if (link.Purpose == PurposeChange)
+            if (purpose == PurposeChange)
             {
-                if (await _context.Users.AnyAsync(u => u.Email == link.TargetEmail && u.UserId != callerId)) return (EmailInUse, null);
-                user.Email = link.TargetEmail;
+                if (await _context.Users.AnyAsync(u => u.Email == issued.TargetEmail && u.UserId != callerId)) return (EmailInUse, null);
+                user.Email = issued.TargetEmail;
             }
             user.EmailVerifiedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
@@ -133,42 +136,45 @@ namespace reLeaf.Services
         }
 
         /// <summary>
-        /// Adres kayıtlıysa şifre sıfırlama bağlantısı gönderir. Kayıtlı olup olmadığı yanıtta belli edilmez.
+        /// Adres kayıtlıysa şifre sıfırlama kodu gönderir. Kayıtlı olup olmadığı ve gönderim sınırının
+        /// dolduğu yanıtta belli edilmez.
         /// </summary>
         public async Task SendPasswordResetAsync(string email, bool english)
         {
             var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email);
             if (user == null || user.Email.EndsWith(User.DeletedEmailSuffix, StringComparison.OrdinalIgnoreCase)) return;
-            if (!TryStartSend(PurposeReset, user.UserId)) return;
+            var (_, code) = _codes.Create(PurposeReset, user, user.Email);
+            if (code == null) return;
 
-            var url = BuildUrl("reset-password", CreateToken(user, PurposeReset, user.Email, TimeSpan.FromHours(1)));
             if (english)
             {
-                _emailSender.Queue(user.Email, "Reset your ReLeaf password",
-                    $"Hi {user.Name},\nClick the button to choose a new password. The link is valid for 1 hour and works once.\nIf you didn't ask for this, ignore this email. Your password won't change.",
-                    "Choose a new password", url);
+                _emailSender.QueueCode(user.Email, "Reset your ReLeaf password",
+                    $"Hi {user.Name},\nEnter this code in ReLeaf to choose a new password:",
+                    code, "The code is valid for 15 minutes. Never share it with anyone.\nIf you didn't ask for this, ignore this email. Your password won't change.");
             }
             else
             {
-                _emailSender.Queue(user.Email, "ReLeaf şifreni sıfırla",
-                    $"Merhaba {user.Name},\nYeni bir şifre belirlemek için düğmeye bas. Bağlantı 1 saat geçerli ve bir kez kullanılabilir.\nBunu sen istemediysen bu e-postayı dikkate alma, şifren değişmez.",
-                    "Yeni şifre belirle", url);
+                _emailSender.QueueCode(user.Email, "ReLeaf şifreni sıfırla",
+                    $"Merhaba {user.Name},\nYeni bir şifre belirlemek için ReLeaf'e şu kodu yaz:",
+                    code, "Kod 15 dakika geçerli. Bu kodu kimseyle paylaşma.\nBunu sen istemediysen bu e-postayı dikkate alma, şifren değişmez.");
             }
         }
 
-        /// <summary>Bağlantı geçerliyse yeni şifreyi kaydeder ve açık oturumların hepsini kapatır</summary>
-        public async Task<string?> ResetPasswordAsync(string token, string newPassword)
+        /// <summary>
+        /// Kod doğruysa yeni şifreyi kaydeder ve açık oturumların hepsini kapatır. Adres kayıtlı değilse
+        /// yanlış kodla aynı hata döner.
+        /// </summary>
+        public async Task<string?> ResetPasswordAsync(string email, string code, string newPassword)
         {
-            var link = ReadToken(token);
-            if (link == null || link.Purpose != PurposeReset) return LinkInvalid;
-
-            var user = await _context.Users.FindAsync(link.UserId);
-            if (user == null || link.SessionVersion != user.SessionVersion || !SameEmail(user.Email, link.CurrentEmail)) return LinkInvalid;
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            if (user == null) return CodeInvalid;
+            var issued = _codes.Use(PurposeReset, user.UserId, code);
+            if (issued == null || !StillCurrent(issued, user)) return CodeInvalid;
 
             user.PasswordHash = _authService.HashPassword(newPassword);
-            // Sürüm artınca eski oturumlar ve bu bağlantı geçersiz olur
+            // Sürüm artınca eski oturumlar geçersiz olur
             user.SessionVersion++;
-            // Bağlantı bu adrese geldiği için adresin sahibi de kanıtlanmış olur
+            // Kod bu adrese geldiği için adresin sahibi de kanıtlanmış olur
             user.EmailVerifiedAt ??= DateTime.UtcNow;
             await _context.SaveChangesAsync();
             return null;
@@ -229,6 +235,8 @@ namespace reLeaf.Services
         public static string ErrorMessage(string code) => code switch
         {
             LinkOtherAccount => "Bu bağlantı başka bir hesaba ait. Bağlantının geldiği hesapla giriş yapın.",
+            CodeInvalid => "Kod yanlış ya da süresi dolmuş. 5 yanlış denemeden sonra yeni kod istemeniz gerekir.",
+            TooManyCodes => "Çok fazla kod istendi. Lütfen daha sonra tekrar deneyin.",
             AlreadyVerified => "E-posta adresiniz zaten doğrulanmış.",
             RecentlySent => "Az önce bir e-posta gönderdik. Yenisini istemeden önce bir dakika bekleyin.",
             EmailInUse => "Bu e-posta adresi zaten kullanılıyor.",
@@ -239,6 +247,9 @@ namespace reLeaf.Services
         private sealed record EmailLink(string Purpose, int UserId, int SessionVersion, string CurrentEmail, string TargetEmail, int OrganizationId);
 
         private static bool SameEmail(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+        private static bool StillCurrent(EmailCodes.Issued issued, User user) =>
+            issued.SessionVersion == user.SessionVersion && SameEmail(issued.CurrentEmail, user.Email);
 
         private bool TryStartSend(string purpose, int userId)
         {

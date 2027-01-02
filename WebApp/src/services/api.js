@@ -88,10 +88,11 @@ export const authService = {
   },
 
   resendVerification: () => apiClient.post('/auth/resend-verification'),
-  verifyEmail: (token) => apiClient.post('/auth/verify-email', { token }),
+  verifyEmail: (code) => apiClient.post('/auth/verify-email', { code }),
   changeEmail: (newEmail, password) => apiClient.post('/auth/change-email', { newEmail, password }),
+  confirmEmailChange: (code) => apiClient.post('/auth/confirm-email-change', { code }),
   forgotPassword: (email) => apiClient.post('/auth/forgot-password', { email }),
-  resetPassword: (token, newPassword) => apiClient.post('/auth/reset-password', { token, newPassword }),
+  resetPassword: (email, code, newPassword) => apiClient.post('/auth/reset-password', { email, code, newPassword }),
 };
 
 // Etkinlik servisleri

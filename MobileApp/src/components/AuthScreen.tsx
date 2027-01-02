@@ -13,12 +13,15 @@ export const SHEET_RADIUS = 28;
 export function AuthScreen({
   title,
   subtitle,
+  onBack,
   leaving,
   onLeft,
   children,
 }: {
   title: string;
   subtitle: string;
+  /** Verilmezse önceki ekrana dönülür */
+  onBack?: () => void;
   /** Kayıt tamamlandı: form aşağı kayar, bitince onLeft çağrılır */
   leaving?: boolean;
   onLeft?: () => void;
@@ -86,7 +89,7 @@ export function AuthScreen({
       </KeyboardAvoidingView>
       {leaving ? null : (
         <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+          onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")))}
           accessibilityRole="button"
           accessibilityLabel="Geri"
           style={{

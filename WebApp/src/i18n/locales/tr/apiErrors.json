@@ -40,5 +40,7 @@
   "completedNotDeletable": "Tamamlanmış bir etkinlik silinemez, katılımcıların puanları da silinirdi.",
   "joinClosed": "Etkinliğin başlama saati geçtiği için katılım kapandı.",
   "leaveClosed": "Etkinliğin başlama saati geçtiği için ayrılamazsınız.",
-  "ORG_NOTE_REQUIRED": "Kuruluştaki görevinizi ve bunu nasıl doğrulayabileceğimizi yazın."
+  "ORG_NOTE_REQUIRED": "Kuruluştaki görevinizi ve bunu nasıl doğrulayabileceğimizi yazın.",
+  "EMAIL_CODE_INVALID": "Kod yanlış ya da süresi dolmuş. 5 yanlış denemeden sonra yeni kod istemeniz gerekir.",
+  "EMAIL_TOO_MANY_CODES": "Çok fazla kod istendi. Lütfen daha sonra tekrar deneyin."
 }

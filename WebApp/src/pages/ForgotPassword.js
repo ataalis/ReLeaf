@@ -1,67 +1,143 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FiAlertCircle, FiCheckCircle } from 'react-icons/fi';
+import { FiAlertCircle } from 'react-icons/fi';
 import api from '../services/api';
 import AuthCard from '../components/AuthCard';
+import CodeInput from '../components/CodeInput';
 import { apiErrorMessage } from '../utils/apiError';
 
-// /forgot-password: şifre sıfırlama bağlantısı ister
+// /forgot-password: önce e-posta yazılır ve kod gider, sonra aynı sayfada kod ve yeni şifre girilir
 const ForgotPassword = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [sentTo, setSentTo] = useState(null);
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  const handleSubmit = async (e) => {
+  const handleSend = async (e) => {
     e.preventDefault();
     setError(null);
+    setBusy(true);
     try {
-      setSending(true);
       await api.auth.forgotPassword(email.trim());
-      setSent(true);
+      setCode('');
+      setSentTo(email.trim());
     } catch (err) {
       setError(apiErrorMessage(err, 'resetPassword.sendFailed'));
     } finally {
-      setSending(false);
+      setBusy(false);
     }
   };
 
-  return (
-    <AuthCard title={t('resetPassword.forgotTitle')} subtitle={t('resetPassword.forgotSubtitle')}>
-      {sent ? (
-        <div className="alert alert-success" role="status">
-          <FiCheckCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-          {t('resetPassword.sent', { email: email.trim() })}
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {error && (
-            <div className="alert alert-danger" role="alert">
-              <FiAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-              {error}
-            </div>
-          )}
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (password !== confirm) {
+      setError(t('auth.register.passwordMismatch'));
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    try {
+      await api.auth.resetPassword(sentTo, code, password);
+      // Bu cihazdaki eski oturum da kapandı
+      api.auth.logout();
+      navigate('/login', { replace: true, state: { messageKey: 'resetPassword.done' } });
+    } catch (err) {
+      setError(apiErrorMessage(err, 'resetPassword.failed'));
+      setBusy(false);
+    }
+  };
+
+  const errorBox = error && (
+    <div className="alert alert-danger" role="alert">
+      <FiAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+      {error}
+    </div>
+  );
+
+  if (sentTo) {
+    return (
+      <AuthCard title={t('resetPassword.title')} subtitle={t('resetPassword.sent', { email: sentTo })}>
+        <form onSubmit={handleSave} className="space-y-5">
+          {errorBox}
+          <CodeInput id="code" value={code} onChange={setCode} />
           <div>
-            <label htmlFor="email" className="field-label">
-              {t('auth.email')}
+            <label htmlFor="newPassword" className="field-label">
+              {t('account.newPassword')}
             </label>
             <input
-              id="email"
-              type="email"
-              autoComplete="email"
+              id="newPassword"
+              type="password"
+              autoComplete="new-password"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              minLength={8}
+              maxLength={100}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               className="input"
             />
           </div>
-          <button type="submit" disabled={sending} className="btn btn-primary w-full">
-            {sending ? t('resetPassword.sending') : t('resetPassword.sendLink')}
+          <div>
+            <label htmlFor="confirmPassword" className="field-label">
+              {t('account.confirmNewPassword')}
+            </label>
+            <input
+              id="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              className="input"
+            />
+          </div>
+          <button type="submit" disabled={busy} className="btn btn-primary w-full">
+            {busy ? t('common.saving') : t('resetPassword.save')}
           </button>
         </form>
-      )}
+        <p className="mt-6 text-center">
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              setError(null);
+              setSentTo(null);
+            }}
+          >
+            {t('resetPassword.newCode')}
+          </button>
+        </p>
+      </AuthCard>
+    );
+  }
+
+  return (
+    <AuthCard title={t('resetPassword.forgotTitle')} subtitle={t('resetPassword.forgotSubtitle')}>
+      <form onSubmit={handleSend} className="space-y-5">
+        {errorBox}
+        <div>
+          <label htmlFor="email" className="field-label">
+            {t('auth.email')}
+          </label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="input"
+          />
+        </div>
+        <button type="submit" disabled={busy} className="btn btn-primary w-full">
+          {busy ? t('resetPassword.sending') : t('resetPassword.sendCode')}
+        </button>
+      </form>
       <p className="mt-6 text-center">
         <Link to="/login" className="link">
           {t('resetPassword.backToLogin')}

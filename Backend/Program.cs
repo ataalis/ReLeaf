@@ -162,6 +162,7 @@ builder.Services.AddScoped<IMediaService, MediaService>();       // Medya servis
 builder.Services.AddScoped<IEventService, EventService>();       // Etkinlik servisi
 builder.Services.AddScoped<IAuthService, AuthService>();         // Kimlik doğrulama servisi
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<EmailCodes>();                     // E-postadaki 6 haneli kodlar
 builder.Services.AddSingleton<EmailSender>();                    // E-posta gönderimi (SMTP)
 builder.Services.AddScoped<AccountService>();                    // E-posta doğrulama ve şifre sıfırlama
 builder.Services.AddScoped<OrganizationReviewService>();         // Kuruluş onay süreci

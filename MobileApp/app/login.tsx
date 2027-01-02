@@ -11,9 +11,9 @@ export default function LoginScreen() {
   const { login } = useAuth();
   const router = useRouter();
   const { finish, params } = useFinishAuth();
-  // registered: hesap açıldı ama otomatik giriş yapılamadı
-  const { registered } = useLocalSearchParams<{ registered?: string }>();
-  const [email, setEmail] = useState(registered ?? "");
+  // notice: hesap açıldı ya da şifre değişti ama otomatik giriş yapılamadı
+  const { email: initialEmail, notice } = useLocalSearchParams<{ email?: string; notice?: string }>();
+  const [email, setEmail] = useState(initialEmail ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -38,7 +38,8 @@ export default function LoginScreen() {
 
   return (
     <AuthScreen title="Tekrar hoş geldin" subtitle="Kaldığın yerden devam et">
-      {registered ? <Notice text="Hesabın oluşturuldu. Şifrenle giriş yapabilirsin." tone="success" /> : null}
+      {notice === "registered" ? <Notice text="Hesabın oluşturuldu. Şifrenle giriş yapabilirsin." tone="success" /> : null}
+      {notice === "reset" ? <Notice text="Şifren değişti. Yeni şifrenle giriş yapabilirsin." tone="success" /> : null}
       <Field
         label="E-posta"
         value={email}
@@ -66,7 +67,7 @@ export default function LoginScreen() {
       <PrimaryButton title={pending ? "Giriş yapılıyor" : "Giriş yap"} onPress={onSubmit} disabled={pending} />
       <TextAction
         title="Şifremi unuttum"
-        onPress={() => router.push({ pathname: "/forgot-password", params: { email: email.trim() } })}
+        onPress={() => router.replace({ pathname: "/forgot-password", params: { ...params, email: email.trim() } })}
       />
       <TextAction lead="Hesabın yok mu?" title="Kayıt ol" onPress={() => router.replace({ pathname: "/register", params })} />
     </AuthScreen>

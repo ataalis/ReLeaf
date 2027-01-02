@@ -265,6 +265,21 @@ export function Field({ label, secureTextEntry, ...props }: ComponentProps<typeo
   );
 }
 
+export const CODE_LENGTH = 6;
+
+/** E-postayla gelen kod; "123 456" gibi yapıştırılsa da yalnızca rakamlar alınır. */
+export function CodeField({ value, onChangeText }: { value: string; onChangeText: (code: string) => void }) {
+  return (
+    <Field
+      label={`${CODE_LENGTH} haneli kod`}
+      value={value}
+      onChangeText={(text) => onChangeText(text.replace(/\D/g, "").slice(0, CODE_LENGTH))}
+      keyboardType="number-pad"
+      autoComplete="one-time-code"
+    />
+  );
+}
+
 export function SectionHeader({
   title,
   actionLabel,

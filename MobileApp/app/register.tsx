@@ -53,7 +53,7 @@ export default function RegisterScreen() {
       setDone(true);
     } catch {
       // Hesap açıldı, yalnızca giriş yapılamadı; yeniden kayıt denenmesin
-      router.replace({ pathname: "/login", params: { ...params, registered: email.trim() } });
+      router.replace({ pathname: "/login", params: { ...params, email: email.trim(), notice: "registered" } });
     }
   }
 

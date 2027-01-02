@@ -1,19 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-hot-toast';
 import { FiMail } from 'react-icons/fi';
 import { authService, userService } from '../services/api';
-import { apiErrorMessage } from '../utils/apiError';
 
 // E-postasını doğrulamamış kullanıcıya her sayfanın üstünde görünen uyarı
 const EmailVerificationBanner = () => {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const [email, setEmail] = useState(null);
-  const [sending, setSending] = useState(false);
 
-  // Doğrulanana kadar her sayfa geçişinde bakılır: bağlantı başka sekmede açılmış olabilir
+  // Doğrulanana kadar her sayfa geçişinde bakılır: kod telefonda ya da başka sekmede girilmiş olabilir
   useEffect(() => {
     const user = authService.getCurrentUser();
     if (!user || !authService.isAuthenticated() || user.emailVerified) {
@@ -43,18 +41,6 @@ const EmailVerificationBanner = () => {
     return () => window.removeEventListener('releaf:user-updated', hideIfVerified);
   }, []);
 
-  const handleResend = async () => {
-    try {
-      setSending(true);
-      await authService.resendVerification();
-      toast.success(t('verifyEmail.sent', { email }));
-    } catch (err) {
-      toast.error(apiErrorMessage(err, 'verifyEmail.sendFailed'));
-    } finally {
-      setSending(false);
-    }
-  };
-
   if (!email || pathname === '/verify-email') return null;
 
   return (
@@ -64,9 +50,9 @@ const EmailVerificationBanner = () => {
           <FiMail size={16} className="shrink-0" aria-hidden="true" />
           {t('verifyEmail.banner', { email })}
         </p>
-        <button type="button" className="font-semibold underline underline-offset-2" onClick={handleResend} disabled={sending}>
-          {t('verifyEmail.resend')}
-        </button>
+        <Link to="/verify-email" state={{ from: location }} className="font-semibold underline underline-offset-2">
+          {t('verifyEmail.enterCodeLink')}
+        </Link>
       </div>
     </div>
   );

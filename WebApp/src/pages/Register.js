@@ -58,14 +58,16 @@ const Register = () => {
       // Mock yerine gerçek API kullanımı
       await api.auth.register(userData);
       
-      // Kayıt başarılı, login sayfasına yönlendir
-      navigate('/login', { 
-        state: { 
-          messageKey: 'auth.register.success',
-          // Kayda bir etkinlik sayfasından gelindiyse girişten sonra oraya dönülür
-          from: location.state?.from,
-        } 
-      });
+      // Kayda bir etkinlik sayfasından gelindiyse sonunda oraya dönülür
+      const from = location.state?.from;
+      try {
+        await api.auth.login(userData.email, userData.password, true);
+      } catch {
+        // Hesap açıldı, yalnızca giriş yapılamadı; yeniden kayıt denenmesin
+        navigate('/login', { state: { messageKey: 'auth.register.success', from } });
+        return;
+      }
+      navigate('/verify-email', { replace: true, state: { from } });
     } catch (err) {
       setError(apiErrorMessage(err, 'auth.register.failed'));
     } finally {
@@ -74,7 +76,7 @@ const Register = () => {
   };
 
   // Zaten giriş yapmış kullanıcıya kayıt formunu gösterme
-  if (api.auth.isAuthenticated()) {
+  if (api.auth.isAuthenticated() && !loading) {
     return <Navigate to="/" replace />;
   }
 

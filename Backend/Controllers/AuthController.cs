@@ -178,7 +178,7 @@ namespace reLeaf.Controllers
             }
         }
 
-        /// <summary>Doğrulama e-postasını yeniden gönderir</summary>
+        /// <summary>Yeni doğrulama kodu gönderir</summary>
         [HttpPost("resend-verification")]
         [Authorize]
         public async Task<IActionResult> ResendVerification()
@@ -187,16 +187,16 @@ namespace reLeaf.Controllers
             return error == null ? NoContent() : AccountError(error);
         }
 
-        /// <summary>E-postadaki doğrulama ya da adres değiştirme bağlantısını onaylar</summary>
+        /// <summary>E-postadaki kodla hesabın adresini doğrular</summary>
         [HttpPost("verify-email")]
         [Authorize]
-        public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailModel model)
+        public async Task<IActionResult> VerifyEmail([FromBody] EmailCodeModel model)
         {
-            var (error, email) = await _accountService.ConfirmEmailAsync(CallerId, model.Token);
+            var (error, email) = await _accountService.ConfirmEmailAsync(CallerId, model.Code);
             return error == null ? Ok(new { email }) : AccountError(error);
         }
 
-        /// <summary>Şifreyi doğrulayıp yeni adrese onay bağlantısı gönderir</summary>
+        /// <summary>Şifreyi doğrulayıp yeni adrese onay kodu gönderir</summary>
         [HttpPost("change-email")]
         [Authorize]
         public async Task<IActionResult> ChangeEmail([FromBody] ChangeEmailModel model)
@@ -205,7 +205,16 @@ namespace reLeaf.Controllers
             return error == null ? NoContent() : AccountError(error);
         }
 
-        /// <summary>Şifre sıfırlama bağlantısı ister. Adres kayıtlı olmasa da aynı yanıt döner.</summary>
+        /// <summary>Yeni adrese giden kodla adresi değiştirir</summary>
+        [HttpPost("confirm-email-change")]
+        [Authorize]
+        public async Task<IActionResult> ConfirmEmailChange([FromBody] EmailCodeModel model)
+        {
+            var (error, email) = await _accountService.ConfirmEmailChangeAsync(CallerId, model.Code);
+            return error == null ? Ok(new { email }) : AccountError(error);
+        }
+
+        /// <summary>Şifre sıfırlama kodu ister. Adres kayıtlı olmasa da aynı yanıt döner.</summary>
         [HttpPost("forgot-password")]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordModel model)
         {
@@ -213,11 +222,11 @@ namespace reLeaf.Controllers
             return NoContent();
         }
 
-        /// <summary>E-postadaki bağlantıyla yeni şifre belirler</summary>
+        /// <summary>E-postadaki kodla yeni şifre belirler</summary>
         [HttpPost("reset-password")]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordModel model)
         {
-            var error = await _accountService.ResetPasswordAsync(model.Token, model.NewPassword);
+            var error = await _accountService.ResetPasswordAsync(model.Email.Trim(), model.Code, model.NewPassword);
             return error == null ? NoContent() : AccountError(error);
         }
 
@@ -233,11 +242,19 @@ namespace reLeaf.Controllers
         });
     }
 
-    /// <summary>E-posta doğrulama isteği</summary>
+    /// <summary>Kuruluşun kurumsal adresini bağlantıyla doğrulama isteği</summary>
     public class VerifyEmailModel
     {
         [Required]
         public string Token { get; set; } = string.Empty;
+    }
+
+    /// <summary>E-postayla gelen 6 haneli kod</summary>
+    public class EmailCodeModel
+    {
+        [Required]
+        [RegularExpression("^[0-9]{6}$", ErrorMessage = "Kod 6 haneli olmalıdır.")]
+        public string Code { get; set; } = string.Empty;
     }
 
     /// <summary>E-posta değiştirme isteği</summary>
@@ -252,7 +269,7 @@ namespace reLeaf.Controllers
         public string Password { get; set; } = string.Empty;
     }
 
-    /// <summary>Şifre sıfırlama bağlantısı isteği</summary>
+    /// <summary>Şifre sıfırlama kodu isteği</summary>
     public class ForgotPasswordModel
     {
         [Required]
@@ -260,11 +277,12 @@ namespace reLeaf.Controllers
         public string Email { get; set; } = string.Empty;
     }
 
-    /// <summary>Bağlantıyla yeni şifre belirleme isteği</summary>
-    public class ResetPasswordModel
+    /// <summary>Kodla yeni şifre belirleme isteği</summary>
+    public class ResetPasswordModel : EmailCodeModel
     {
         [Required]
-        public string Token { get; set; } = string.Empty;
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
 
         [Required]
         [StringLength(100, MinimumLength = 8, ErrorMessage = "Şifre en az 8 karakter uzunluğunda olmalıdır.")]

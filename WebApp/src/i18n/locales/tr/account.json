@@ -11,15 +11,15 @@
   "confirmNewPassword": "Yeni şifre (tekrar)",
   "changePassword": "Şifreyi değiştir",
   "changeEmailTitle": "E-posta adresini değiştir",
-  "changeEmailHint": "Yeni adresine bir onay bağlantısı göndeririz. Bağlantıyı açana kadar eski adresin geçerli kalır.",
+  "changeEmailHint": "Yeni adresine 6 haneli bir kod göndeririz. Kodu girene kadar eski adresin geçerli kalır.",
   "newEmail": "Yeni e-posta",
-  "sendEmailLink": "Onay bağlantısı gönder",
-  "emailLinkSent": "Yeni adresine onay bağlantısı gönderdik.",
   "emailFailed": "E-posta değiştirilirken bir hata oluştu.",
   "deleteTitle": "Hesabı sil",
   "deleteHint": "Hesabın kalıcı olarak silinir. Bu işlem geri alınamaz.",
   "deleteButton": "Hesabımı sil",
   "confirmTitle": "Hesabın silinsin mi?",
   "confirmMessage": "Hesabın ve profil bilgilerin kalıcı olarak silinir. Bu işlem geri alınamaz.",
-  "confirmYes": "Evet, sil"
+  "confirmYes": "Evet, sil",
+  "sendEmailCode": "Kod gönder",
+  "emailChanged": "E-posta adresin {{email}} olarak değişti."
 }

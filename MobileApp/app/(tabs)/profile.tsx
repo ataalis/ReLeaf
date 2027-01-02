@@ -2,13 +2,13 @@ import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { Alert, Pressable, Text, View } from "react-native";
-import { resendVerification } from "@/api/auth";
 import { ApiError } from "@/api/client";
 import { EventSummary, getUserEvents, ReleafEvent } from "@/api/events";
 import { getMyObservations, Observation, observationStatusLabel, observationImageUrl } from "@/api/observations";
 import { deleteAccount, getUserBadges, getUserPoints, getUserProfile, uploadProfileImage, UserBadge, UserProfile } from "@/api/users";
 import { useAuth } from "@/auth/AuthContext";
 import { pickProfilePhoto } from "@/capture/camera";
+import { EmailVerification } from "@/components/EmailVerification";
 import { FadeImage } from "@/components/FadeImage";
 import { FadeInUp, Windmill } from "@/components/motion";
 import { Bone, RowBones, SkeletonGroup } from "@/components/Skeleton";
@@ -51,7 +51,7 @@ export default function ProfileScreen() {
   const [uploading, setUploading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [detailsLoaded, setDetailsLoaded] = useState(false);
-  const [verification, setVerification] = useState<{ tone: "info" | "success" | "error"; text: string } | null>(null);
+  const [verified, setVerified] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -123,16 +123,6 @@ export default function ProfileScreen() {
       setUploading(false);
     }
   }, [user]);
-
-  async function sendVerification() {
-    setVerification({ tone: "info", text: "Gönderiliyor" });
-    try {
-      await resendVerification();
-      setVerification({ tone: "success", text: "Bağlantıyı gönderdik. Gelmezse spam klasörüne de bak." });
-    } catch (caught) {
-      setVerification({ tone: "error", text: caught instanceof ApiError ? caught.message : "Bağlantı gönderilemedi." });
-    }
-  }
 
   function confirmDelete(userId: number) {
     Alert.alert(
@@ -319,22 +309,15 @@ export default function ProfileScreen() {
       </Card>
 
       {profile?.emailVerified === false ? (
-        <Card style={{ gap: space.md }}>
-          <View style={{ gap: 2 }}>
-            <Text style={type.heading}>E-postanı doğrula</Text>
-            <Text style={type.caption}>{user.email} adresine gönderdiğimiz bağlantıyı aç.</Text>
-          </View>
-          {verification ? <Notice text={verification.text} tone={verification.tone} /> : null}
-          {verification?.tone === "success" ? null : (
-            <PrimaryButton
-              title="Bağlantıyı tekrar gönder"
-              icon="mail"
-              variant="secondary"
-              disabled={verification?.tone === "info"}
-              onPress={sendVerification}
-            />
-          )}
-        </Card>
+        <EmailVerification
+          email={user.email}
+          onVerified={() => {
+            setProfile({ ...profile, emailVerified: true });
+            setVerified(true);
+          }}
+        />
+      ) : verified ? (
+        <Notice text="E-postan doğrulandı." tone="success" />
       ) : null}
       {photoMessage ? <Notice text={photoMessage} tone="error" /> : null}
       {error ? <Notice text={error} tone="error" /> : null}
