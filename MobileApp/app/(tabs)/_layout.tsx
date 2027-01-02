@@ -1,7 +1,8 @@
-import { Tabs, useIsFocused } from "expo-router";
+import { Redirect, Tabs, useIsFocused } from "expo-router";
 import { ReactNode } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/auth/AuthContext";
 import { confirmLeaveCapture } from "@/capture/leaveGuard";
 import { BounceOnFocus, haptic, TabFade } from "@/components/motion";
 import { Icon, IconName } from "@/components/ui";
@@ -50,6 +51,10 @@ function TabScene({ isActiveTab, children }: { isActiveTab: () => boolean; child
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const { entered } = useAuth();
+
+  // İlk açılışta ve çıkıştan sonra
+  if (!entered) return <Redirect href="/welcome" />;
 
   return (
     <Tabs

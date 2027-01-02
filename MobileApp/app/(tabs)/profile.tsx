@@ -1,13 +1,13 @@
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
+import { resendVerification } from "@/api/auth";
 import { ApiError } from "@/api/client";
 import { EventSummary, getUserEvents, ReleafEvent } from "@/api/events";
 import { getMyObservations, Observation, observationStatusLabel, observationImageUrl } from "@/api/observations";
-import { getUserBadges, getUserPoints, getUserProfile, uploadProfileImage, UserBadge, UserProfile } from "@/api/users";
+import { deleteAccount, getUserBadges, getUserPoints, getUserProfile, uploadProfileImage, UserBadge, UserProfile } from "@/api/users";
 import { useAuth } from "@/auth/AuthContext";
-import { SIGN_IN_REQUIRED } from "@/auth/messages";
 import { pickProfilePhoto } from "@/capture/camera";
 import { FadeImage } from "@/components/FadeImage";
 import { FadeInUp, Windmill } from "@/components/motion";
@@ -51,6 +51,9 @@ export default function ProfileScreen() {
   const [uploading, setUploading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [detailsLoaded, setDetailsLoaded] = useState(false);
+  const [verification, setVerification] = useState<{ tone: "info" | "success" | "error"; text: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) {
@@ -121,17 +124,53 @@ export default function ProfileScreen() {
     }
   }, [user]);
 
+  async function sendVerification() {
+    setVerification({ tone: "info", text: "Gönderiliyor" });
+    try {
+      await resendVerification();
+      setVerification({ tone: "success", text: "Bağlantıyı gönderdik. Gelmezse spam klasörüne de bak." });
+    } catch (caught) {
+      setVerification({ tone: "error", text: caught instanceof ApiError ? caught.message : "Bağlantı gönderilemedi." });
+    }
+  }
+
+  function confirmDelete(userId: number) {
+    Alert.alert(
+      "Hesabın silinsin mi?",
+      "Profilin, bildirimlerin, fotoğrafların, yorumların, puanların ve rozetlerin kalıcı olarak silinir. Düzenlediğin, henüz tamamlanmamış etkinlikler iptal olur. Bu işlem geri alınamaz.",
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Hesabımı sil",
+          style: "destructive",
+          onPress: async () => {
+            setDeleting(true);
+            setDeleteError(null);
+            try {
+              await deleteAccount(userId);
+              await logout();
+            } catch (caught) {
+              setDeleteError(caught instanceof ApiError ? caught.message : "Hesap silinemedi.");
+            } finally {
+              setDeleting(false);
+            }
+          },
+        },
+      ],
+    );
+  }
+
   if (status !== "signedIn" || !user) {
     return (
       <AppScreen title="Profil">
         <EmptyState
           icon="user"
           title="Giriş yapmadın"
-          text={SIGN_IN_REQUIRED}
+          text="Etkinliklere katılmak, kirlilik bildirmek ve kendi ormanını büyütmek için giriş yap."
           action={
             <View style={{ gap: space.sm }}>
-              <PrimaryButton title="Giriş yap" onPress={() => router.push("/login")} />
-              <PrimaryButton title="Kayıt ol" variant="secondary" onPress={() => router.push("/register")} />
+              <PrimaryButton title="Giriş yap" onPress={() => router.push({ pathname: "/login", params: { back: "1" } })} />
+              <PrimaryButton title="Kayıt ol" variant="secondary" onPress={() => router.push({ pathname: "/register", params: { back: "1" } })} />
             </View>
           }
         />
@@ -279,6 +318,24 @@ export default function ProfileScreen() {
         )}
       </Card>
 
+      {profile?.emailVerified === false ? (
+        <Card style={{ gap: space.md }}>
+          <View style={{ gap: 2 }}>
+            <Text style={type.heading}>E-postanı doğrula</Text>
+            <Text style={type.caption}>{user.email} adresine gönderdiğimiz bağlantıyı aç.</Text>
+          </View>
+          {verification ? <Notice text={verification.text} tone={verification.tone} /> : null}
+          {verification?.tone === "success" ? null : (
+            <PrimaryButton
+              title="Bağlantıyı tekrar gönder"
+              icon="mail"
+              variant="secondary"
+              disabled={verification?.tone === "info"}
+              onPress={sendVerification}
+            />
+          )}
+        </Card>
+      ) : null}
       {photoMessage ? <Notice text={photoMessage} tone="error" /> : null}
       {error ? <Notice text={error} tone="error" /> : null}
 
@@ -399,7 +456,18 @@ export default function ProfileScreen() {
         <EmptyState icon="clock" title="Henüz aktivite yok" text="Gözlem ve katıldığın etkinlikler burada listelenir." />
       ) : null}
 
-      <PrimaryButton title="Çıkış yap" icon="log-out" variant="secondary" onPress={() => logout()} />
+      <PrimaryButton title="Çıkış yap" icon="log-out" variant="secondary" disabled={deleting} onPress={() => logout()} />
+      {deleteError ? <Notice text={deleteError} tone="error" /> : null}
+      <Pressable
+        onPress={() => confirmDelete(user.userId)}
+        disabled={deleting}
+        accessibilityRole="button"
+        style={({ pressed }) => ({ minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed || deleting ? 0.6 : 1 })}
+      >
+        <Text style={{ fontFamily: font.semibold, fontSize: 14, color: colors.danger }}>
+          {deleting ? "Hesabın siliniyor" : "Hesabımı sil"}
+        </Text>
+      </Pressable>
     </AppScreen>
   );
 }

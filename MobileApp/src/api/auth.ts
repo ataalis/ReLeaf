@@ -21,3 +21,11 @@ export function registerRequest(
     body: { name, surname, email, password },
   });
 }
+
+export function forgotPasswordRequest(email: string): Promise<void> {
+  return apiRequest<void>("/api/auth/forgot-password", { method: "POST", auth: false, body: { email } });
+}
+
+export function resendVerification(): Promise<void> {
+  return apiRequest<void>("/api/auth/resend-verification", { method: "POST" });
+}

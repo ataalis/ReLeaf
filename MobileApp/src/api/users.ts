@@ -4,7 +4,9 @@ export type UserProfile = {
   userId: number;
   name: string;
   surname: string;
+  /** E-posta ve doğrulama bilgisi yalnızca kişinin kendi profilinde gelir */
   email?: string;
+  emailVerified?: boolean;
   bio?: string | null;
   city?: string | null;
   profileImage?: string | null;
@@ -18,6 +20,15 @@ export type UserBadge = {
 
 export function getUserProfile(userId: number): Promise<UserProfile> {
   return apiRequest<UserProfile>(`/api/User/${userId}`, { auth: true });
+}
+
+/** Gönderilmeyen alanlar sunucuda silinir, o yüzden hepsi birlikte gönderilir. */
+export function updateProfile(userId: number, profile: Pick<UserProfile, "name" | "surname" | "email" | "bio" | "city">): Promise<void> {
+  return apiRequest<void>(`/api/User/${userId}`, { method: "PUT", body: profile });
+}
+
+export function deleteAccount(userId: number): Promise<void> {
+  return apiRequest<void>(`/api/User/${userId}`, { method: "DELETE" });
 }
 
 export function getUserBadges(userId: number): Promise<UserBadge[]> {

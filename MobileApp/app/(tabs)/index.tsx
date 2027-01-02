@@ -207,7 +207,7 @@ export default function HomeScreen() {
               onPress={() => router.push("/profile")}
             />
           ) : status === "signedOut" ? (
-            <FooterRow text="Giriş yap, katkılarınla kendi ormanını büyüt." onPress={() => router.push("/login")} />
+            <FooterRow text="Giriş yap, katkılarınla kendi ormanını büyüt." onPress={() => router.push({ pathname: "/login", params: { back: "1" } })} />
           ) : null}
         </View>
       </ScrollView>
