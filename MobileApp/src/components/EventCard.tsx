@@ -5,7 +5,7 @@ import { observationImageUrl } from "@/api/observations";
 import { eventTypeLook, EventTypeTag } from "@/components/EventTypeTag";
 import { PhotoLabel } from "@/components/PhotoLabel";
 import { Badge, Card, Icon, IconName, formatWhen } from "@/components/ui";
-import { colors, radius, space, type } from "@/theme";
+import { colors, font, radius, space, type } from "@/theme";
 
 type EventCardProps = { event: EventSummary; onPress: () => void };
 
@@ -93,6 +93,59 @@ export function EventCard({ event, onPress }: EventCardProps) {
           </View>
         </View>
       </View>
+    </Card>
+  );
+}
+
+function countdown(eventDate: string): string {
+  const date = new Date(eventDate);
+  const today = new Date();
+  // Saat farkı değil takvim günü sayılır: yarın sabahki etkinlik akşamdan bakınca da "Yarın"dır
+  const days = Math.round(
+    (new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() -
+      new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) /
+      (24 * 60 * 60 * 1000),
+  );
+  if (days <= 0) return "Bugün";
+  return days === 1 ? "Yarın" : `${days} gün kaldı`;
+}
+
+// Ana sayfadaki büyük kart: bilgiler fotoğrafın üstünde, yaklaşan etkinliğe kalan gün köşede
+export function FeaturedEventCard({ event, onPress }: EventCardProps) {
+  const meta = { color: colors.white, fontFamily: font.regular, fontSize: 13, flexShrink: 1 };
+  return (
+    <Card onPress={onPress} style={{ padding: 0, overflow: "hidden" }}>
+      <Cover event={event} style={{ height: 200, paddingBottom: event.coverPath ? 0 : 56 }} />
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: space.card,
+          paddingTop: space.xxl + space.md,
+          gap: 6,
+          // Yazı açık renkli fotoğrafta da okunsun
+          backgroundImage: "linear-gradient(to bottom, rgba(16, 41, 30, 0), rgba(16, 41, 30, 0.85) 60%)",
+        }}
+      >
+        <Text style={[type.heading, { color: colors.white, fontSize: 18 }]} numberOfLines={2}>
+          {event.title}
+        </Text>
+        <View style={{ flexDirection: "row", gap: space.card }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Icon name="calendar" size={13} color={colors.white} />
+            <Text style={meta}>{formatWhen(event.eventDate)}</Text>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 }}>
+            <Icon name="map-pin" size={13} color={colors.white} />
+            <Text style={meta} numberOfLines={1}>
+              {event.location}
+            </Text>
+          </View>
+        </View>
+      </View>
+      <PhotoLabel text={countdown(event.eventDate)} side="left" tone="green" />
     </Card>
   );
 }

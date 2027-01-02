@@ -513,6 +513,49 @@ namespace reLeaf.Controllers
         }
 
         /// <summary>
+        /// Hem önce hem sonra fotoğrafı olan en yeni etkinliğin karşılaştırması; böyle bir etkinlik yoksa 204
+        /// </summary>
+        [HttpGet("latest-comparison")]
+        public async Task<ActionResult<EventComparisonDto>> GetLatestComparison()
+        {
+            try
+            {
+                // Organizatörün seçtiği çift, yoksa ilk "önce" ve son "sonra" (web'deki beforeAfter.js ile aynı)
+                var comparison = await _context.Events.AsNoTracking()
+                    .Where(e => e.MediaList.Any(m => m.MediaType == Media.PhaseBefore)
+                        && e.MediaList.Any(m => m.MediaType == Media.PhaseAfter))
+                    .OrderByDescending(e => e.EventDate).ThenByDescending(e => e.EventId)
+                    .Select(e => new EventComparisonDto
+                    {
+                        EventId = e.EventId,
+                        Title = e.Title,
+                        ParticipantCount = e.Participants.Count,
+                        BeforePath = e.MediaList
+                            .Where(m => m.MediaType == Media.PhaseBefore)
+                            .OrderBy(m => m.MediaId == e.ShowcaseBeforeMediaId ? 0 : 1)
+                            .ThenBy(m => m.MediaId)
+                            .Select(m => m.FilePath)
+                            .First(),
+                        AfterPath = e.MediaList
+                            .Where(m => m.MediaType == Media.PhaseAfter)
+                            .OrderBy(m => m.MediaId == e.ShowcaseAfterMediaId ? 0 : 1)
+                            .ThenByDescending(m => m.MediaId)
+                            .Select(m => m.FilePath)
+                            .First()
+                    })
+                    .FirstOrDefaultAsync();
+                if (comparison == null) return NoContent();
+                return Ok(comparison);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Önce/sonra karşılaştırması getirilirken hata oluştu");
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Karşılaştırma getirilirken bir hata oluştu. Lütfen daha sonra tekrar deneyin." });
+            }
+        }
+
+        /// <summary>
         /// Tamamlanmış etkinlikleri listeler
         /// </summary>
         /// <returns>Tamamlanmış etkinlik listesi</returns>
